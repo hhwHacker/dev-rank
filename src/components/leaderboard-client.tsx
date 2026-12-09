@@ -1,0 +1,717 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  buildEntryDetailPath,
+  formatMessage,
+  type Messages,
+} from "@/lib/i18n";
+import type {
+  Locale,
+  LocalizedCatalogEntry,
+  WorkflowSpecPayload,
+} from "@/lib/types";
+import { CopyButton } from "@/components/copy-button";
+import { Sparkline } from "@/components/sparkline";
+
+type BoardView = "all" | "skill" | "mcp" | "workflow";
+type SortField = "overallScore" | "reviewScore" | "popularityCount";
+type SortDir = "ascending" | "descending";
+
+interface LeaderboardClientProps {
+  locale: Locale;
+  messages: Messages;
+  entries: LocalizedCatalogEntry[];
+}
+
+const VALID_VIEWS: ReadonlySet<string> = new Set([
+  "all",
+  "skill",
+  "mcp",
+  "workflow",
+]);
+
+const SCENARIO_KEYS = [
+  "全流程研发",
+  "前端工程",
+  "测试与调试",
+  "代码协作",
+  "架构重构",
+  "数据库",
+  "文档查询",
+] as const;
+
+const CLIENT_OPTIONS = [
+  "Claude Code",
+  "Cursor",
+  "Codex",
+  "Antigravity",
+] as const;
+
+/**
+ * 榜单主交互组件：
+ * - 四大一级分类（综合热榜 / Skill / MCP / 工作流）与 URL 参数同步
+ * - 500 条内前端毫秒级检索、场景/客户端过滤、可访问列排序与响应式移动端卡片折叠
+ */
+export function LeaderboardClient({
+  locale,
+  messages,
+  entries,
+}: LeaderboardClientProps) {
+  const router = useRouter();
+  const pathname = usePathname() || "/";
+  const searchParams = useSearchParams();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const initialTab = searchParams.get("tab") ?? "all";
+  const view: BoardView = VALID_VIEWS.has(initialTab)
+    ? (initialTab as BoardView)
+    : "all";
+  const scenario = searchParams.get("scenario") ?? "all";
+  const client = searchParams.get("client") ?? "all";
+
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const [sortField, setSortField] = useState<SortField>("overallScore");
+  const [sortDir, setSortDir] = useState<SortDir>("descending");
+  const [sortAnnouncement, setSortAnnouncement] = useState("");
+
+  // 支持按 "/" 快捷键直达搜索框
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (
+        event.key === "/" &&
+        tag !== "INPUT" &&
+        tag !== "TEXTAREA" &&
+        tag !== "SELECT"
+      ) {
+        event.preventDefault();
+        if (view === "workflow") {
+          updateParams({ tab: "all" });
+        }
+        window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  function updateParams(patch: Record<string, string | null>) {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const [k, v] of Object.entries(patch)) {
+      if (!v || v === "all") next.delete(k);
+      else next.set(k, v);
+    }
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
+  const counts = useMemo(
+    () => ({
+      all: entries.length,
+      skill: entries.filter((e) => e.kind === "skill").length,
+      mcp: entries.filter((e) => e.kind === "mcp").length,
+      workflow: entries.filter((e) => e.kind === "workflow").length,
+    }),
+    [entries]
+  );
+
+  const filteredTableRows = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const list = entries.filter((item) => {
+      if (view === "skill" && item.kind !== "skill") return false;
+      if (view === "mcp" && item.kind !== "mcp") return false;
+      if (scenario !== "all" && item.scenario !== scenario) return false;
+      if (client !== "all" && !item.clients.includes(client)) return false;
+      if (needle) {
+        const hay = `${item.name} ${item.repoKey} ${item.scenario} ${item.scenarioLabel} ${item.summary} ${item.verdict} ${item.clients.join(" ")}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+
+    const factor = sortDir === "ascending" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      if (sortField === "overallScore") {
+        return factor * (a.overallScore - b.overallScore);
+      }
+      if (sortField === "reviewScore") {
+        return factor * ((a.reviewScore ?? -1) - (b.reviewScore ?? -1));
+      }
+      return factor * (a.popularityCount - b.popularityCount);
+    });
+  }, [entries, view, scenario, client, query, sortField, sortDir]);
+
+  const workflowItems = useMemo(() => {
+    return entries
+      .filter((item) => {
+        if (item.kind !== "workflow") return false;
+        if (client !== "all" && !item.clients.includes(client)) return false;
+        return true;
+      })
+      .sort((a, b) => b.overallScore - a.overallScore);
+  }, [entries, client]);
+
+  function toggleSort(field: SortField, label: string) {
+    const nextDir: SortDir =
+      sortField === field && sortDir === "descending"
+        ? "ascending"
+        : "descending";
+    setSortField(field);
+    setSortDir(nextDir);
+    setSortAnnouncement(
+      formatMessage(messages.table.sortedAnnouncement, {
+        col: label,
+        dir: nextDir === "ascending" ? messages.table.asc : messages.table.desc,
+      })
+    );
+  }
+
+  function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const order: BoardView[] = ["all", "skill", "mcp", "workflow"];
+    const currentIdx = order.indexOf(view);
+    let nextIdx = -1;
+    if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % order.length;
+    if (event.key === "ArrowLeft")
+      nextIdx = (currentIdx - 1 + order.length) % order.length;
+    if (event.key === "Home") nextIdx = 0;
+    if (event.key === "End") nextIdx = order.length - 1;
+    if (nextIdx !== -1) {
+      event.preventDefault();
+      updateParams({ tab: order[nextIdx] });
+    }
+  }
+
+  const scenarioLabels = messages.scenarios as Record<string, string>;
+  const hasFilters = Boolean(query.trim() || scenario !== "all" || client !== "all");
+
+  const tabsMeta: Array<{ id: BoardView; label: string; count: number; highlight?: boolean }> = [
+    { id: "all", label: messages.tabs.all, count: counts.all },
+    { id: "skill", label: messages.tabs.skill, count: counts.skill },
+    { id: "mcp", label: messages.tabs.mcp, count: counts.mcp },
+    {
+      id: "workflow",
+      label: messages.tabs.workflow,
+      count: counts.workflow,
+      highlight: true,
+    },
+  ];
+
+  return (
+    <section id="board" aria-label={messages.tabs.ariaLabel}>
+      {/* 一级四大并列分类 */}
+      <div
+        className="tab-strip"
+        role="tablist"
+        aria-label={messages.tabs.ariaLabel}
+        onKeyDown={handleTabKeyDown}
+      >
+        {tabsMeta.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={`tab-${tab.id}`}
+            className="tab-btn"
+            aria-selected={view === tab.id}
+            onClick={() => updateParams({ tab: tab.id })}
+          >
+            {tab.label}{" "}
+            <span
+              className={`ml-1 text-[13px] font-semibold tabular-nums ${
+                tab.highlight ? "text-[#e86a22]" : "text-[#5a554c]"
+              }`}
+            >
+              {tab.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Panel 1: 综合热榜 / Skill / MCP 统一排行表 */}
+      <div
+        role="tabpanel"
+        aria-labelledby={`tab-${view === "workflow" ? "all" : view}`}
+        hidden={view === "workflow"}
+      >
+        <div className="pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pb-4">
+            <div className="relative flex-1 min-w-0">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7a7367] pointer-events-none"
+              >
+                <circle
+                  cx="7.25"
+                  cy="7.25"
+                  r="4.75"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+                <path
+                  d="M10.75 10.75L14 14"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQuery(val);
+                  updateParams({ q: val.trim() || null });
+                }}
+                placeholder={messages.filters.searchPlaceholder}
+                aria-label={messages.filters.searchAria}
+                className="paper-input w-full pl-9 pr-3 py-1.5"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={scenario}
+                onChange={(e) => updateParams({ scenario: e.target.value })}
+                aria-label={messages.filters.scenarioAria}
+                className="paper-input px-2.5 py-1.5"
+              >
+                <option value="all">{messages.filters.allScenarios}</option>
+                {SCENARIO_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {scenarioLabels[key] ?? key}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={client}
+                onChange={(e) => updateParams({ client: e.target.value })}
+                aria-label={messages.filters.clientAria}
+                className="paper-input px-2.5 py-1.5"
+              >
+                <option value="all">{messages.filters.allClients}</option>
+                {CLIENT_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pb-2.5 text-[13px] text-[#5a554c]">
+            <div className="tabular-nums">
+              {formatMessage(messages.filters.resultSummary, {
+                count: filteredTableRows.length,
+              })}
+            </div>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  updateParams({ q: null, scenario: null, client: null });
+                }}
+                className="text-[#c95514] font-bold hover:underline bg-transparent border-0 cursor-pointer text-[13px] p-0"
+              >
+                {messages.filters.reset}
+              </button>
+            )}
+          </div>
+
+          <div role="status" className="sr-only">
+            {sortAnnouncement}
+          </div>
+
+          {filteredTableRows.length > 0 ? (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="rankingTableCaption"
+              className="table-region"
+            >
+              <table className="rank-table">
+                <caption id="rankingTableCaption" className="sr-only">
+                  {messages.table.caption}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="w-12 text-center">
+                      {messages.table.rank}
+                    </th>
+                    <th scope="col" className="min-w-[230px]">
+                      {messages.table.item}
+                    </th>
+                    <th
+                      scope="col"
+                      aria-sort={sortField === "overallScore" ? sortDir : undefined}
+                      className="w-32"
+                    >
+                      <button
+                        type="button"
+                        className="sort-btn"
+                        aria-description={messages.table.sortable}
+                        onClick={() =>
+                          toggleSort("overallScore", messages.table.overallScore)
+                        }
+                      >
+                        {messages.table.overallScore}
+                        <span className="sort-icon" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path
+                              d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                      </button>
+                    </th>
+                    <th
+                      scope="col"
+                      aria-sort={sortField === "reviewScore" ? sortDir : undefined}
+                      className="w-28"
+                    >
+                      <button
+                        type="button"
+                        className="sort-btn"
+                        aria-description={messages.table.sortable}
+                        onClick={() =>
+                          toggleSort("reviewScore", messages.table.reviewScore)
+                        }
+                      >
+                        {messages.table.reviewScore}
+                        <span className="sort-icon" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path
+                              d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                      </button>
+                    </th>
+                    <th
+                      scope="col"
+                      aria-sort={
+                        sortField === "popularityCount" ? sortDir : undefined
+                      }
+                      className="w-36"
+                    >
+                      <button
+                        type="button"
+                        className="sort-btn"
+                        aria-description={messages.table.sortable}
+                        onClick={() =>
+                          toggleSort("popularityCount", messages.table.trend)
+                        }
+                      >
+                        {messages.table.trend}
+                        <span className="sort-icon" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path
+                              d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                      </button>
+                    </th>
+                    <th scope="col" className="w-32">
+                      {messages.table.clients}
+                    </th>
+                    <th scope="col" className="w-28 text-right">
+                      {messages.table.action}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTableRows.map((item, idx) => {
+                    const rank = idx + 1;
+                    const detailHref = buildEntryDetailPath(
+                      locale,
+                      item.kind,
+                      item.slug
+                    );
+                    const isWf = item.kind === "workflow";
+                    const kindText = messages.kinds[item.kind];
+
+                    return (
+                      <tr
+                        key={item.slug}
+                        onClick={() => router.push(detailHref)}
+                      >
+                        <td className="cell-rank text-center">
+                          <span
+                            className="font-extrabold tabular-nums"
+                            style={{ color: rank <= 3 ? "#e86a22" : "#5a554c" }}
+                          >
+                            #{rank}
+                          </span>
+                        </td>
+                        <th scope="row">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                              <span
+                                className="mobile-rank-prefix font-extrabold tabular-nums"
+                                style={{
+                                  color: rank <= 3 ? "#e86a22" : "#5a554c",
+                                }}
+                              >
+                                #{rank}
+                              </span>
+                              <Link
+                                href={detailHref}
+                                onClick={(e) => e.stopPropagation()}
+                                className="font-extrabold text-[14px] text-[#181715] hover:text-[#c95514] no-underline"
+                              >
+                                {item.name}
+                              </Link>
+                              <span
+                                className="text-xs font-extrabold"
+                                style={{
+                                  color: isWf ? "#e86a22" : "#5a554c",
+                                }}
+                              >
+                                {kindText}
+                              </span>
+                              <span className="text-xs text-[#7a7367]">
+                                {item.scenarioLabel}
+                              </span>
+                              {item.status === "archived" && (
+                                <span className="text-xs font-bold text-[#b45309]">
+                                  {messages.table.archivedTag}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 font-mono text-xs text-[#7a7367] truncate">
+                              {item.repoKey} · {item.sourceType}
+                            </div>
+                            <p className="mt-1 text-[13px] text-[#5a554c] line-clamp-1">
+                              {item.summary}
+                            </p>
+                          </div>
+                        </th>
+                        <td data-label={messages.table.overallScore}>
+                          <div className="flex items-center gap-2">
+                            <span className="font-extrabold tabular-nums text-[#181715] w-8">
+                              {Math.round(item.overallScore)}
+                            </span>
+                            <div className="score-track" aria-hidden="true">
+                              <div
+                                className="score-fill"
+                                style={{
+                                  width: `${Math.min(100, Math.round(item.overallScore))}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td data-label={messages.table.reviewScore}>
+                          <span className="font-bold tabular-nums text-[#181715]">
+                            {item.reviewScore !== null
+                              ? item.reviewScore.toFixed(1)
+                              : messages.table.untested}
+                          </span>
+                        </td>
+                        <td data-label={messages.table.trend}>
+                          <div className="flex items-center gap-2.5">
+                            <div>
+                              <div className="text-[13px] font-bold tabular-nums text-[#181715]">
+                                {item.popularityLabel}
+                              </div>
+                              {item.trend7d !== null ? (
+                                <div className="text-xs font-semibold tabular-nums text-[#1f7a4c]">
+                                  {item.trend7d >= 0 ? "+" : ""}
+                                  {item.trend7d.toFixed(1)}%{" "}
+                                  {messages.table.trend7dSuffix}
+                                </div>
+                              ) : (
+                                <div className="text-xs font-semibold text-[#5a554c]">
+                                  {messages.table.newListing}
+                                </div>
+                              )}
+                            </div>
+                            <Sparkline points={item.sparkline7d} />
+                          </div>
+                        </td>
+                        <td data-label={messages.table.clients}>
+                          <span className="text-[13px] text-[#5a554c]">
+                            {item.clients.slice(0, 3).join(" · ")}
+                          </span>
+                        </td>
+                        <td data-label={messages.table.action} className="text-right">
+                          <Link
+                            href={detailHref}
+                            onClick={(e) => e.stopPropagation()}
+                            className={isWf ? "orange-btn" : "ink-btn"}
+                          >
+                            {messages.table.viewDetail}
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="mt-4 py-12 text-center ink-panel">
+              <p className="text-sm font-bold text-[#181715]">
+                {messages.filters.emptyTitle}
+              </p>
+              <p className="mt-1 text-[13px] text-[#5a554c]">
+                {messages.filters.emptyHint}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Panel 2: 独立「工作流」分类页 */}
+      <div
+        role="tabpanel"
+        aria-labelledby="tab-workflow"
+        hidden={view !== "workflow"}
+      >
+        <div className="pt-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#181715]">
+                {messages.workflowTab.heading}
+              </h2>
+              <p className="mt-1 text-[13px] text-[#5a554c] max-w-3xl">
+                {messages.workflowTab.subtitle}
+              </p>
+            </div>
+            <div className="shrink-0">
+              <select
+                value={client}
+                onChange={(e) => updateParams({ client: e.target.value })}
+                aria-label={messages.filters.clientAria}
+                className="paper-input px-2.5 py-1.5"
+              >
+                <option value="all">{messages.filters.allClients}</option>
+                {CLIENT_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {workflowItems.map((wf, index) => {
+              const spec = wf.specPayload as WorkflowSpecPayload;
+              const detailHref = buildEntryDetailPath(locale, "workflow", wf.slug);
+
+              return (
+                <article key={wf.slug} className="ink-card p-5">
+                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="step-badge tabular-nums">
+                          #{index + 1}
+                        </span>
+                        <Link
+                          href={detailHref}
+                          className="text-lg font-extrabold text-[#181715] hover:text-[#c95514] no-underline"
+                        >
+                          {wf.name}
+                        </Link>
+                        <span className="text-xs font-bold text-[#5a554c]">
+                          {spec.includedCount} · {wf.sourceType}
+                        </span>
+                      </div>
+                      <div className="mt-1 font-mono text-xs text-[#7a7367]">
+                        {wf.repoKey} · {messages.workflowTab.audiencePrefix}
+                        {spec.audience}
+                      </div>
+                      <p className="mt-2.5 text-sm text-[#181715] leading-relaxed">
+                        {wf.summary}
+                      </p>
+
+                      <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                        {spec.stepChain.map((step, sIdx) => (
+                          <span
+                            key={`${wf.slug}-step-${sIdx}`}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            <span className="font-mono text-xs font-bold text-[#181715] bg-[#fdf4e8] border border-[#181715] rounded-md px-2 py-0.5">
+                              {step}
+                            </span>
+                            {sIdx < spec.stepChain.length - 1 && (
+                              <span
+                                className="text-[#e86a22] font-extrabold text-xs"
+                                aria-hidden="true"
+                              >
+                                →
+                              </span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="md:w-52 shrink-0 flex flex-row md:flex-col justify-between md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[#e5ddd0]">
+                      <div className="flex md:flex-col md:items-end gap-4 md:gap-1">
+                        <div className="text-right">
+                          <span className="text-2xl font-extrabold tabular-nums text-[#e86a22]">
+                            {Math.round(wf.overallScore)}
+                          </span>
+                          <span className="text-xs font-semibold text-[#5a554c]">
+                            {" "}
+                            {messages.workflowTab.scoreLabel}
+                          </span>
+                        </div>
+                        <div className="text-xs font-semibold text-[#5a554c] tabular-nums">
+                          {messages.workflowTab.reviewLabel}{" "}
+                          {wf.reviewScore !== null
+                            ? wf.reviewScore.toFixed(1)
+                            : messages.table.untested}{" "}
+                          · {wf.popularityLabel}{" "}
+                          {wf.trend7d !== null && (
+                            <span className="text-[#1f7a4c]">
+                              +{wf.trend7d.toFixed(1)}%
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <CopyButton
+                          text={wf.commands.cli}
+                          label={messages.workflowTab.copyCmd}
+                          copiedLabel={messages.submit.copiedToast}
+                        />
+                        <Link href={detailHref} className="orange-btn">
+                          {messages.workflowTab.viewDetail}
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
