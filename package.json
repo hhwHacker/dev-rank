@@ -1,0 +1,40 @@
+{
+  "name": "dev-rank",
+  "version": "0.1.0",
+  "private": true,
+  "description": "面向软件开发者的 AI 工作流、Skill 与 MCP 实用榜单（Next.js + Drizzle ORM + PostgreSQL + Railway）",
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:push": "drizzle-kit push",
+    "content:validate": "tsx scripts/sync-content.ts --dry-run",
+    "content:sync": "tsx scripts/sync-content.ts",
+    "metrics:sync": "tsx scripts/sync-metrics.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.0",
+    "next": "^16.0.0",
+    "pg": "^8.16.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.11.13",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "drizzle-kit": "^0.31.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}
