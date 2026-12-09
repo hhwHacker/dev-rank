@@ -5,6 +5,7 @@ import {
   calculateOverallScore,
   computeCategoryPopularityRef,
   computeTrendFromSnapshots,
+  normalizeRepoKey,
 } from "../src/lib/scoring";
 import type { EntryKind } from "../src/lib/types";
 
@@ -149,9 +150,14 @@ async function main(): Promise<void> {
     }
 
     for (const entry of allEntries) {
-      const baseRepo = entry.repoKey.split("#")[0];
       // 跳过非 GitHub 仓库链接（如外部官方文档页），保留原指标不报错
       if (!entry.repoUrl.startsWith("https://github.com/")) {
+        continue;
+      }
+
+      // NOTE: 优先从 repoUrl 提取真实上游 GitHub owner/repo，避免组合工作流的自定义 repoKey 误判为 404
+      const baseRepo = normalizeRepoKey(entry.repoUrl);
+      if (!baseRepo.includes("/")) {
         continue;
       }
 
@@ -196,6 +202,13 @@ async function main(): Promise<void> {
           .limit(7);
 
         const trend = computeTrendFromSnapshots(recentSnaps);
+        // NOTE: 快照尚未累积满 7 天时保留基线增速与走势点，待连续运行满 7 天后自动切换为实测增速
+        const effectiveTrend7d =
+          trend.trend7d !== null
+            ? trend.trend7d
+            : entry.trend7d !== null
+              ? Number(entry.trend7d)
+              : null;
         const isArchived = gh.archived || gh.notFound;
         const overallScore = calculateOverallScore({
           reviewScore:
@@ -203,7 +216,7 @@ async function main(): Promise<void> {
           popularityCount: nextPopularity,
           popularityReference: popRefByKind.get(entry.kind),
           commits30d: gh.commits30d,
-          trend7d: trend.trend7d,
+          trend7d: effectiveTrend7d,
           archived: isArchived,
         });
 
@@ -211,9 +224,10 @@ async function main(): Promise<void> {
           .update(entries)
           .set({
             popularityCount: nextPopularity,
-            trend7d: trend.trend7d !== null ? trend.trend7d.toFixed(2) : null,
+            trend7d:
+              effectiveTrend7d !== null ? effectiveTrend7d.toFixed(2) : null,
             sparkline7d:
-              trend.sparkline7d.length > 0
+              trend.sparkline7d.length >= 2
                 ? trend.sparkline7d
                 : entry.sparkline7d,
             overallScore: overallScore.toFixed(2),
