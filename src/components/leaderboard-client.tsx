@@ -344,16 +344,16 @@ export function LeaderboardClient({
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="w-12 text-center">
+                    <th scope="col" className="w-[56px] text-center">
                       {messages.table.rank}
                     </th>
-                    <th scope="col" className="min-w-[230px]">
+                    <th scope="col">
                       {messages.table.item}
                     </th>
                     <th
                       scope="col"
                       aria-sort={sortField === "overallScore" ? sortDir : undefined}
-                      className="w-32"
+                      className="w-[112px]"
                     >
                       <button
                         type="button"
@@ -380,7 +380,7 @@ export function LeaderboardClient({
                     <th
                       scope="col"
                       aria-sort={sortField === "reviewScore" ? sortDir : undefined}
-                      className="w-28"
+                      className="w-[96px]"
                     >
                       <button
                         type="button"
@@ -409,7 +409,7 @@ export function LeaderboardClient({
                       aria-sort={
                         sortField === "popularityCount" ? sortDir : undefined
                       }
-                      className="w-36"
+                      className="w-[162px]"
                     >
                       <button
                         type="button"
@@ -433,10 +433,10 @@ export function LeaderboardClient({
                         </span>
                       </button>
                     </th>
-                    <th scope="col" className="w-32">
+                    <th scope="col" className="w-[144px]">
                       {messages.table.clients}
                     </th>
-                    <th scope="col" className="w-28 text-right">
+                    <th scope="col" className="w-[104px] text-right">
                       {messages.table.action}
                     </th>
                   </tr>

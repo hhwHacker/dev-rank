@@ -410,6 +410,9 @@ th[aria-sort="ascending"] .sort-icon {
   }
 }
 @container (width >= 700px) {
+  .rank-table {
+    table-layout: fixed;
+  }
   .mobile-rank-prefix {
     display: none;
   }
