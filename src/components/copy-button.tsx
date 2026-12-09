@@ -6,7 +6,7 @@ interface CopyButtonProps {
   text: string;
   label: string;
   copiedLabel?: string;
-  variant?: "ink" | "orange";
+  variant?: "secondary" | "primary";
   className?: string;
 }
 
@@ -17,7 +17,7 @@ export function CopyButton({
   text,
   label,
   copiedLabel,
-  variant = "ink",
+  variant = "secondary",
   className = "",
 }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
@@ -44,7 +44,7 @@ export function CopyButton({
     }
   }
 
-  const baseClass = variant === "orange" ? "orange-btn" : "ink-btn";
+  const baseClass = variant === "primary" ? "primary-btn" : "secondary-btn";
   return (
     <button
       type="button"

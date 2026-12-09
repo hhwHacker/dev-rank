@@ -38,7 +38,7 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
     }
   }, [openSignal]);
 
-  // 为尚未支持 closedby="any" 的浏览器（如部分 Safari 版本）提供点击遮罩关闭回退
+  // 为尚未支持 closedby="any" 的浏览器提供点击遮罩关闭回退
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg || "closedBy" in HTMLDialogElement.prototype) return;
@@ -108,19 +108,19 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
     <dialog
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="paper-dialog"
+      className="proto-dialog"
       aria-labelledby="submitDialogTitle"
     >
       <div className="p-6">
-        <div className="flex items-start justify-between gap-4 pb-4 border-b-[1.5px] border-[#181715]">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--border)]">
           <div>
             <h2
               id="submitDialogTitle"
-              className="text-lg font-extrabold text-[#181715]"
+              className="text-base font-semibold text-[var(--foreground)]"
             >
               {messages.submit.title}
             </h2>
-            <p className="mt-1 text-[13px] text-[#5a554c]">
+            <p className="mt-1 text-[13px] text-[var(--muted-foreground)]">
               {messages.submit.subtitle}
             </p>
           </div>
@@ -128,13 +128,13 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label={messages.submit.cancel}
-            className="p-1.5 rounded-lg text-[#5a554c] hover:text-[#181715] bg-transparent border-0 cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] bg-transparent border-0 cursor-pointer"
           >
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path
                 d="M4.5 4.5L13.5 13.5M13.5 4.5L4.5 13.5"
                 stroke="currentColor"
-                strokeWidth="1.8"
+                strokeWidth="1.6"
                 strokeLinecap="round"
               />
             </svg>
@@ -154,10 +154,10 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="block text-[13px] font-bold mb-1">
+              <span className="block text-[13px] font-medium text-[var(--foreground)] mb-1">
                 {messages.submit.kindLabel}
               </span>
-              <select name="kind" className="paper-input w-full px-3 py-1.5">
+              <select name="kind" className="control-input w-full px-3 py-1.5">
                 <option value="Workflow">{messages.kinds.workflow}</option>
                 <option value="Skill">{messages.kinds.skill}</option>
                 <option value="MCP">{messages.kinds.mcp}</option>
@@ -166,10 +166,10 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
             </label>
 
             <label className="block">
-              <span className="block text-[13px] font-bold mb-1">
+              <span className="block text-[13px] font-medium text-[var(--foreground)] mb-1">
                 {messages.submit.scenarioLabel}
               </span>
-              <select name="scenario" className="paper-input w-full px-3 py-1.5">
+              <select name="scenario" className="control-input w-full px-3 py-1.5">
                 {SCENARIO_KEYS.map((key) => (
                   <option key={key} value={key}>
                     {scenarioLabels[key] ?? key}
@@ -180,7 +180,7 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
           </div>
 
           <label className="block">
-            <span className="block text-[13px] font-bold mb-1">
+            <span className="block text-[13px] font-medium text-[var(--foreground)] mb-1">
               {messages.submit.repoLabel}
             </span>
             <input
@@ -188,12 +188,12 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
               type="url"
               required
               placeholder="https://github.com/owner/repo"
-              className="paper-input w-full px-3 py-1.5 font-mono"
+              className="control-input w-full px-3 py-1.5 font-mono"
             />
           </label>
 
           <label className="block">
-            <span className="block text-[13px] font-bold mb-1">
+            <span className="block text-[13px] font-medium text-[var(--foreground)] mb-1">
               {messages.submit.reasonLabel}
             </span>
             <textarea
@@ -203,17 +203,17 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
               minLength={6}
               maxLength={1000}
               placeholder={messages.submit.reasonPlaceholder}
-              className="paper-input w-full px-3 py-2 resize-y"
+              className="control-input w-full px-3 py-2 resize-y"
             />
           </label>
 
           {feedback && (
             <div
               role="status"
-              className={`rounded-lg px-3 py-2 text-[13px] font-semibold border ${
+              className={`rounded-lg px-3 py-2 text-[13px] font-medium border ${
                 feedback.type === "ok"
-                  ? "bg-[#f3fbf6] border-[#1f7a4c] text-[#1f7a4c]"
-                  : "bg-[#fff5f0] border-[#b45309] text-[#b45309]"
+                  ? "bg-[var(--success-soft)] border-[var(--success-border)] text-[var(--success)]"
+                  : "bg-[var(--danger-soft)] border-[var(--danger-border)] text-[var(--danger)]"
               }`}
             >
               {feedback.text}
@@ -224,14 +224,14 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="ink-btn"
+              className="secondary-btn"
             >
               {messages.submit.cancel}
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="orange-btn disabled:opacity-60"
+              className="primary-btn disabled:opacity-60"
             >
               {submitting ? messages.submit.submitting : messages.submit.confirm}
             </button>

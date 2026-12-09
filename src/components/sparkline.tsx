@@ -3,7 +3,7 @@ interface SparklineProps {
 }
 
 /**
- * 紧凑 7 天热度走势折线图（内联 SVG，活力橙主色）
+ * 紧凑 7 天热度走势折线图（内联 SVG，跟随主题主色）
  */
 export function Sparkline({ points }: SparklineProps) {
   if (!points || points.length < 2) {
@@ -35,8 +35,8 @@ export function Sparkline({ points }: SparklineProps) {
     >
       <polyline
         points={coords}
-        stroke="#e86a22"
-        strokeWidth="1.9"
+        stroke="var(--primary)"
+        strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

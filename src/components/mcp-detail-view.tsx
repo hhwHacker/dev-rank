@@ -46,18 +46,18 @@ export function McpDetailView({
         isFallbackToZh={entry.isDetailFallbackToZh}
       />
 
-      <section className="ink-panel p-6 bg-[#fdf4e8]">
+      <section className="surface-panel p-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-xs font-extrabold text-[#181715] bg-[#fffdf8] border-[1.5px] border-[#181715] rounded-md px-2 py-0.5">
+              <span className="text-xs font-medium text-[var(--foreground)] bg-[var(--content)] border border-[var(--border)] rounded-md px-2 py-0.5">
                 {mcpMsg.badge}
               </span>
-              <span className="text-xs font-bold text-[#5a554c]">
+              <span className="text-xs text-[var(--muted-foreground)]">
                 {entry.scenarioLabel} · {entry.sourceType} · {entry.updatedLabel}
               </span>
             </div>
-            <h1 className="mt-2.5 text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#181715]">
+            <h1 className="mt-2.5 text-2xl sm:text-[28px] font-semibold tracking-tight text-[var(--foreground)]">
               {entry.name}
             </h1>
             <div className="mt-1 font-mono text-xs">
@@ -65,71 +65,77 @@ export function McpDetailView({
                 href={entry.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#c95514] hover:underline font-semibold"
+                className="text-[var(--link)] hover:underline font-medium"
               >
                 {entry.repoKey} ↗
               </a>
             </div>
-            <p className="mt-3 text-sm text-[#181715] leading-relaxed max-w-3xl">
+            <p className="mt-3 text-sm text-[var(--foreground)] leading-relaxed max-w-3xl">
               {entry.verdict}
             </p>
 
-            <div className="mt-4 pt-3 border-t border-[#e5d5be] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="mt-4 pt-3 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <span className="text-[#5a554c] block">{mcpMsg.transport}</span>
-                <strong className="text-[#181715] text-[13px]">
+                <span className="text-[var(--muted-foreground)] block">
+                  {mcpMsg.transport}
+                </span>
+                <strong className="text-[var(--foreground)] font-semibold text-[13px]">
                   {spec.transport}
                 </strong>
               </div>
               <div>
-                <span className="text-[#5a554c] block">{mcpMsg.authType}</span>
-                <strong className="text-[#181715] text-[13px]">
+                <span className="text-[var(--muted-foreground)] block">
+                  {mcpMsg.authType}
+                </span>
+                <strong className="text-[var(--foreground)] font-semibold text-[13px]">
                   {spec.authType}
                 </strong>
               </div>
               <div>
-                <span className="text-[#5a554c] block">
+                <span className="text-[var(--muted-foreground)] block">
                   {mcpMsg.permissionLevel}
                 </span>
-                <strong className="text-[#181715] text-[13px]">
+                <strong className="text-[var(--foreground)] font-semibold text-[13px]">
                   {spec.permissionLevel}
                 </strong>
               </div>
             </div>
           </div>
 
-          <div className="lg:w-64 shrink-0 rounded-xl border-[1.5px] border-[#181715] bg-[#fffdf8] p-4 space-y-3">
-            <div className="grid grid-cols-3 gap-2 text-center pb-3 border-b border-[#e5ddd0]">
+          <div className="lg:w-64 shrink-0 rounded-xl border border-[var(--border)] bg-[var(--content)] p-4 space-y-3">
+            <div className="grid grid-cols-3 gap-2 text-center pb-3 border-b border-[var(--border)]">
               <div>
-                <div className="text-xs text-[#5a554c]">
+                <div className="text-xs text-[var(--muted-foreground)]">
                   {messages.detail.overallScore}
                 </div>
-                <div className="mt-0.5 text-xl font-extrabold tabular-nums text-[#e86a22]">
+                <div className="mt-0.5 text-xl font-semibold tabular-nums text-[var(--primary)]">
                   {Math.round(entry.overallScore)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#5a554c]">
+                <div className="text-xs text-[var(--muted-foreground)]">
                   {messages.detail.reviewScore}
                 </div>
-                <div className="mt-0.5 text-xl font-extrabold tabular-nums text-[#181715]">
+                <div className="mt-0.5 text-xl font-semibold tabular-nums text-[var(--foreground)]">
                   {entry.reviewScore !== null
                     ? entry.reviewScore.toFixed(1)
                     : messages.table.untested}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#5a554c]">
+                <div className="text-xs text-[var(--muted-foreground)]">
                   {messages.detail.popularity}
                 </div>
-                <div className="mt-0.5 text-base font-extrabold tabular-nums text-[#181715]">
+                <div className="mt-0.5 text-base font-semibold tabular-nums text-[var(--foreground)]">
                   {entry.popularityLabel}
                 </div>
               </div>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#5a554c]">{messages.detail.trend7d}</span>
-              <span className="inline-flex items-center gap-1.5 font-bold text-[#1f7a4c] tabular-nums">
+              <span className="text-[var(--muted-foreground)]">
+                {messages.detail.trend7d}
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--success)] tabular-nums">
                 {entry.trend7d !== null
                   ? `+${entry.trend7d.toFixed(1)}%`
                   : messages.table.newListing}
@@ -140,7 +146,7 @@ export function McpDetailView({
               text={entry.commands.cli}
               label={messages.detail.copyDefaultMcp}
               copiedLabel={messages.submit.copiedToast}
-              variant="orange"
+              variant="primary"
               className="w-full"
             />
           </div>
@@ -169,17 +175,17 @@ export function McpDetailView({
             ]}
           />
 
-          <section className="ink-panel p-5">
-            <h2 className="text-base font-extrabold text-[#181715]">
+          <section className="surface-panel p-5">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">
               {mcpMsg.capabilitiesHeading}
             </h2>
-            <div className="mt-3 divide-y divide-[#e5ddd0]">
+            <div className="mt-3 divide-y divide-[var(--card-border)]">
               {spec.capabilities.map((cap, idx) => (
                 <div key={idx} className="py-3 first:pt-0 last:pb-0">
-                  <code className="font-mono text-[13px] font-bold text-[#c95514]">
+                  <code className="font-mono text-[13px] font-medium text-[var(--primary)]">
                     {cap.tool}
                   </code>
-                  <p className="mt-1 text-[13px] text-[#181715] m-0">
+                  <p className="mt-1 text-[13px] text-[var(--foreground)] m-0">
                     {cap.desc}
                   </p>
                 </div>
@@ -187,15 +193,15 @@ export function McpDetailView({
             </div>
           </section>
 
-          <section className="ink-panel p-5">
-            <h2 className="text-base font-extrabold text-[#181715]">
+          <section className="surface-panel p-5">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">
               {mcpMsg.examplesHeading}
             </h2>
             <div className="mt-3 space-y-2.5">
               {spec.usageExamples.map((ex, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl bg-[#faf7f0] border border-[#dfd5c5] px-3.5 py-2.5 text-[13px] text-[#181715]"
+                  className="rounded-lg bg-[var(--content)] border border-[var(--border)] px-3.5 py-2.5 text-[13px] text-[var(--foreground)]"
                 >
                   {ex}
                 </div>
@@ -205,22 +211,22 @@ export function McpDetailView({
         </div>
 
         <aside className="lg:col-span-5 space-y-5">
-          <section className="ink-panel p-5 space-y-4">
+          <section className="surface-panel p-5 space-y-4">
             <div>
-              <h2 className="text-sm font-extrabold text-[#1f7a4c]">
+              <h2 className="text-sm font-semibold text-[var(--success)]">
                 {messages.detail.pros}
               </h2>
-              <ul className="mt-2 space-y-1.5 pl-4 text-[13px] text-[#181715]">
+              <ul className="mt-2 space-y-1.5 pl-4 text-[13px] text-[var(--foreground)]">
                 {entry.pros.map((p, idx) => (
                   <li key={idx}>{p}</li>
                 ))}
               </ul>
             </div>
-            <div className="pt-3 border-t border-[#e5ddd0]">
-              <h2 className="text-sm font-extrabold text-[#b45309]">
+            <div className="pt-3 border-t border-[var(--border)]">
+              <h2 className="text-sm font-semibold text-[var(--warning)]">
                 {messages.detail.pitfalls}
               </h2>
-              <ul className="mt-2 space-y-1.5 pl-4 text-[13px] text-[#181715]">
+              <ul className="mt-2 space-y-1.5 pl-4 text-[13px] text-[var(--foreground)]">
                 {entry.pitfalls.map((p, idx) => (
                   <li key={idx}>{p}</li>
                 ))}
@@ -228,18 +234,18 @@ export function McpDetailView({
             </div>
           </section>
 
-          <section className="rounded-xl border-[1.5px] border-[#181715] bg-[#fff5eb] p-4">
-            <h2 className="text-sm font-extrabold text-[#181715]">
+          <section className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] p-4">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
               {messages.detail.securityMcp}
             </h2>
-            <p className="mt-1 text-[13px] text-[#5a554c] leading-relaxed m-0">
+            <p className="mt-1 text-[13px] text-[var(--muted-foreground)] leading-relaxed m-0">
               {entry.securityNote}
             </p>
           </section>
 
           {relatedWorkflows.length > 0 && (
-            <section className="ink-panel p-5">
-              <h2 className="text-sm font-extrabold text-[#181715]">
+            <section className="surface-panel p-5">
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">
                 {messages.detail.relatedWorkflowsMcp}
               </h2>
               <div className="mt-2.5 space-y-2">
@@ -247,12 +253,12 @@ export function McpDetailView({
                   <Link
                     key={wf.slug}
                     href={buildEntryDetailPath(locale, "workflow", wf.slug)}
-                    className="w-full rounded-xl border-[1.5px] border-[#181715] bg-[#fdf4e8] hover:bg-[#ffecd6] px-3.5 py-2.5 no-underline flex items-center justify-between gap-2"
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] px-3.5 py-2.5 no-underline flex items-center justify-between gap-2 transition-colors"
                   >
-                    <span className="text-[13px] font-bold text-[#181715]">
+                    <span className="text-[13px] font-medium text-[var(--foreground)]">
                       {wf.name}
                     </span>
-                    <span className="text-xs font-extrabold text-[#e86a22] shrink-0">
+                    <span className="text-xs font-medium text-[var(--primary)] shrink-0">
                       {messages.table.viewDetail} →
                     </span>
                   </Link>
@@ -262,8 +268,8 @@ export function McpDetailView({
           )}
 
           {pairedItems.length > 0 && (
-            <section className="ink-panel p-5">
-              <h2 className="text-sm font-extrabold text-[#181715]">
+            <section className="surface-panel p-5">
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">
                 {messages.detail.pairedItems}
               </h2>
               <div className="mt-2.5 flex flex-wrap gap-2">
@@ -271,7 +277,7 @@ export function McpDetailView({
                   <Link
                     key={p.slug}
                     href={buildEntryDetailPath(locale, p.kind, p.slug)}
-                    className="ink-btn"
+                    className="secondary-btn"
                   >
                     {p.name} · {messages.kinds[p.kind]}
                   </Link>

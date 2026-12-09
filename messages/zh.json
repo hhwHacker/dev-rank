@@ -13,7 +13,9 @@
     "skill": "Skill",
     "mcp": "MCP",
     "workflow": "工作流",
-    "switchLanguageLabel": "切换界面语言"
+    "switchLanguageLabel": "切换界面语言",
+    "switchToDark": "切换深色模式",
+    "switchToLight": "切换浅色模式"
   },
   "tabs": {
     "all": "综合热榜",

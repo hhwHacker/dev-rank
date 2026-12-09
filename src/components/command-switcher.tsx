@@ -37,9 +37,11 @@ export function CommandSwitcher({
   if (!activeTab) return null;
 
   return (
-    <section className="ink-panel p-5">
+    <section className="surface-panel p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 className="text-base font-extrabold text-[#181715]">{heading}</h2>
+        <h2 className="text-base font-semibold text-[var(--foreground)]">
+          {heading}
+        </h2>
         {validTabs.length > 1 && (
           <div className="seg-group" role="group" aria-label={heading}>
             {validTabs.map((tab) => (
@@ -59,8 +61,8 @@ export function CommandSwitcher({
 
       {fullWidthCopy ? (
         <>
-          <div className="rounded-xl border-[1.5px] border-[#181715] bg-[#faf7f0] p-3">
-            <pre className="m-0 font-mono text-xs text-[#181715] overflow-x-auto whitespace-pre-wrap break-all leading-relaxed">
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3">
+            <pre className="m-0 font-mono text-xs text-[var(--foreground)] overflow-x-auto whitespace-pre-wrap break-all leading-relaxed">
               {activeTab.code}
             </pre>
           </div>
@@ -72,8 +74,8 @@ export function CommandSwitcher({
           />
         </>
       ) : (
-        <div className="rounded-xl border-[1.5px] border-[#181715] bg-[#faf7f0] p-3.5 flex items-start justify-between gap-3">
-          <pre className="m-0 font-mono text-xs text-[#181715] overflow-x-auto whitespace-pre-wrap break-all leading-relaxed flex-1">
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3.5 flex items-start justify-between gap-3">
+          <pre className="m-0 font-mono text-xs text-[var(--foreground)] overflow-x-auto whitespace-pre-wrap break-all leading-relaxed flex-1">
             {activeTab.code}
           </pre>
           <CopyButton
@@ -86,7 +88,9 @@ export function CommandSwitcher({
       )}
 
       {footerNote && (
-        <div className="mt-2.5 text-xs text-[#5a554c]">{footerNote}</div>
+        <div className="mt-2.5 text-xs text-[var(--muted-foreground)]">
+          {footerNote}
+        </div>
       )}
     </section>
   );

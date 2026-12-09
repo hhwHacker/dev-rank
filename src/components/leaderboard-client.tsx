@@ -187,7 +187,12 @@ export function LeaderboardClient({
   const scenarioLabels = messages.scenarios as Record<string, string>;
   const hasFilters = Boolean(query.trim() || scenario !== "all" || client !== "all");
 
-  const tabsMeta: Array<{ id: BoardView; label: string; count: number; highlight?: boolean }> = [
+  const tabsMeta: Array<{
+    id: BoardView;
+    label: string;
+    count: number;
+    highlight?: boolean;
+  }> = [
     { id: "all", label: messages.tabs.all, count: counts.all },
     { id: "skill", label: messages.tabs.skill, count: counts.skill },
     { id: "mcp", label: messages.tabs.mcp, count: counts.mcp },
@@ -220,8 +225,10 @@ export function LeaderboardClient({
           >
             {tab.label}{" "}
             <span
-              className={`ml-1 text-[13px] font-semibold tabular-nums ${
-                tab.highlight ? "text-[#e86a22]" : "text-[#5a554c]"
+              className={`ml-1 text-xs font-medium tabular-nums ${
+                tab.highlight
+                  ? "text-[var(--primary)]"
+                  : "text-[var(--muted-foreground)]"
               }`}
             >
               {tab.count}
@@ -245,19 +252,19 @@ export function LeaderboardClient({
                 viewBox="0 0 16 16"
                 fill="none"
                 aria-hidden="true"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7a7367] pointer-events-none"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--subtle-foreground)] pointer-events-none"
               >
                 <circle
                   cx="7.25"
                   cy="7.25"
                   r="4.75"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="1.5"
                 />
                 <path
                   d="M10.75 10.75L14 14"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="1.5"
                   strokeLinecap="round"
                 />
               </svg>
@@ -272,7 +279,7 @@ export function LeaderboardClient({
                 }}
                 placeholder={messages.filters.searchPlaceholder}
                 aria-label={messages.filters.searchAria}
-                className="paper-input w-full pl-9 pr-3 py-1.5"
+                className="control-input w-full pl-9 pr-3 py-1.5"
               />
             </div>
 
@@ -281,7 +288,7 @@ export function LeaderboardClient({
                 value={scenario}
                 onChange={(e) => updateParams({ scenario: e.target.value })}
                 aria-label={messages.filters.scenarioAria}
-                className="paper-input px-2.5 py-1.5"
+                className="control-input px-2.5 py-1.5"
               >
                 <option value="all">{messages.filters.allScenarios}</option>
                 {SCENARIO_KEYS.map((key) => (
@@ -295,7 +302,7 @@ export function LeaderboardClient({
                 value={client}
                 onChange={(e) => updateParams({ client: e.target.value })}
                 aria-label={messages.filters.clientAria}
-                className="paper-input px-2.5 py-1.5"
+                className="control-input px-2.5 py-1.5"
               >
                 <option value="all">{messages.filters.allClients}</option>
                 {CLIENT_OPTIONS.map((c) => (
@@ -307,7 +314,7 @@ export function LeaderboardClient({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 pb-2.5 text-[13px] text-[#5a554c]">
+          <div className="flex items-center justify-between gap-2 pb-2.5 text-[13px] text-[var(--muted-foreground)]">
             <div className="tabular-nums">
               {formatMessage(messages.filters.resultSummary, {
                 count: filteredTableRows.length,
@@ -320,7 +327,7 @@ export function LeaderboardClient({
                   setQuery("");
                   updateParams({ q: null, scenario: null, client: null });
                 }}
-                className="text-[#c95514] font-bold hover:underline bg-transparent border-0 cursor-pointer text-[13px] p-0"
+                className="text-[var(--link)] font-medium hover:underline bg-transparent border-0 cursor-pointer text-[13px] p-0"
               >
                 {messages.filters.reset}
               </button>
@@ -347,9 +354,7 @@ export function LeaderboardClient({
                     <th scope="col" className="w-[56px] text-center">
                       {messages.table.rank}
                     </th>
-                    <th scope="col">
-                      {messages.table.item}
-                    </th>
+                    <th scope="col">{messages.table.item}</th>
                     <th
                       scope="col"
                       aria-sort={sortField === "overallScore" ? sortDir : undefined}
@@ -369,7 +374,7 @@ export function LeaderboardClient({
                             <path
                               d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
                               stroke="currentColor"
-                              strokeWidth="1.7"
+                              strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                             />
@@ -396,7 +401,7 @@ export function LeaderboardClient({
                             <path
                               d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
                               stroke="currentColor"
-                              strokeWidth="1.7"
+                              strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                             />
@@ -425,7 +430,7 @@ export function LeaderboardClient({
                             <path
                               d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
                               stroke="currentColor"
-                              strokeWidth="1.7"
+                              strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                             />
@@ -459,8 +464,11 @@ export function LeaderboardClient({
                       >
                         <td className="cell-rank text-center">
                           <span
-                            className="font-extrabold tabular-nums"
-                            style={{ color: rank <= 3 ? "#e86a22" : "#5a554c" }}
+                            className={`font-semibold tabular-nums ${
+                              rank <= 3
+                                ? "text-[var(--primary)]"
+                                : "text-[var(--muted-foreground)]"
+                            }`}
                           >
                             #{rank}
                           </span>
@@ -469,48 +477,50 @@ export function LeaderboardClient({
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                               <span
-                                className="mobile-rank-prefix font-extrabold tabular-nums"
-                                style={{
-                                  color: rank <= 3 ? "#e86a22" : "#5a554c",
-                                }}
+                                className={`mobile-rank-prefix font-semibold tabular-nums ${
+                                  rank <= 3
+                                    ? "text-[var(--primary)]"
+                                    : "text-[var(--muted-foreground)]"
+                                }`}
                               >
                                 #{rank}
                               </span>
                               <Link
                                 href={detailHref}
                                 onClick={(e) => e.stopPropagation()}
-                                className="font-extrabold text-[14px] text-[#181715] hover:text-[#c95514] no-underline"
+                                className="font-semibold text-[14px] text-[var(--foreground)] hover:text-[var(--primary)] no-underline transition-colors"
                               >
                                 {item.name}
                               </Link>
                               <span
-                                className="text-xs font-extrabold"
-                                style={{
-                                  color: isWf ? "#e86a22" : "#5a554c",
-                                }}
+                                className={`text-xs font-medium ${
+                                  isWf
+                                    ? "text-[var(--primary)]"
+                                    : "text-[var(--muted-foreground)]"
+                                }`}
                               >
                                 {kindText}
                               </span>
-                              <span className="text-xs text-[#7a7367]">
+                              <span className="text-xs text-[var(--subtle-foreground)]">
                                 {item.scenarioLabel}
                               </span>
                               {item.status === "archived" && (
-                                <span className="text-xs font-bold text-[#b45309]">
+                                <span className="text-xs font-medium text-[var(--warning)]">
                                   {messages.table.archivedTag}
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 font-mono text-xs text-[#7a7367] truncate">
+                            <div className="mt-0.5 font-mono text-xs text-[var(--subtle-foreground)] truncate">
                               {item.repoKey} · {item.sourceType}
                             </div>
-                            <p className="mt-1 text-[13px] text-[#5a554c] line-clamp-1">
+                            <p className="mt-1 text-[13px] text-[var(--muted-foreground)] line-clamp-1">
                               {item.summary}
                             </p>
                           </div>
                         </th>
                         <td data-label={messages.table.overallScore}>
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold tabular-nums text-[#181715] w-8">
+                            <span className="font-semibold tabular-nums text-[var(--foreground)] w-7">
                               {Math.round(item.overallScore)}
                             </span>
                             <div className="score-track" aria-hidden="true">
@@ -524,7 +534,7 @@ export function LeaderboardClient({
                           </div>
                         </td>
                         <td data-label={messages.table.reviewScore}>
-                          <span className="font-bold tabular-nums text-[#181715]">
+                          <span className="font-medium tabular-nums text-[var(--foreground)]">
                             {item.reviewScore !== null
                               ? item.reviewScore.toFixed(1)
                               : messages.table.untested}
@@ -533,17 +543,17 @@ export function LeaderboardClient({
                         <td data-label={messages.table.trend}>
                           <div className="flex items-center gap-2.5">
                             <div>
-                              <div className="text-[13px] font-bold tabular-nums text-[#181715]">
+                              <div className="text-[13px] font-medium tabular-nums text-[var(--foreground)]">
                                 {item.popularityLabel}
                               </div>
                               {item.trend7d !== null ? (
-                                <div className="text-xs font-semibold tabular-nums text-[#1f7a4c]">
+                                <div className="text-xs font-medium tabular-nums text-[var(--success)]">
                                   {item.trend7d >= 0 ? "+" : ""}
                                   {item.trend7d.toFixed(1)}%{" "}
                                   {messages.table.trend7dSuffix}
                                 </div>
                               ) : (
-                                <div className="text-xs font-semibold text-[#5a554c]">
+                                <div className="text-xs text-[var(--muted-foreground)]">
                                   {messages.table.newListing}
                                 </div>
                               )}
@@ -552,7 +562,7 @@ export function LeaderboardClient({
                           </div>
                         </td>
                         <td data-label={messages.table.clients}>
-                          <span className="text-[13px] text-[#5a554c]">
+                          <span className="text-[13px] text-[var(--muted-foreground)]">
                             {item.clients.slice(0, 3).join(" · ")}
                           </span>
                         </td>
@@ -560,7 +570,7 @@ export function LeaderboardClient({
                           <Link
                             href={detailHref}
                             onClick={(e) => e.stopPropagation()}
-                            className={isWf ? "orange-btn" : "ink-btn"}
+                            className={isWf ? "primary-btn" : "secondary-btn"}
                           >
                             {messages.table.viewDetail}
                           </Link>
@@ -572,11 +582,11 @@ export function LeaderboardClient({
               </table>
             </div>
           ) : (
-            <div className="mt-4 py-12 text-center ink-panel">
-              <p className="text-sm font-bold text-[#181715]">
+            <div className="mt-4 py-12 text-center surface-panel">
+              <p className="text-sm font-medium text-[var(--foreground)]">
                 {messages.filters.emptyTitle}
               </p>
-              <p className="mt-1 text-[13px] text-[#5a554c]">
+              <p className="mt-1 text-[13px] text-[var(--muted-foreground)]">
                 {messages.filters.emptyHint}
               </p>
             </div>
@@ -593,10 +603,10 @@ export function LeaderboardClient({
         <div className="pt-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4">
             <div>
-              <h2 className="text-lg font-extrabold text-[#181715]">
+              <h2 className="text-base font-semibold text-[var(--foreground)]">
                 {messages.workflowTab.heading}
               </h2>
-              <p className="mt-1 text-[13px] text-[#5a554c] max-w-3xl">
+              <p className="mt-1 text-[13px] text-[var(--muted-foreground)] max-w-3xl">
                 {messages.workflowTab.subtitle}
               </p>
             </div>
@@ -605,7 +615,7 @@ export function LeaderboardClient({
                 value={client}
                 onChange={(e) => updateParams({ client: e.target.value })}
                 aria-label={messages.filters.clientAria}
-                className="paper-input px-2.5 py-1.5"
+                className="control-input px-2.5 py-1.5"
               >
                 <option value="all">{messages.filters.allClients}</option>
                 {CLIENT_OPTIONS.map((c) => (
@@ -623,7 +633,7 @@ export function LeaderboardClient({
               const detailHref = buildEntryDetailPath(locale, "workflow", wf.slug);
 
               return (
-                <article key={wf.slug} className="ink-card p-5">
+                <article key={wf.slug} className="surface-card p-5">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
@@ -632,19 +642,19 @@ export function LeaderboardClient({
                         </span>
                         <Link
                           href={detailHref}
-                          className="text-lg font-extrabold text-[#181715] hover:text-[#c95514] no-underline"
+                          className="text-base font-semibold text-[var(--foreground)] hover:text-[var(--primary)] no-underline transition-colors"
                         >
                           {wf.name}
                         </Link>
-                        <span className="text-xs font-bold text-[#5a554c]">
+                        <span className="text-xs font-medium text-[var(--muted-foreground)]">
                           {spec.includedCount} · {wf.sourceType}
                         </span>
                       </div>
-                      <div className="mt-1 font-mono text-xs text-[#7a7367]">
+                      <div className="mt-1 font-mono text-xs text-[var(--subtle-foreground)]">
                         {wf.repoKey} · {messages.workflowTab.audiencePrefix}
                         {spec.audience}
                       </div>
-                      <p className="mt-2.5 text-sm text-[#181715] leading-relaxed">
+                      <p className="mt-2.5 text-sm text-[var(--foreground)] leading-relaxed">
                         {wf.summary}
                       </p>
 
@@ -654,12 +664,12 @@ export function LeaderboardClient({
                             key={`${wf.slug}-step-${sIdx}`}
                             className="inline-flex items-center gap-1.5"
                           >
-                            <span className="font-mono text-xs font-bold text-[#181715] bg-[#fdf4e8] border border-[#181715] rounded-md px-2 py-0.5">
+                            <span className="font-mono text-xs font-medium text-[var(--foreground)] bg-[var(--content)] border border-[var(--border)] rounded-md px-2 py-0.5">
                               {step}
                             </span>
                             {sIdx < spec.stepChain.length - 1 && (
                               <span
-                                className="text-[#e86a22] font-extrabold text-xs"
+                                className="text-[var(--subtle-foreground)] text-xs"
                                 aria-hidden="true"
                               >
                                 →
@@ -670,25 +680,25 @@ export function LeaderboardClient({
                       </div>
                     </div>
 
-                    <div className="md:w-52 shrink-0 flex flex-row md:flex-col justify-between md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[#e5ddd0]">
+                    <div className="md:w-52 shrink-0 flex flex-row md:flex-col justify-between md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--border)]">
                       <div className="flex md:flex-col md:items-end gap-4 md:gap-1">
                         <div className="text-right">
-                          <span className="text-2xl font-extrabold tabular-nums text-[#e86a22]">
+                          <span className="text-2xl font-semibold tabular-nums text-[var(--primary)]">
                             {Math.round(wf.overallScore)}
                           </span>
-                          <span className="text-xs font-semibold text-[#5a554c]">
+                          <span className="text-xs text-[var(--muted-foreground)]">
                             {" "}
                             {messages.workflowTab.scoreLabel}
                           </span>
                         </div>
-                        <div className="text-xs font-semibold text-[#5a554c] tabular-nums">
+                        <div className="text-xs text-[var(--muted-foreground)] tabular-nums">
                           {messages.workflowTab.reviewLabel}{" "}
                           {wf.reviewScore !== null
                             ? wf.reviewScore.toFixed(1)
                             : messages.table.untested}{" "}
                           · {wf.popularityLabel}{" "}
                           {wf.trend7d !== null && (
-                            <span className="text-[#1f7a4c]">
+                            <span className="text-[var(--success)] font-medium">
                               +{wf.trend7d.toFixed(1)}%
                             </span>
                           )}
@@ -700,7 +710,7 @@ export function LeaderboardClient({
                           label={messages.workflowTab.copyCmd}
                           copiedLabel={messages.submit.copiedToast}
                         />
-                        <Link href={detailHref} className="orange-btn">
+                        <Link href={detailHref} className="primary-btn">
                           {messages.workflowTab.viewDetail}
                         </Link>
                       </div>

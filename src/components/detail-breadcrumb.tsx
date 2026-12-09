@@ -27,34 +27,36 @@ export function DetailBreadcrumb({
   return (
     <div className="pb-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href={categoryHref} className="ink-btn">
+        <Link href={categoryHref} className="secondary-btn">
           {messages.detail.backToBoard}
         </Link>
 
         <nav
           aria-label="Breadcrumb"
-          className="text-xs font-semibold text-[#5a554c]"
+          className="text-xs font-medium text-[var(--muted-foreground)]"
         >
           <Link
             href={homeHref}
-            className="text-inherit hover:text-[#181715] no-underline"
+            className="text-inherit hover:text-[var(--foreground)] no-underline"
           >
             {messages.detail.breadcrumbHome}
           </Link>
           <span className="mx-1.5">/</span>
           <Link
             href={categoryHref}
-            className="text-inherit hover:text-[#181715] no-underline"
+            className="text-inherit hover:text-[var(--foreground)] no-underline"
           >
             {categoryLabel}
           </Link>
           <span className="mx-1.5">/</span>
-          <span className="text-[#181715] font-bold">{itemName}</span>
+          <span className="text-[var(--foreground)] font-semibold">
+            {itemName}
+          </span>
         </nav>
       </div>
 
       {locale === "en" && isFallbackToZh && messages.detail.fallbackNotice && (
-        <div className="rounded-xl border border-[#e8cfb8] bg-[#fff6eb] px-3.5 py-2 text-xs text-[#5a554c]">
+        <div className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3.5 py-2 text-xs text-[var(--warning)]">
           {messages.detail.fallbackNotice}
         </div>
       )}

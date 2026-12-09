@@ -13,7 +13,9 @@
     "skill": "Skills",
     "mcp": "MCPs",
     "workflow": "Workflows",
-    "switchLanguageLabel": "Switch language"
+    "switchLanguageLabel": "Switch language",
+    "switchToDark": "Switch to dark theme",
+    "switchToLight": "Switch to light theme"
   },
   "tabs": {
     "all": "All Ranked",

@@ -6,6 +6,7 @@ import { buildLocalePath, type Messages } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SubmitDialog } from "@/components/submit-dialog";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface SiteHeaderProps {
   locale: Locale;
@@ -13,73 +14,92 @@ interface SiteHeaderProps {
 }
 
 /**
- * 顶部单行出版物抬头导航：品牌标题 + 延伸黑线 + 四大分类入口 + 中英切换组件 + 橙色斜纹 + 推荐收录
+ * 第一版单行毛玻璃顶栏：趋势徽标 + 品牌名 + 四大分类导航 + 主题切换 + 中英切换 + 推荐收录
  */
 export function SiteHeader({ locale, messages }: SiteHeaderProps) {
   const [openSignal, setOpenSignal] = useState(0);
 
   return (
     <>
-      <header className="editorial-header">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center gap-2.5 sm:gap-4">
-          <Link
-            href={buildLocalePath(locale, "/")}
-            className="text-[15px] font-extrabold tracking-tight text-[#181715] no-underline shrink-0"
-          >
-            <span className="sm:hidden">DevRank</span>
-            <span className="hidden sm:inline">{messages.site.brand}</span>
-          </Link>
-
-          <div className="header-rule hidden sm:block" aria-hidden="true" />
-
-          <nav
-            className="hidden md:flex items-center gap-5 text-[13px] font-semibold text-[#5a554c] shrink-0"
-            aria-label={messages.tabs.ariaLabel}
-          >
+      <header className="site-header">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-6 min-w-0">
             <Link
               href={buildLocalePath(locale, "/")}
-              className="hover:text-[#181715] no-underline text-inherit"
+              className="flex items-center gap-2.5 text-[var(--foreground)] no-underline shrink-0"
             >
-              {messages.nav.all}
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect
+                  x="2"
+                  y="2"
+                  width="20"
+                  height="20"
+                  rx="6"
+                  fill="var(--primary)"
+                  fillOpacity="0.14"
+                  stroke="var(--primary)"
+                  strokeWidth="1.6"
+                />
+                <path
+                  d="M7.5 15.5L10.5 12L13 14L16.5 8.5"
+                  stroke="var(--primary)"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="16.5" cy="8.5" r="1.6" fill="var(--primary)" />
+              </svg>
+              <span className="text-base font-semibold tracking-tight">
+                DevRank
+              </span>
             </Link>
-            <Link
-              href={`${buildLocalePath(locale, "/")}?tab=skill`}
-              className="hover:text-[#181715] no-underline text-inherit"
-            >
-              {messages.nav.skill}
-            </Link>
-            <Link
-              href={`${buildLocalePath(locale, "/")}?tab=mcp`}
-              className="hover:text-[#181715] no-underline text-inherit"
-            >
-              {messages.nav.mcp}
-            </Link>
-            <Link
-              href={`${buildLocalePath(locale, "/")}?tab=workflow`}
-              className="hover:text-[#181715] no-underline text-inherit"
-            >
-              {messages.nav.workflow}
-            </Link>
-          </nav>
 
-          {/* 参考设计标识：三条倾斜活力橙斜杠 /// */}
-          <svg
-            width="32"
-            height="13"
-            viewBox="0 0 36 14"
-            fill="none"
-            aria-hidden="true"
-            className="hidden lg:block shrink-0"
-          >
-            <path d="M5 13L11 1H15.5L9.5 13H5Z" fill="#e86a22" />
-            <path d="M15 13L21 1H25.5L19.5 13H15Z" fill="#e86a22" />
-            <path d="M25 13L31 1H35.5L29.5 13H25Z" fill="#e86a22" />
-          </svg>
+            <nav
+              className="hidden md:flex items-center gap-5 text-[13px] font-medium text-[var(--muted-foreground)] shrink-0"
+              aria-label={messages.tabs.ariaLabel}
+            >
+              <Link
+                href={buildLocalePath(locale, "/")}
+                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
+              >
+                {messages.nav.all}
+              </Link>
+              <Link
+                href={`${buildLocalePath(locale, "/")}?tab=skill`}
+                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
+              >
+                {messages.nav.skill}
+              </Link>
+              <Link
+                href={`${buildLocalePath(locale, "/")}?tab=mcp`}
+                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
+              >
+                {messages.nav.mcp}
+              </Link>
+              <Link
+                href={`${buildLocalePath(locale, "/")}?tab=workflow`}
+                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
+              >
+                {messages.nav.workflow}
+              </Link>
+            </nav>
+          </div>
 
-          <div className="ml-auto sm:ml-0 flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle
+              switchToDarkLabel={messages.nav.switchToDark}
+              switchToLightLabel={messages.nav.switchToLight}
+            />
+
             <Suspense
               fallback={
-                <span className="seg-group text-xs px-2 py-1 text-[#5a554c]">
+                <span className="seg-group text-xs px-2 py-1 text-[var(--muted-foreground)]">
                   {locale === "zh" ? "中 / EN" : "EN / 中"}
                 </span>
               }
@@ -93,8 +113,23 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
             <button
               type="button"
               onClick={() => setOpenSignal((n) => n + 1)}
-              className="orange-btn shrink-0"
+              className="primary-btn shrink-0"
             >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+                className="hidden sm:inline"
+              >
+                <path
+                  d="M8 3.25V12.75M3.25 8H12.75"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                />
+              </svg>
               {messages.site.submitButton}
             </button>
           </div>

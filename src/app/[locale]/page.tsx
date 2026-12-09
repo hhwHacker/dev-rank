@@ -41,23 +41,23 @@ export default async function HomePage(props: {
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-16">
-      <section className="pb-5 flex flex-col md:flex-row md:items-end justify-between gap-3">
+      <section className="pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight leading-tight text-[#181715]">
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight text-[var(--foreground)]">
             {messages.site.homeHeading}
           </h1>
-          <p className="mt-1.5 text-sm text-[#5a554c] max-w-2xl">
+          <p className="mt-1.5 text-sm text-[var(--muted-foreground)] max-w-2xl">
             {messages.site.homeSubtitle}
           </p>
         </div>
-        <div className="text-[13px] font-medium text-[#5a554c] tabular-nums shrink-0">
+        <div className="text-[13px] text-[var(--muted-foreground)] tabular-nums shrink-0">
           {formatMessage(messages.site.syncMeta, { count: entries.length })}
         </div>
       </section>
 
       <Suspense
         fallback={
-          <div className="ink-panel p-8 text-sm text-[#5a554c]">
+          <div className="surface-panel p-8 text-sm text-[var(--muted-foreground)]">
             {locale === "zh" ? "正在加载榜单..." : "Loading leaderboard..."}
           </div>
         }
@@ -69,28 +69,28 @@ export default async function HomePage(props: {
         />
       </Suspense>
 
-      <section className="mt-12 pt-6 border-t-[1.5px] border-[#181715] grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-xl border-[1.5px] border-[#181715] bg-[#fffdf8] p-4">
-          <h2 className="text-sm font-extrabold text-[#181715]">
+      <section className="mt-12 pt-6 border-t border-[var(--border)] grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">
             {messages.footer.scoringTitle}
           </h2>
-          <p className="mt-1.5 text-[13px] text-[#5a554c] leading-relaxed">
+          <p className="mt-1.5 text-[13px] text-[var(--muted-foreground)] leading-relaxed">
             {messages.footer.scoringBody}
           </p>
         </div>
-        <div className="rounded-xl border-[1.5px] border-[#181715] bg-[#fffdf8] p-4">
-          <h2 className="text-sm font-extrabold text-[#181715]">
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">
             {messages.footer.separationTitle}
           </h2>
-          <p className="mt-1.5 text-[13px] text-[#5a554c] leading-relaxed">
+          <p className="mt-1.5 text-[13px] text-[var(--muted-foreground)] leading-relaxed">
             {messages.footer.separationBody}
           </p>
         </div>
-        <div className="rounded-xl border-[1.5px] border-[#181715] bg-[#fffdf8] p-4">
-          <h2 className="text-sm font-extrabold text-[#181715]">
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">
             {messages.footer.securityTitle}
           </h2>
-          <p className="mt-1.5 text-[13px] text-[#5a554c] leading-relaxed">
+          <p className="mt-1.5 text-[13px] text-[var(--muted-foreground)] leading-relaxed">
             {messages.footer.securityBody}
           </p>
         </div>

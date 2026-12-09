@@ -26,7 +26,7 @@ export default async function LocaleLayout({
   const messages = getMessages(locale);
 
   return (
-    <div className="min-h-screen bg-[#faf7f0] text-[#181715]">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <SiteHeader locale={locale} messages={messages} />
       {children}
     </div>
