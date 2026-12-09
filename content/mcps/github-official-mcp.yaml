@@ -1,0 +1,73 @@
+slug: github-official-mcp
+kind: mcp
+name: GitHub Official MCP
+repoKey: github/github-mcp-server
+repoUrl: https://github.com/github/github-mcp-server
+scenario: 代码协作
+sourceType: 官方维护
+summaryZh: 直读 PR Diff、Review 评论、Issue 需求上下文与 GitHub Actions 失败日志。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+commands:
+  cli: claude mcp add --transport http github https://api.githubcopilot.com/mcp/
+  cursor: https://api.githubcopilot.com/mcp/
+  json: |-
+    {
+      "mcpServers": {
+        "github": {
+          "url": "https://api.githubcopilot.com/mcp/"
+        }
+      }
+    }
+securityNoteZh: 强烈建议使用 Fine-grained PAT，仅授予目标仓库所需的只读或最小写权限。
+reviewScore: 8.9
+seedMetrics:
+  popularityCount: 44300
+  commits30d: 25
+  trend7d: 9.4
+  sparkline7d: [75, 76, 78, 80, 81, 83, 85]
+  updatedLabelZh: 1 天前更新
+status: active
+pairedSlugs:
+  - serena-mcp
+  - verification-before-completion
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - obra-superpowers
+  - github-spec-kit
+detail:
+  verdictZh: 团队协作与修 CI 红灯的高频必备工具，省去在网页和终端间反复复制长串报错日志的麻烦。
+  prosZh:
+    - 一键拉取失败的 CI Job 日志并直接关联到本地代码行号
+    - GitHub 官方维护，支持远程 HTTP 端点与本地 Docker 两种运行形态
+  pitfallsZh:
+    - 默认全量暴露的工具数量非常多，容易挤占系统提示词额度，强烈建议按 toolsets 只开 pull_requests 与 actions
+  specPayloadZh:
+    kind: mcp
+    transport: Remote HTTP / 本地 Docker stdio
+    authType: GitHub OAuth 或 Fine-grained PAT
+    permissionLevel: 受 Token Scope 约束（建议按仓库收窄）
+    capabilities:
+      - tool: get_pull_request_diff / list_pull_request_comments
+        desc: 读取 PR 改动差异与同事评审意见，逐条响应修改。
+      - tool: get_workflow_run_logs
+        desc: 直接拉取 GitHub Actions 失败构建日志排查红灯原因。
+      - tool: list_issues / create_issue
+        desc: 关联需求单或汇总发布变更。
+    usageExamples:
+      - "「拉取 PR #42 失败的 Actions 构建日志，找出为什么类型检查挂了并在本地修掉。」"
+      - "「读取 PR #38 里的全部 Review 评论，逐条列出待改清单并帮我修复。」"
+  i18n:
+    en:
+      verdict: Official collaboration workhorse for PR review triage and fetching failing GitHub Actions logs directly inside your coding agent.
+      pros:
+        - Eliminates manual copy-pasting of long CI failure logs.
+        - Supports hosted HTTP endpoint as well as local Docker execution.
+      pitfalls:
+        - Restrict enabled toolsets (such as pull_requests and actions) to avoid bloating system prompts.
+i18n:
+  en:
+    summary: Official GitHub MCP server for reading PR diffs, review threads, Issues, and failing CI Actions logs.
+    securityNote: Scope credentials via Fine-grained PATs limited strictly to target repositories.

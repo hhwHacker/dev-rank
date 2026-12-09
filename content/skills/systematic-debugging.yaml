@@ -1,0 +1,72 @@
+slug: systematic-debugging
+kind: skill
+name: systematic-debugging
+repoKey: obra/superpowers#systematic-debugging
+repoUrl: https://github.com/obra/superpowers
+scenario: 测试与调试
+sourceType: 社区精选
+summaryZh: 强制在改代码前先复现、收集证据、提根因假设再修复，彻底遏制盲目试错改坏无关逻辑。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add obra/superpowers --skill systematic-debugging
+  cursor: npx skills add obra/superpowers --skill systematic-debugging --agent cursor
+  claude: npx skills add obra/superpowers --skill systematic-debugging --agent claude-code
+securityNoteZh: 纯 SKILL.md 排障纪律文档，无任何外部可执行脚本。
+reviewScore: 9.5
+seedMetrics:
+  popularityCount: 39100
+  commits30d: 18
+  trend7d: 26.8
+  sparkline7d: [42, 49, 55, 64, 73, 83, 96]
+  updatedLabelZh: 4 天前更新
+status: active
+pairedSlugs:
+  - playwright-mcp
+  - verification-before-completion
+relatedWorkflowSlugs:
+  - obra-superpowers
+detail:
+  verdictZh: 单品排障 Skill 天花板，实测最能显著提高复杂 Bug 一次修复率的规则文件。
+  prosZh:
+    - 四步排障纪律专治 AI 拍脑袋套 try/catch 或反复猜错
+    - 纯 Markdown 规范，跨全部主流编程助手即装即用
+  pitfallsZh:
+    - 极明显的拼写错误或一行样式微调不要触发，留给真正的异常、报错与状态错乱
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 轻量 · 约 1.4k tokens
+    triggerMode: 遇到报错、单测失败或异常行为时自动/显式触发
+    rules:
+      - 未完成稳定复现与根因证据收集前，禁止提出或写入任何修复代码。
+      - 每次只验证一个最小变量假设，禁止同时改动 3 个文件碰运气。
+      - 连续两次尝试修复失败时，必须停下重新审视架构或数据流假设。
+    beforeAfter:
+      before: 看到接口报 500，立刻在三处地方乱加可选链和兜底 return null，报错暂时消失但数据静默丢失。
+      after: 先跑最小复现拿到完整堆栈，定位到定时任务并发写入触发唯一索引冲突，改用幂等 upsert 并补回归测试。
+  i18n:
+    en:
+      verdict: Top-ranked standalone debugging skill that consistently improves first-pass fix rates on tricky bugs and flaky failures.
+      pros:
+        - Four-phase root-cause discipline stops speculative try/catch band-aids.
+        - Pure SKILL.md rules with zero external dependencies across all coding agents.
+      pitfalls:
+        - Skip for obvious typos or one-line copy edits; save it for real defects and regressions.
+      specPayload:
+        kind: skill
+        tokenFootprint: Lightweight · ~1.4k tokens
+        triggerMode: Automatically or explicitly triggered on test failures, crashes, or unexpected behavior
+        rules:
+          - Reproduce reliably and collect concrete evidence before proposing any code change.
+          - Test one minimal hypothesis at a time instead of shotgun-editing multiple files.
+          - Stop and revisit architecture assumptions if two consecutive fix attempts fail.
+        beforeAfter:
+          before: Sees a 500 error and sprinkles defensive null checks across three files, hiding the crash while silently dropping writes.
+          after: Reproduces the exact stack trace, isolates a concurrent unique-constraint conflict in the cron sync, switches to idempotent upsert, and adds a regression test.
+i18n:
+  en:
+    summary: Enforces reproduce-investigate-hypothesize discipline before touching code, preventing blind trial-and-error patches.
+    securityNote: Pure SKILL.md workflow instructions with zero external binaries or network calls.

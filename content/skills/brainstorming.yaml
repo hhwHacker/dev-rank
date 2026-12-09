@@ -1,0 +1,63 @@
+slug: brainstorming
+kind: skill
+name: brainstorming
+repoKey: obra/superpowers#brainstorming
+repoUrl: https://github.com/obra/superpowers
+scenario: 全流程研发
+sourceType: 社区精选
+summaryZh: 编码前逐题追问边界与非目标、给多套架构方案权衡并锁定设计，防止方向跑偏。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add obra/superpowers --skill brainstorming
+  cursor: npx skills add obra/superpowers --skill brainstorming --agent cursor
+  claude: npx skills add obra/superpowers --skill brainstorming --agent claude-code
+securityNoteZh: 纯需求澄清与方案评审规范，无外部执行逻辑。
+reviewScore: 9.0
+seedMetrics:
+  popularityCount: 35600
+  commits30d: 18
+  trend7d: 17.8
+  sparkline7d: [48, 52, 57, 63, 69, 75, 83]
+  updatedLabelZh: 4 天前更新
+status: active
+pairedSlugs:
+  - context7-mcp
+  - verification-before-completion
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - obra-superpowers
+  - github-spec-kit
+detail:
+  verdictZh: 不想装整套工作流时的单点需求设计利器，特别适合独立开发者把模糊点子收敛成落地方案。
+  prosZh:
+    - 强制每次只抛出一个聚焦选择题，沟通零压力
+    - 内置 YAGNI 原则与决策日志，天然避免第一期过度设计
+  pitfallsZh:
+    - 小改小修无需启用，避免拉长简单任务耗时
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 轻量 · 约 1.5k tokens
+    triggerMode: 新功能构思、架构选型或需求仍模糊时触发
+    rules:
+      - 澄清阶段严禁偷跑写代码，每轮仅提一个高区分度问题。
+      - 在输出具体架构前先做理解摘要与假设锁定。
+      - 给出 2~3 套可行方案并明确对比复杂度、风险与维护成本。
+    beforeAfter:
+      before: 说一句“我想做个开发者榜单”，AI 立刻自作主张写出一堆带复杂账号登录和微服务架构的模板代码。
+      after: 4 轮选择题迅速定清定位、无登录只读 MVP 边界与 Railway + PG 方案，每步设计都严丝合缝。
+  i18n:
+    en:
+      verdict: Ideal standalone design facilitator when you want structured trade-off alignment before writing code.
+      pros:
+        - One focused multiple-choice question per turn keeps design alignment effortless.
+        - Enforces YAGNI and maintains an explicit decision log.
+      pitfalls:
+        - Skip on straightforward bugfixes or single-line refactors.
+i18n:
+  en:
+    summary: Structured pre-coding facilitator that clarifies scope, non-goals, and architecture trade-offs one question at a time.
+    securityNote: Pure Markdown planning discipline with no external execution risk.

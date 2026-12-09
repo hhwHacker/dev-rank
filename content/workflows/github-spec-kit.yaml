@@ -1,0 +1,116 @@
+slug: github-spec-kit
+kind: workflow
+name: GitHub Spec-Kit 规格驱动流
+repoKey: github/spec-kit
+repoUrl: https://github.com/github/spec-kit
+scenario: 架构重构
+sourceType: 官方维护
+summaryZh: 以“项目宪章 → 功能规格 → 技术方案 → 任务树 → 实现”五步推进，强调团队共享可读规格文档而非临时提示词。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+commands:
+  cli: uvx --from git+https://github.com/github/spec-kit.git specify init .
+  cursor: uvx --from git+https://github.com/github/spec-kit.git specify init . --ai cursor
+  claude: uvx --from git+https://github.com/github/spec-kit.git specify init . --ai claude
+securityNoteZh: GitHub 官方开源规格驱动开发 CLI 与模板套件。
+reviewScore: 8.8
+seedMetrics:
+  popularityCount: 36500
+  commits30d: 14
+  trend7d: 14.9
+  sparkline7d: [55, 58, 62, 66, 70, 74, 80]
+  updatedLabelZh: 6 天前更新
+status: active
+pairedSlugs:
+  - github-official-mcp
+  - serena-mcp
+relatedWorkflowSlugs: []
+detail:
+  verdictZh: 适合多人协作、合规要求高或需要沉淀长期文档的团队仓库；个人做轻量小站可按需裁剪部分模板。
+  prosZh:
+    - GitHub 官方出品，规格文档随代码仓库一起做 PR Review，团队共识透明
+    - constitution 把不可违背的工程底线写死，多个开发者用不同 AI 工具产出风格依然一致
+  pitfallsZh:
+    - 全套流程生成的 Markdown 文档数量较多，个人独立开发容易感觉偏重
+  specPayloadZh:
+    kind: workflow
+    includedCount: 5 阶段标准流
+    audience: 中大型研发团队 · 需要长期架构归档的项目
+    adoptionCost: 30 分钟初始化宪章与目录规范
+    stepChain:
+      - constitution
+      - specify
+      - plan
+      - tasks
+      - implement
+    philosophy: 将规格文档提升为比代码更上游的一等公民：人类负责在 Spec 和 Plan 阶段审清方向与契约，AI 负责沿着明确任务树稳定产出实现。
+    whenToUse:
+      - 5 人以上团队多人并行使用不同 AI 编码工具开发同一仓库
+      - 需要留存需求变更历史与技术评审依据的企业级系统重构
+    whenNotToUse:
+      - 单人一两天完成的轻量工具或早期快速试错原型
+    phases:
+      - step: "01"
+        name: constitution · 制定项目宪章
+        trigger: 仓库初始化时配置一次，后续按需修订
+        goal: 约定语言规范、安全底线、数据库迁移纪律与测试标准，成为所有后续阶段的最高约束。
+        promptExample: 「/speckit.constitution：记录本项目使用 Next.js + Drizzle + PG、全站简体中文文案与只读凭据基线。」
+        branchNote: 宪章尽量精简在一页内，只写高频踩雷的硬规则。
+        installCmd: uvx --from git+https://github.com/github/spec-kit.git specify init .
+        linkedSlugs:
+          - github-official-mcp
+        pitfall: 宪章写太长会导致每轮对话都被塞入大量低价值约束。
+      - step: "02"
+        name: specify · 聚焦业务行为写规格
+        trigger: 提出新需求特性时
+        goal: 只描述“面向谁、解决什么问题、验收标准是什么”，刻意剥离底层实现细节。
+        promptExample: 「/speckit.specify：定义工作流独立分类页的用户浏览、筛选与详情查阅需求。」
+        branchNote: 规格定稿后可先交产品或同事评审，再进技术设计。
+        installCmd: /speckit.specify
+        linkedSlugs:
+          - brainstorming
+        pitfall: 把明确非目标单独列一节，防止后续实现阶段范围膨胀。
+      - step: "03"
+        name: plan · 映射为技术方案与数据契约
+        trigger: 业务规格评审通过后
+        goal: 输出表结构、API 协议、错误处理与测试策略，查证三方库版本兼容性。
+        promptExample: 「/speckit.plan：基于当前规格设计 PostgreSQL 表模型与 Railway Cron 每日同步链路。」
+        branchNote: 可在此步配合 Context7 和 PG MCP 核实关键技术点。
+        installCmd: /speckit.plan
+        linkedSlugs:
+          - context7-mcp
+          - postgres-mcp
+        pitfall: 遇到外部依赖不确定项先小范围验证，不要把猜想写进方案。
+      - step: "04"
+        name: tasks & implement · 依依赖序执行与核验
+        trigger: 技术方案冻结后
+        goal: 生成带前后置依赖的任务列表，逐项完成编码、自测与 PR 提交。
+        promptExample: 「/speckit.tasks 生成任务清单，然后先执行前 3 个数据层任务并跑通迁移测试。」
+        branchNote: 每完成一个阶段性里程碑即提交独立 Commit。
+        installCmd: /speckit.implement
+        linkedSlugs:
+          - serena-mcp
+          - verification-before-completion
+        pitfall: 中途发现规格遗漏时先同步回改 spec.md，再继续往下写代码。
+    glossary:
+      - term: Constitution
+        desc: 全项目共享的工程原则宪章，确保多人与多 Agent 行为一致。
+      - term: Spec-First
+        desc: 先评审清晰的业务与技术规格文档，再批量生成实现代码。
+      - term: Task Graph
+        desc: 标注了依赖顺序与可并行节点的实现任务树。
+  i18n:
+    en:
+      verdict: Official GitHub spec-driven workflow ideal for multi-developer teams that review architecture specs in pull requests before code generation.
+      pros:
+        - Shared project constitution aligns outputs across Claude Code, Cursor, and Codex.
+        - Clean separation between business specs and technical plans.
+      pitfalls:
+        - Document overhead can feel heavy for quick solo weekend projects.
+i18n:
+  en:
+    name: GitHub Spec-Kit Workflow
+    summary: Five-stage spec-driven engineering flow (constitution, specify, plan, tasks, implement) built for team-shared specifications.
+    securityNote: Official GitHub open-source CLI and template toolkit.

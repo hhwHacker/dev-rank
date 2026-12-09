@@ -1,0 +1,76 @@
+slug: playwright-mcp
+kind: mcp
+name: Playwright MCP
+repoKey: microsoft/playwright-mcp
+repoUrl: https://github.com/microsoft/playwright-mcp
+scenario: 测试与调试
+sourceType: 官方维护
+summaryZh: 基于无障碍树快照驱动真实浏览器点击、填表与端到端回归，比纯截图识别更准更省 Token。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+commands:
+  cli: claude mcp add playwright -- npx -y @playwright/mcp@latest
+  cursor: npx -y @playwright/mcp@latest
+  json: |-
+    {
+      "mcpServers": {
+        "playwright": {
+          "command": "npx",
+          "args": ["-y", "@playwright/mcp@latest"]
+        }
+      }
+    }
+securityNoteZh: 会驱动本地浏览器实例，请勿直接绑定含生产后台 Cookie 的个人浏览器数据目录。
+reviewScore: 9.4
+seedMetrics:
+  popularityCount: 48600
+  commits30d: 21
+  trend7d: 14.2
+  sparkline7d: [64, 67, 70, 74, 79, 84, 90]
+  updatedLabelZh: 1 天前更新
+status: active
+pairedSlugs:
+  - systematic-debugging
+  - verification-before-completion
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - obra-superpowers
+  - fullstack-nextjs-flow
+detail:
+  verdictZh: 前端自测、Bug 复现和提交前回归的主力工具，让 Agent 真正“自己点一遍页面看有没有坏”。
+  prosZh:
+    - 默认读取 Accessibility Tree 快照定位元素，精度高且大幅减少多模态截图开销
+    - 微软官方团队维护，自动捕获控制台报错与网络失败请求
+    - 适合在修完前端 Bug 后顺手生成可复用的 E2E 回归用例
+  pitfallsZh:
+    - 首次启动需自动下载 Chromium 浏览器内核，弱网环境可能超时，建议提前本地安装好
+    - 遇到重度 Canvas 或纯图标无语义按钮时，需要切换截图辅助定位
+  specPayloadZh:
+    kind: mcp
+    transport: stdio（本地 npx）
+    authType: 免鉴权
+    permissionLevel: 本地浏览器自动化控制
+    capabilities:
+      - tool: browser_snapshot
+        desc: 获取当前页面结构化无障碍节点树，精确识别可交互控件。
+      - tool: browser_click / browser_fill_form
+        desc: 模拟真实用户点击、表单输入与多步交互流。
+      - tool: browser_console_messages / browser_network_requests
+        desc: 实时收集前端报错日志与异常 HTTP 响应。
+    usageExamples:
+      - 「打开 localhost:3000，测试切换工作流分类、搜索关键词和点击详情页返回，确认控制台零报错。」
+      - 「复现筛选后排序错乱的问题，把出错时的控制台堆栈抓出来定位根因。」
+  i18n:
+    en:
+      verdict: Primary browser automation server for frontend self-testing, bug reproduction, and pre-merge E2E verification.
+      pros:
+        - Accessibility snapshots locate interactive controls reliably at a fraction of screenshot token cost.
+        - Captures browser console errors and failed network responses automatically.
+      pitfalls:
+        - First run downloads Chromium binaries, which can time out on restricted networks.
+i18n:
+  en:
+    summary: Accessibility-snapshot browser automation for E2E regression testing and real UI bug reproduction.
+    securityNote: Launches local browser instances; keep isolated from personal browser profiles containing production cookies.

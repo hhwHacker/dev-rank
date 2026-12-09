@@ -1,0 +1,62 @@
+slug: react-best-practices
+kind: skill
+name: react-best-practices
+repoKey: vercel-labs/agent-skills#react-best-practices
+repoUrl: https://github.com/vercel-labs/agent-skills
+scenario: 前端工程
+sourceType: 官方维护
+summaryZh: 沉淀 React 19 与 Next.js App Router 服务端组件边界、请求并发与水合避坑规范。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add vercel-labs/agent-skills --skill react-best-practices
+  cursor: npx skills add vercel-labs/agent-skills --skill react-best-practices --agent cursor
+  claude: npx skills add vercel-labs/agent-skills --skill react-best-practices --agent claude-code
+securityNoteZh: Vercel 官方开源工程规范集，纯文本可读可审计。
+reviewScore: 9.1
+seedMetrics:
+  popularityCount: 61500
+  commits30d: 17
+  trend7d: 11.6
+  sparkline7d: [72, 74, 76, 79, 82, 85, 88]
+  updatedLabelZh: 5 天前更新
+status: active
+pairedSlugs:
+  - context7-mcp
+  - frontend-design
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - fullstack-nextjs-flow
+detail:
+  verdictZh: Next.js 全栈项目装上立竿见影，能有效减少无谓的客户端请求瀑布流和包体积膨胀。
+  prosZh:
+    - Vercel 工程团队维护，每条规范都给清晰反例与正确示范
+    - 同时适用于新建页面编写与 PR 性能自检
+  pitfallsZh:
+    - 强偏向 React 19 / Next.js 体系，Vue 或传统老版 SPA 仓库不要全局开启
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 中等 · 约 2.8k tokens（按需检索子规则）
+    triggerMode: 编写或评审 React / Next.js 组件与数据获取代码时触发
+    rules:
+      - 首屏只读数据优先在 Server Component 并行获取，禁止把整页标成 use client。
+      - 无依赖的异步请求必须用 Promise.all 并发，消除串行请求瀑布。
+      - 避免在 useEffect 里维护可由 props 或 state 直接派生的值。
+    beforeAfter:
+      before: 在页面顶部直接写 use client，挂载后用三个串行 useEffect 依次拉列表、分类和统计，首屏白屏闪动且无 SEO。
+      after: 服务端并发查库直出首屏 HTML，仅把搜索与筛选控件下沉为轻量客户端组件，首屏立现且搜索引擎可直接收录。
+  i18n:
+    en:
+      verdict: Immediate impact on React 19 and Next.js App Router projects, catching client waterfalls and RSC boundary mistakes early.
+      pros:
+        - Maintained by Vercel engineering with crisp anti-pattern vs recommended examples.
+        - Works both during feature generation and automated PR performance review.
+      pitfalls:
+        - Opinionated toward React 19 and Next.js; disable globally in non-React repositories.
+i18n:
+  en:
+    summary: React 19 and Next.js App Router performance guidelines covering RSC boundaries, parallel fetches, and hydration pitfalls.
+    securityNote: Official open-source documentation skill maintained by Vercel Labs.

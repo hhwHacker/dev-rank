@@ -1,0 +1,152 @@
+slug: matt-pocock-skills
+kind: workflow
+name: Matt Pocock Skills 工作流
+repoKey: mattpocock/skills
+repoUrl: https://github.com/mattpocock/skills
+scenario: 全流程研发
+sourceType: 社区标杆
+summaryZh: 经典的「从想法到交付」闭环：先盘问需求并按需原型验证，再依任务体量分流直出或拆 Spec/Ticket，最终 Review 与复盘沉淀。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add mattpocock/skills
+  cursor: npx skills add mattpocock/skills --agent cursor
+  claude: npx skills add mattpocock/skills --skill grill-with-docs to-spec code-review retro
+securityNoteZh: 全套均为纯 SKILL.md 文本规范，无第三方二进制脚本执行风险，可逐文件审计。
+reviewScore: 9.7
+seedMetrics:
+  popularityCount: 41800
+  commits30d: 22
+  trend7d: 34.2
+  sparkline7d: [32, 41, 52, 63, 74, 86, 98]
+  updatedLabelZh: 2 天前更新
+status: active
+pairedSlugs:
+  - context7-mcp
+  - github-official-mcp
+relatedWorkflowSlugs: []
+detail:
+  verdictZh: 目前独立开发者与中小全栈团队最容易落地、节奏拿捏最准的 AI 编码工作流，把“小需求别过度写文档、大需求别硬塞单会话”的分水岭划得非常清晰。
+  prosZh:
+    - 关键分流判断「一次会话能做完吗？」彻底避免小改动过度走流程、大需求上下文崩坏
+    - 内置 prototype 验证环，面对交互不确定的新页面先跑通体验再锁定规格
+    - 以 retro 复盘收尾，持续把重复纠偏沉淀成团队规则，越用越省心
+  pitfallsZh:
+    - 首次上手不要一口气全开 7 个 Skill，先跑顺 grill-with-docs + to-spec + code-review
+    - 如果没有用 Linear/Jira 等 Issue Tracker，to-tickets 改为落项目内 Markdown 清单更轻快
+    - code-review 阶段最好新开干净会话，避免模型沿用写代码时的惯性盲区
+  specPayloadZh:
+    kind: workflow
+    includedCount: 7 个核心 Skill
+    audience: 独立开发者 · 全栈工程师 · 2~10 人敏捷团队
+    adoptionCost: 15 分钟上手 · 建议先装 3 个核心再补全套
+    stepChain:
+      - 想法
+      - grill-with-docs
+      - prototype（按需）
+      - 规模分流
+      - to-spec / to-tickets
+      - implement
+      - code-review
+      - retro
+    philosophy: 传统 AI 编程最常翻车在两个极端：要么一句话直接生成代码导致需求大返工，要么不管大小改动都先写十页规格文档拖垮效率。这套工作流的核心思路是「前端严格收敛需求 + 中段按会话体量动态分流 + 尾段强制审查与复盘」。
+    whenToUse:
+      - 从 0 到 1 做新功能模块、重做核心页面或需要跨 2~5 次会话才能交付的中大型需求
+      - 经常出现“AI 写了一堆但和我想的细节不一样”的独立或小团队日常开发
+    whenNotToUse:
+      - 改一行文案、修明显 Typo 或紧急线上止血回滚，直接进 implement 即可
+    phases:
+      - step: "01"
+        name: grill-with-docs · 讨论需求与核对文档
+        trigger: 刚有模糊想法时启动，动手写代码之前
+        goal: 由 AI 像资深技术负责人一样逐题反问，逼出隐藏假设、边界条件与明确非目标，同时对照最新框架文档验证技术可行性。
+        promptExample: 「我想给项目加一个按开发场景筛选的榜单页，先用 grill-with-docs 帮我把需求和边界问清楚，别急着写代码。」
+        branchNote: 若交互或视觉拿不准，进入「需验证」分支：先用 prototype 产出最小可点击原型，验证体验后再回到本步锁定需求。
+        installCmd: npx skills add mattpocock/skills --skill grill-with-docs
+        linkedSlugs:
+          - context7-mcp
+          - frontend-design
+          - brainstorming
+        pitfall: 记得给问题轮次设上限（例如 4~6 轮），避免陷入无休止细节讨论。
+      - step: "02"
+        name: 规模决策分流 · 一次会话能做完吗？
+        trigger: 需求边界已确认，准备进入落地前
+        goal: 评估改动文件数、数据结构变更与测试复杂度：单次上下文能稳妥收尾则直奔 implement；跨模块大任务则进入规格与拆单通道。
+        promptExample: 「基于刚刚锁定的需求，评估这次改动一次会话能否完整交付？如果不能，走 to-spec 路径。」
+        branchNote: 分支 A（能）：直接跳转至 implement 编码实现；分支 B（不能）：依次执行 to-spec -> to-tickets -> 逐项或并行实现。
+        installCmd: npx skills add mattpocock/skills --skill to-spec
+        linkedSlugs:
+          - postgres-mcp
+          - context7-mcp
+        pitfall: 宁可把临界复杂度的任务拆成 2 个小会话，也不要强塞进一个快爆掉的上下文窗口。
+      - step: "03"
+        name: to-spec & to-tickets · 沉淀规格与拆任务单
+        trigger: 判定为多会话复杂需求时
+        goal: 把表结构、接口契约、状态流与决策日志固化为 Spec 文档，再拆成每个都带验收命令的原子 Ticket 同步进任务系统。
+        promptExample: 「把确认好的设计落盘成 docs/spec.md，再拆成 5 个互相解耦的 Ticket，每个标明验收方式。」
+        branchNote: 拆完单后支持逐项推进，也可把互不重叠的前端/后端/脚本模块交给并行会话同时开发。
+        installCmd: npx skills add mattpocock/skills --skill to-tickets
+        linkedSlugs:
+          - linear-mcp
+          - github-official-mcp
+        pitfall: 拆单颗粒度以“单次 PR 可独立编译通过并验证”为准，切忌拆出空泛的“完善后端逻辑”。
+      - step: "04"
+        name: implement / 逐项或并行实现
+        trigger: 规格或单会话需求已就绪
+        goal: 聚焦当前任务单完成代码编写、样式还原与数据联调，必要时借助 AST 检索与只读数据库探测降低改错率。
+        promptExample: "「只实现 Ticket #2（榜单聚合查询与排序接口），改完运行类型检查和对应单测。」"
+        branchNote: 两条分支在实现完成后统一汇合进入 code-review 阶段。
+        installCmd: npx skills add vercel-labs/agent-skills --skill react-best-practices
+        linkedSlugs:
+          - react-best-practices
+          - serena-mcp
+          - postgres-mcp
+        pitfall: 禁止在同一轮实现中顺手重构无关历史代码，保持 Diff 干净可回滚。
+      - step: "05"
+        name: code-review · 独立审查与端到端回归
+        trigger: 功能实现完成后、合并或上线前
+        goal: 新开会话拉取完整 Diff 做安全/边界/性能审查，配合真实浏览器交互回归与强制命令验证。
+        promptExample: 「用 code-review 审查当前分支相对 main 的全部改动，重点查空值边界、SQL 性能与移动端溢出。」
+        branchNote: 发现阻塞缺陷直接打回修复并重新跑验证，严禁口头跳过。
+        installCmd: npx skills add mattpocock/skills --skill code-review
+        linkedSlugs:
+          - github-official-mcp
+          - playwright-mcp
+          - verification-before-completion
+        pitfall: 不要在刚写完代码的长会话尾部自审，新开窗口审查检出率高出很多。
+      - step: "06"
+        name: retro · 交付复盘与规则反哺
+        trigger: 功能合并上线后（耗时约 3 分钟）
+        goal: 回顾本次对话中被你反复纠正的坑（例如特定目录约定、构建参数、踩雷 API），沉淀成项目长期规则或新 Skill。
+        promptExample: 「做一次 retro 复盘：总结这次交付中返工最多的 2 个点，提炼成 3 条简短规则更新到项目规范里。」
+        branchNote: 只沉淀会反复出现的工程规律，定期清理过时条目。
+        installCmd: npx skills add mattpocock/skills --skill retro
+        linkedSlugs:
+          - linear-mcp
+          - github-official-mcp
+        pitfall: 避免把一次性业务需求塞进全局规则文件，导致后续无关任务被噪声干扰。
+    glossary:
+      - term: Spec（规格文档）
+        desc: 跨越多个 AI 会话的单一事实源，记录架构、表结构、边界与决策理由。
+      - term: Ticket（原子任务单）
+        desc: 可在单次上下文内独立完成并附带明确验收命令的最小交付单元。
+      - term: Issue Tracker
+        desc: 如 Linear、GitHub Issues 等任务跟踪系统，用于跨会话串联进度与复盘。
+  i18n:
+    en:
+      verdict: The most pragmatic end-to-end AI coding workflow for solo builders and lean full-stack teams, drawing a crisp line between single-session builds and multi-session spec-driven delivery.
+      pros:
+        - Explicit scope split ("Can this finish in one session?") avoids over-documenting tiny fixes and blowing context on large features.
+        - Built-in prototype validation loop catches UX ambiguity before writing backend code.
+        - Ends with a structured retro to feed recurring lessons back into project rules.
+      pitfalls:
+        - Start with grill-with-docs, to-spec, and code-review first rather than enabling all 7 skills on day one.
+        - Run code-review in a fresh session so the agent does not inherit authoring blind spots.
+i18n:
+  en:
+    name: Matt Pocock Skills Workflow
+    summary: Classic Idea-to-Delivery engineering loop with grill-with-docs, optional prototype checks, scope branching (implement vs to-spec/to-tickets), code-review, and retro.
+    securityNote: Pure SKILL.md workflow instructions with zero external binaries; straightforward to audit line by line.

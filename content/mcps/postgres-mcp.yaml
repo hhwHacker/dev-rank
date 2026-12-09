@@ -1,0 +1,79 @@
+slug: postgres-mcp
+kind: mcp
+name: PostgreSQL MCP
+repoKey: crystaldba/postgres-mcp
+repoUrl: https://github.com/crystaldba/postgres-mcp
+scenario: 数据库
+sourceType: 社区精选
+summaryZh: 支持 PG Schema 探测、EXPLAIN ANALYZE 慢查询分析与缺失索引诊断的数据库专用 MCP。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: claude mcp add postgres -- uvx postgres-mcp --access-mode=restricted
+  cursor: uvx postgres-mcp --access-mode=restricted
+  json: |-
+    {
+      "mcpServers": {
+        "postgres": {
+          "command": "uvx",
+          "args": ["postgres-mcp", "--access-mode=restricted"],
+          "env": {
+            "DATABASE_URI": "postgresql://readonly:pass@localhost:5432/app"
+          }
+        }
+      }
+    }
+securityNoteZh: 对接线上或预发库务必使用只读数据库账号，并强制加上 --access-mode=restricted 参数。
+reviewScore: 8.8
+seedMetrics:
+  popularityCount: 19400
+  commits30d: 14
+  trend7d: 12.7
+  sparkline7d: [55, 58, 61, 64, 69, 73, 78]
+  updatedLabelZh: 5 天前更新
+status: active
+pairedSlugs:
+  - serena-mcp
+  - context7-mcp
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - obra-superpowers
+  - github-spec-kit
+detail:
+  verdictZh: 开发榜单与聚合查询、联调本地或 Railway PostgreSQL 时的极大助力，写 SQL 前直接探查真实执行计划。
+  prosZh:
+    - 内置 restricted 只读保护模式，降低误执行写操作风险
+    - 不仅能读表结构，还能直接跑执行计划定位全表扫描与复合索引建议
+  pitfallsZh:
+    - 严禁将生产库可写超级管理员连接串配置到个人开发环境 MCP 中
+    - 表数量上百张时提醒 Agent 按 schema 过滤，避免一次性吐出超长 DDL
+  specPayloadZh:
+    kind: mcp
+    transport: stdio（本地 uvx）
+    authType: DATABASE_URI 环境变量（推荐只读角色）
+    permissionLevel: 支持 restricted 强制只读模式
+    capabilities:
+      - tool: list_objects / get_object_details
+        desc: 探查表、列类型、外键约束与已有索引定义。
+      - tool: explain_query
+        desc: 分析榜单聚合 SQL 的执行计划与扫描成本。
+      - tool: analyze_workload_indexes
+        desc: 针对慢查询给出高收益复合索引建议。
+    usageExamples:
+      - 「探查 Railway 测试库里的 entries 和 metric_snapshots 表结构，检查按 7 天趋势排序的 SQL 有没有走索引。」
+      - 「对这条多条件筛选查询跑一下 EXPLAIN，告诉我该建哪张复合索引。」
+  i18n:
+    en:
+      verdict: Purpose-built PostgreSQL MCP that pairs schema introspection with EXPLAIN ANALYZE diagnostics and index recommendations.
+      pros:
+        - Ships with --access-mode=restricted for safer read-only query exploration.
+        - Identifies sequential scans and missing composite indexes directly.
+      pitfalls:
+        - Never supply writable production superuser credentials in local agent configs.
+i18n:
+  en:
+    summary: PostgreSQL schema inspection, EXPLAIN ANALYZE query tuning, and index tuning with restricted read-only mode.
+    securityNote: Always pair --access-mode=restricted with a read-only database role on staging or production databases.

@@ -1,0 +1,87 @@
+slug: context7-mcp
+kind: mcp
+name: Context7 MCP
+repoKey: upstash/context7
+repoUrl: https://github.com/upstash/context7
+scenario: 文档查询
+sourceType: 官方维护
+summaryZh: 实时拉取指定版本框架与 SDK 官方文档，显著压低 Next.js、Drizzle、Tailwind 等新版本 API 幻觉。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: claude mcp add context7 -- npx -y @upstash/context7-mcp
+  cursor: npx -y @upstash/context7-mcp
+  json: |-
+    {
+      "mcpServers": {
+        "context7": {
+          "command": "npx",
+          "args": ["-y", "@upstash/context7-mcp"]
+        }
+      }
+    }
+securityNoteZh: 仅只读检索公开开源文档，不读取本地敏感文件，无写权限风险。
+reviewScore: 9.6
+seedMetrics:
+  popularityCount: 54200
+  commits30d: 19
+  trend7d: 18.4
+  sparkline7d: [58, 62, 66, 71, 78, 86, 94]
+  updatedLabelZh: 2 天前更新
+status: active
+pairedSlugs:
+  - react-best-practices
+  - frontend-design
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - fullstack-nextjs-flow
+detail:
+  verdictZh: 几乎所有开发者的第一必装 MCP：零鉴权、配置不到一分钟，却能直接把框架新版 API 报错率打下来一大截。
+  prosZh:
+    - 支持按库名精确查对应版本官方文档，不再受大模型过时训练权重掣肘
+    - 返回内容专门针对 LLM 上下文做过裁剪精炼，省 Token 且噪音少
+    - 覆盖 Next.js、React、Drizzle、Tailwind、Cloudflare 等几乎所有主流开发栈
+  pitfallsZh:
+    - 公司内部私有库或极冷门小众库查不到，需提示未命中时改读本地 node_modules 类型定义
+    - 单轮对话避免连续查询多个大库的泛泛文档，聚焦具体 API 或报错关键词
+  specPayloadZh:
+    kind: mcp
+    transport: stdio（本地 npx）/ Remote HTTP
+    authType: 免鉴权即可用（可选免费 API Key 提限额）
+    permissionLevel: 纯只读 · 零本地写权限
+    capabilities:
+      - tool: resolve-library-id
+        desc: 将自然语言库名（如 Next.js App Router、Drizzle）解析为精确文档库 ID。
+      - tool: query-docs
+        desc: 按具体问题与版本拉取精炼后的官方代码示例与参数说明。
+    usageExamples:
+      - 「用 Context7 查一下 Next.js 16 里的 revalidateTag 与缓存配置最新写法，再帮我改列表接口。」
+      - 「查 Drizzle ORM 最新 PostgreSQL jsonb 字段与复合索引定义方式，生成 schema.ts。」
+  i18n:
+    en:
+      verdict: "The first MCP server almost every developer should install: zero auth, sub-minute setup, and a dramatic drop in outdated framework API hallucinations."
+      pros:
+        - Pulls version-accurate docs and code examples instead of relying on stale training weights.
+        - Snippets are pre-distilled for LLM context windows, saving tokens over raw web scraping.
+      pitfalls:
+        - Cannot resolve private internal packages; instruct agents to fall back to local type definitions.
+      specPayload:
+        kind: mcp
+        transport: stdio (local npx) / Remote HTTP
+        authType: No auth required (optional API key for higher limits)
+        permissionLevel: Read-only · Zero local write access
+        capabilities:
+          - tool: resolve-library-id
+            desc: Maps natural library names (e.g. Next.js, Drizzle ORM) to exact Context7 library IDs.
+          - tool: query-docs
+            desc: Fetches version-matched official snippets and API guides for a focused topic.
+        usageExamples:
+          - "Use Context7 to check Next.js 16 revalidateTag signature before updating the route handler."
+          - "Query Drizzle ORM PostgreSQL jsonb and uniqueIndex syntax to build schema.ts."
+i18n:
+  en:
+    summary: Fetch version-exact framework and SDK docs directly into coding agent context, eliminating stale API hallucinations.
+    securityNote: Read-only public documentation lookup with zero local filesystem write permissions.

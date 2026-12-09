@@ -1,0 +1,61 @@
+slug: frontend-design
+kind: skill
+name: frontend-design
+repoKey: anthropics/skills#frontend-design
+repoUrl: https://github.com/anthropics/skills
+scenario: 前端工程
+sourceType: 官方维护
+summaryZh: 消除千篇一律的紫蓝渐变和卡片套卡片，强约束排版比例、色彩对比与首屏信息密度。
+clients:
+  - Claude Code
+  - Cursor
+  - Antigravity
+commands:
+  cli: npx skills add anthropics/skills --skill frontend-design
+  cursor: npx skills add anthropics/skills --skill frontend-design --agent cursor
+  claude: npx skills add anthropics/skills --skill frontend-design --agent claude-code
+securityNoteZh: 纯界面视觉与交互设计规则，无外部脚本依赖。
+reviewScore: 9.0
+seedMetrics:
+  popularityCount: 52400
+  commits30d: 15
+  trend7d: 15.1
+  sparkline7d: [60, 63, 67, 72, 76, 82, 87]
+  updatedLabelZh: 6 天前更新
+status: active
+pairedSlugs:
+  - chrome-devtools-mcp
+  - react-best-practices
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - fullstack-nextjs-flow
+detail:
+  verdictZh: 独立开发者做官网、工具站、榜单页或高保真原型时，审美提升最立竿见影的 Skill。
+  prosZh:
+    - 明确禁止常见廉价 AI 模板套路（多余渐变、杂乱装饰徽章、无意义大 Banner）
+    - 对中文技术站点与高密度数据界面同样有效
+  pitfallsZh:
+    - 如果项目已有既有企业组件库（如 AntD），需显式告知以既有规范为主
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 轻量 · 约 1.8k tokens
+    triggerMode: 创建新页面、高保真原型或做界面视觉重设计时触发
+    rules:
+      - 工具站与目录榜单页打开即直达核心内容，禁止堆砌占满首屏的营销 Banner。
+      - 严格控制正文字号层级（不超过 3 档）与高对比度语义配色。
+      - 用留白与细线分组信息，避免无意义的卡片多层嵌套。
+    beforeAfter:
+      before: 深灰背景配亮紫色渐变按钮、首屏放巨大标语和 4 个假 KPI 数字卡片，真正的榜单内容要往下滚两屏才看到。
+      after: 确立鲜明暖纸黑线+活力橙编辑风格，顶部单行导航下直接呈现可筛选、可排序的实时榜单。
+  i18n:
+    en:
+      verdict: Fastest way for solo engineers to lift landing pages, directories, and prototypes out of generic AI templates.
+      pros:
+        - Explicitly prevents nested card cages, filler badges, and unnecessary marketing banners on utility apps.
+        - Enforces disciplined typographic scale and high-contrast color choices.
+      pitfalls:
+        - Specify existing enterprise design tokens explicitly when working inside an established UI library.
+i18n:
+  en:
+    summary: Eliminates generic AI UI templates by enforcing typographic hierarchy, deliberate color palettes, and content-first layouts.
+    securityNote: Pure frontend design guidance file with zero executable scripts.

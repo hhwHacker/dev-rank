@@ -1,0 +1,118 @@
+slug: fullstack-nextjs-flow
+kind: workflow
+name: 全栈前端极速交付流（Skill + MCP）
+repoKey: devrank/fullstack-nextjs-stack
+repoUrl: https://github.com/vercel-labs/agent-skills
+scenario: 前端工程
+sourceType: 编辑部实测组合
+summaryZh: 独立全栈高频最小闭环：Context7 查新版框架文档 → frontend-design 定视觉 → react-best-practices 写代码 → 浏览器真实验收。
+clients:
+  - Claude Code
+  - Cursor
+  - Antigravity
+commands:
+  cli: |-
+    npx skills add anthropics/skills --skill frontend-design && \
+    npx skills add vercel-labs/agent-skills --skill react-best-practices && \
+    claude mcp add context7 -- npx -y @upstash/context7-mcp
+  cursor: npx skills add anthropics/skills --skill frontend-design --agent cursor && npx skills add vercel-labs/agent-skills --skill react-best-practices --agent cursor
+  claude: claude mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest
+securityNoteZh: 仅组合官方维护的 2 个 Skill 与 2 个 MCP，上下文占用低且零敏感云写权限。
+reviewScore: 9.2
+seedMetrics:
+  popularityCount: 29400
+  commits30d: 16
+  trend7d: 22.1
+  sparkline7d: [45, 51, 58, 65, 73, 81, 90]
+  updatedLabelZh: 1 天前更新
+status: active
+pairedSlugs:
+  - context7-mcp
+  - chrome-devtools-mcp
+relatedWorkflowSlugs: []
+detail:
+  verdictZh: 专治 Next.js / React 开发中“API 写老版本报错 + 界面像通用 AI 模板 + 改完页面不打开浏览器自查”三大顽疾。
+  prosZh:
+    - 严格限制在 4 个互补扩展以内，不会因为挂载过多工具把上下文塞爆
+    - 横跨“最新框架文档 + 高审美排版 + 渲染性能规范 + 真实浏览器调试”四层保障
+  pitfallsZh:
+    - Chrome DevTools MCP 和 Playwright MCP 按需二选一开启即可：查网络与性能用 DevTools，跑多步交互回归用 Playwright
+  specPayloadZh:
+    kind: workflow
+    includedCount: 2 Skill + 2 MCP
+    audience: 独立全栈开发者 · Next.js / React / Tailwind 工程师
+    adoptionCost: 5 分钟即可配完 · 零密钥零门槛
+    stepChain:
+      - Context7 拉文档
+      - frontend-design 定稿
+      - react-best-practices 编码
+      - 浏览器实测验收
+    philosophy: 做 Web 产品最忌讳把十几个 MCP 全勾上导致系统提示词臃肿、模型变笨。这套组合只挑前端交付链路上 ROI 最高的四个单品，用最少工具覆盖 90% 真实踩坑点。
+    whenToUse:
+      - 用 Next.js / React / Tailwind 搭建工具站、SaaS 面板、落地页或独立产品 MVP
+      - 需要边写页面边看真实渲染效果、快速迭代 UI 细节的个人开发
+    whenNotToUse:
+      - 纯后端微服务或无 Web 界面的 CLI/算法工程
+    phases:
+      - step: "01"
+        name: Context7 · 编码前先核对新版框架文档
+        trigger: 接入 Next.js、Drizzle、Tailwind 等高迭代库时
+        goal: 直接拉取当前安装版本的官方 API 用法，跳过模型记忆里两年前的旧写法。
+        promptExample: 「先用 Context7 查一下 Drizzle ORM 在 PostgreSQL 中定义复合索引和 upsert 的最新写法。」
+        branchNote: 只需查关键新特性，无需把整本手册拉进上下文。
+        installCmd: claude mcp add context7 -- npx -y @upstash/context7-mcp
+        linkedSlugs:
+          - context7-mcp
+        pitfall: 不要在每句闲聊都强制触发查文档，只在新库/报错/升级时查。
+      - step: "02"
+        name: frontend-design · 确立视觉方向与排版尺度
+        trigger: 新建核心页面或视觉改版时
+        goal: 明确色彩体系、字号层级与首屏布局，消除紫蓝渐变、无意义标签墙和卡片套卡片。
+        promptExample: 「按 frontend-design 规范先做暖纸黑线风格的高保真原型，首页直达榜单。」
+        branchNote: 先定静态或原型交互，确认视觉方向后再接真实接口。
+        installCmd: npx skills add anthropics/skills --skill frontend-design
+        linkedSlugs:
+          - frontend-design
+        pitfall: 若已有企业设计系统，提前声明优先沿用现有 Token 和组件库。
+      - step: "03"
+        name: react-best-practices · 服务端优先编码实现
+        trigger: 正式拆组件与写数据请求逻辑时
+        goal: 守住 RSC 与 Client Component 边界，消灭无谓的 useEffect 请求瀑布和客户端水合错配。
+        promptExample: 「按 react-best-practices 实现榜单 SSR 首屏加载，筛选态放 URL 参数并做好缓存。」
+        branchNote: 涉及数据库聚合时可临时挂载只读 PostgreSQL MCP 核对字段与索引。
+        installCmd: npx skills add vercel-labs/agent-skills --skill react-best-practices
+        linkedSlugs:
+          - react-best-practices
+          - postgres-mcp
+        pitfall: 简单交互组件别过度拆碎成几十个文件，平衡性能与可读性。
+      - step: "04"
+        name: Chrome DevTools / Playwright · 真机视口验收
+        trigger: 页面写完准备交付前
+        goal: 打开本地 dev 服务，检查 Console 零报错、网络请求状态正常，并核验桌面端与 390px 移动端排版无溢出。
+        promptExample: 「用 Chrome DevTools MCP 检查首页首屏 LCP 与控制台报错，再切 390px 宽度确认表格响应式折叠正常。」
+        branchNote: 验收发现样式错位或接口异常当场闭环修完再二次核查。
+        installCmd: claude mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest
+        linkedSlugs:
+          - chrome-devtools-mcp
+          - playwright-mcp
+        pitfall: 本地调试完记得关掉临时打开的远程调试端口，避免安全隐患。
+    glossary:
+      - term: RSC 边界
+        desc: React Server Component 与客户端交互组件的划分界线，直接决定首屏体积与 SEO。
+      - term: LCP 首屏指标
+        desc: 最大内容绘制时间，用于衡量榜单主内容出现在屏幕上的真实速度。
+      - term: 最小工具集
+        desc: 按任务只启用必要 MCP/Skill，避免过多工具描述稀释模型注意力。
+  i18n:
+    en:
+      verdict: Minimal, zero-bloat stack for Next.js and React indie builders, eliminating stale API hallucinations, generic AI styling, and untested UI changes.
+      pros:
+        - Strictly bounded to 4 complementary extensions to protect context window budget.
+        - Covers live docs, design craft, RSC performance, and real-browser verification.
+      pitfalls:
+        - Enable either Chrome DevTools MCP or Playwright MCP per task instead of loading both simultaneously.
+i18n:
+  en:
+    name: Full-Stack Frontend Fast Delivery (Skill + MCP)
+    summary: Compact 4-piece loop combining Context7 live docs, frontend-design, react-best-practices, and browser verification via Chrome DevTools or Playwright.
+    securityNote: Composed solely of official Skills and local/read-only MCPs with minimal context footprint.

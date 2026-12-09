@@ -1,0 +1,70 @@
+slug: linear-mcp
+kind: mcp
+name: Linear Official MCP
+repoKey: linear/linear-mcp
+repoUrl: https://linear.app/docs/mcp
+scenario: 代码协作
+sourceType: 官方维护
+summaryZh: 将拆分好的 Spec 转为带验收标准的 Linear 任务单，开工读需求、合并后回写状态与复盘。
+clients:
+  - Claude Code
+  - Cursor
+  - Antigravity
+commands:
+  cli: claude mcp add --transport http linear https://mcp.linear.app/mcp
+  cursor: https://mcp.linear.app/mcp
+  json: |-
+    {
+      "mcpServers": {
+        "linear": {
+          "url": "https://mcp.linear.app/mcp"
+        }
+      }
+    }
+securityNoteZh: 采用官方 OAuth 授权，建议仅授权给个人项目或目标 Team。
+reviewScore: 8.9
+seedMetrics:
+  popularityCount: 21800
+  commits30d: 15
+  trend7d: 11.8
+  sparkline7d: [55, 58, 62, 65, 69, 74, 79]
+  updatedLabelZh: 3 天前更新
+status: active
+pairedSlugs:
+  - github-official-mcp
+  - brainstorming
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - obra-superpowers
+detail:
+  verdictZh: 与 Matt Pocock 工作流的 to-tickets / Issue tracker 环节天然绝配，把规划与交付闭环串起来。
+  prosZh:
+    - 官方远程 OAuth 端点直接接入，无需手工维护明文 API Key
+    - 批量建子任务、挂里程碑和更新状态体验流畅
+  pitfallsZh:
+    - 批量建单前最好先让 Agent 列出草稿确认，避免向团队看板误创建冗余 Issue
+  specPayloadZh:
+    kind: mcp
+    transport: Remote HTTP（官方托管）
+    authType: Linear OAuth
+    permissionLevel: 读写授权范围内 Issue / Project
+    capabilities:
+      - tool: list_issues / get_issue
+        desc: 开工前直接读取任务单描述、关联子单与评论上下文。
+      - tool: save_issue / list_milestones
+        desc: 把拆好的 Spec 转化为规范任务单并流转状态。
+    usageExamples:
+      - 「读取 DEV-18 需求单的验收标准，对照当前代码检查还有哪项没覆盖。」
+      - 「把刚定稿的 5 个开发子任务先列成草稿给我确认，确认后批量建到 Linear 的 MVP 里程碑下。」
+  i18n:
+    en:
+      verdict: Natural match for ticket-driven AI workflows, turning specs into structured Linear issues and syncing delivery updates.
+      pros:
+        - Managed remote HTTP server with clean OAuth authentication.
+        - Keeps implementation context synced with milestones and sub-issues.
+      pitfalls:
+        - Ask the agent to preview bulk issue drafts before writing to shared team backlogs.
+i18n:
+  en:
+    summary: Official Linear MCP server to turn specs into tracked tickets, pull issue context, and update delivery status.
+    securityNote: Authenticated via official Linear OAuth; restrict workspace permissions to the relevant team.

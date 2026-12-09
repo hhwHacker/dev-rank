@@ -1,0 +1,74 @@
+slug: serena-mcp
+kind: mcp
+name: Serena MCP
+repoKey: oraios/serena
+repoUrl: https://github.com/oraios/serena
+scenario: 架构重构
+sourceType: 社区精选
+summaryZh: 基于 LSP 与 AST 做语义级符号跳转、全引用追踪与精准替换，中大型仓库重构省 Token 且不漏改。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+commands:
+  cli: claude mcp add serena -- uvx --from git+https://github.com/oraios/serena serena start-mcp-server
+  cursor: uvx --from git+https://github.com/oraios/serena serena start-mcp-server
+  json: |-
+    {
+      "mcpServers": {
+        "serena": {
+          "command": "uvx",
+          "args": ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server"]
+        }
+      }
+    }
+securityNoteZh: 具备按符号直接改写源码的能力，建议在干净的 Git 分支上执行以便随时 diff 与回滚。
+reviewScore: 9.2
+seedMetrics:
+  popularityCount: 24900
+  commits30d: 18
+  trend7d: 31.2
+  sparkline7d: [36, 44, 52, 61, 71, 84, 98]
+  updatedLabelZh: 3 天前更新
+status: active
+pairedSlugs:
+  - postgres-mcp
+  - github-official-mcp
+relatedWorkflowSlugs:
+  - matt-pocock-skills
+  - obra-superpowers
+  - github-spec-kit
+detail:
+  verdictZh: 十万行以上存量代码库重构的隐藏王牌：比纯文本 grep 准确得多，改公共类型或函数签名不再漏掉深层调用方。
+  prosZh:
+    - 复用真实语言服务器（TS / Go / Python / Java / Rust），精准识别同名不同作用域符号
+    - 按符号体局部替换而非整文件重写，上下文消耗可降约 40%
+  pitfallsZh:
+    - 首次索引大型 Monorepo 需等待语言服务器冷启动完成；几千行以内小项目用原生搜索反而更轻快
+  specPayloadZh:
+    kind: mcp
+    transport: stdio（本地 uvx 启动）
+    authType: 免鉴权（纯本地运行）
+    permissionLevel: 工作区代码只读检索 + 可选符号级编辑
+    capabilities:
+      - tool: find_symbol / get_symbols_overview
+        desc: 在不通读整文件的前提下，快速列出类、函数、类型定义结构。
+      - tool: find_referencing_symbols
+        desc: 跨全仓库精确查找某接口或函数的全部语义引用点。
+      - tool: replace_symbol_body
+        desc: 仅替换目标函数体，避免误触文件内无关代码。
+    usageExamples:
+      - 「用 Serena 找出 calculateOverallScore 在全仓库里的所有调用方，准备给它新增权重参数。」
+      - 「在不读取整份大文件的情况下，列出 scripts/sync-metrics.ts 的导出函数结构并重构重试逻辑。」
+  i18n:
+    en:
+      verdict: Hidden gem for refactoring large 100k+ LOC repositories with true LSP symbol navigation and targeted symbol-level edits.
+      pros:
+        - Cuts context usage significantly by reading symbol overviews instead of entire files.
+        - Finds semantic references accurately across TypeScript, Go, Python, Java, and Rust.
+      pitfalls:
+        - Initial language server warmup adds latency on huge monorepos; unnecessary for small scripts.
+i18n:
+  en:
+    summary: LSP and AST-powered semantic symbol search and targeted editing for large-codebase refactoring.
+    securityNote: Supports symbol-level source edits; always run on a clean Git branch for straightforward diffs.

@@ -1,0 +1,131 @@
+slug: obra-superpowers
+kind: workflow
+name: Obra Superpowers 工程流
+repoKey: obra/superpowers
+repoUrl: https://github.com/obra/superpowers
+scenario: 全流程研发
+sourceType: 社区标杆
+summaryZh: 强工程纪律流：头脑风暴锁定方案、原子计划、TDD 红绿重构、系统排障与提交前强制命令验证。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add obra/superpowers
+  cursor: npx skills add obra/superpowers --agent cursor
+  claude: npx skills add obra/superpowers --skill brainstorming writing-plans systematic-debugging verification-before-completion
+securityNoteZh: 全套开源 Markdown 技能集，按需挑装，零隐藏网络外联。
+reviewScore: 9.5
+seedMetrics:
+  popularityCount: 51200
+  commits30d: 20
+  trend7d: 27.6
+  sparkline7d: [40, 49, 58, 66, 75, 85, 96]
+  updatedLabelZh: 3 天前更新
+status: active
+pairedSlugs:
+  - serena-mcp
+  - playwright-mcp
+relatedWorkflowSlugs: []
+detail:
+  verdictZh: 代码质量要求极高的后端、核心库与多人协作项目首选，把“先证据后结论”的工程铁律刻进每一步。
+  prosZh:
+    - 每个阶段都设硬性关卡：设计未确认禁止写代码，测试未跑通禁止宣布完成
+    - systematic-debugging 与 verification 两个组件拆出来单独用依然是同赛道第一梯队
+    - 对复杂状态机、异步竞态与核心算法重构的防回归效果极其突出
+  pitfallsZh:
+    - 做一次性验证脚本或 10 分钟样式微调时流程会偏重，建议仅在正式需求与复杂排障时启用
+    - TDD 红绿循环会增加单任务轮次，注意拆分好测试范围减少等待时间
+  specPayloadZh:
+    kind: workflow
+    includedCount: 5 个核心 Skill
+    audience: 后端工程师 · 基础设施与中大型代码库维护者
+    adoptionCost: 20 分钟上手 · 适合对测试与稳定性要求高的仓库
+    stepChain:
+      - brainstorming
+      - writing-plans
+      - TDD / 并行落地
+      - systematic-debugging
+      - verification
+    philosophy: Superpowers 把资深工程师的日常自律机制流程化：绝不允许 AI 在需求模糊时猜着写、在报错时靠直觉乱改、在未运行构建与测试前口头宣布“已修复”。
+    whenToUse:
+      - 涉及资金、权限、数据一致性或多人共用核心模块的生产级开发
+      - 需要接手复杂存量 Bug、降低“修好一个引入两个”风险的维护期项目
+    whenNotToUse:
+      - 纯视觉探索、临时 Demo 或不打算保留的一次性数据脚本
+    phases:
+      - step: "01"
+        name: brainstorming · 逐题澄清与方案锁定
+        trigger: 启动任何非琐碎功能开发之前
+        goal: 每次只问一个选择题澄清约束与非目标，锁定理解后再给出 2~3 套技术权衡方案供拍板。
+        promptExample: 「用 brainstorming 帮我把定时抓取与重试兜底方案先定下来，锁定设计前先别改代码。」
+        branchNote: 必须获得开发者明确确认后才允许进入写计划阶段。
+        installCmd: npx skills add obra/superpowers --skill brainstorming
+        linkedSlugs:
+          - brainstorming
+          - context7-mcp
+        pitfall: 如果你自己心里早已有确定技术栈，第一句话直接声明约束可省两轮问答。
+      - step: "02"
+        name: writing-plans · 精确到文件的原子实施计划
+        trigger: 设计方案确认后
+        goal: 将最终设计转化为带精确文件路径、接口签名与验证命令的有序步骤清单，写入文档归档。
+        promptExample: 「按确认的设计输出实施计划，每一步拆到 15 分钟内可验证的粒度。」
+        branchNote: 互不依赖的任务模块可标记为可并行执行单元。
+        installCmd: npx skills add obra/superpowers --skill writing-plans
+        linkedSlugs:
+          - linear-mcp
+        pitfall: 计划要写“验证什么行为”，不要把整段实现代码提前贴进计划文档浪费 Token。
+      - step: "03"
+        name: TDD 与任务落地 · 红灯 -> 绿灯 -> 重构
+        trigger: 按计划逐步推进实现时
+        goal: 先写能复现预期行为的失败用例（红灯），再写最小实现使其通过（绿灯），最后打磨结构。
+        promptExample: 「先为评分归一化函数补上边界测试用例并跑出红灯，再补实现。」
+        branchNote: 遇到测试失败或意外报错时，强制切入下一步 systematic-debugging。
+        installCmd: npx skills add obra/superpowers --skill test-driven-development
+        linkedSlugs:
+          - serena-mcp
+          - postgres-mcp
+        pitfall: 不要为了凑覆盖率去 Mock 一切，核心查询与边界逻辑优先测真实输入输出。
+      - step: "04"
+        name: systematic-debugging · 证据驱动根因定位
+        trigger: 出现任何 Bug、单测失败或诡异现象时
+        goal: 强制按「稳定复现 → 收集日志证据 → 验证单一假设 → 根因修复」推进，禁止盲目叠加防御补丁。
+        promptExample: 「定时同步任务偶发重复插入，按 systematic-debugging 先查根因再改代码。」
+        branchNote: 连续两次修复尝试无效时，强制停下来重新审视整体设计假设。
+        installCmd: npx skills add obra/superpowers --skill systematic-debugging
+        linkedSlugs:
+          - systematic-debugging
+          - playwright-mcp
+        pitfall: 务必把真实终端堆栈和数据库现场交给模型，别让它凭空脑补报错原因。
+      - step: "05"
+        name: verification-before-completion · 完成前实证核验
+        trigger: 准备宣称“已完成”、提交 Commit 或创建 PR 之前
+        goal: 强制运行构建、类型检查、Lint 与测试命令，只依据本次最新终端输出做通过声明。
+        promptExample: 「按 verification-before-completion 核验所有改动，确认 build 与 test 全绿再汇报。」
+        branchNote: 任何未实际跑过的检查必须如实标注未验证，不得含糊带过。
+        installCmd: npx skills add obra/superpowers --skill verification-before-completion
+        linkedSlugs:
+          - verification-before-completion
+          - github-official-mcp
+        pitfall: 超大型仓库全量单测耗时过长时，约定先跑受影响模块单测 + 全量类型检查。
+    glossary:
+      - term: Hard Gate（硬关卡）
+        desc: 未完成前置确认或未跑通核验命令前，强制阻断进入下一阶段的规则约束。
+      - term: Root Cause（根因）
+        desc: 导致缺陷的底层源头而非表层报错症状，避免打补丁掩盖问题。
+      - term: Evidence First
+        desc: 任何“已修复/已通过”的结论都必须附带最新命令执行输出。
+  i18n:
+    en:
+      verdict: The gold standard for high-discipline backend and shared-codebase engineering, enforcing evidence-first debugging and strict command verification before completion claims.
+      pros:
+        - Hard gates prevent coding on vague requirements or declaring victory before running tests.
+        - Standalone skills like systematic-debugging and verification-before-completion rank top in class individually.
+      pitfalls:
+        - Can feel heavyweight for throwaway scripts or quick visual copy tweaks.
+i18n:
+  en:
+    name: Obra Superpowers Engineering Flow
+    summary: Strict discipline loop combining brainstorming, atomic implementation plans, TDD, systematic debugging, and mandatory pre-completion verification.
+    securityNote: Open-source Markdown skill suite with zero hidden network calls or external binaries.

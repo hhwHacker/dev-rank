@@ -1,0 +1,73 @@
+slug: chrome-devtools-mcp
+kind: mcp
+name: Chrome DevTools MCP
+repoKey: chromedevtools/chrome-devtools-mcp
+repoUrl: https://github.com/ChromeDevTools/chrome-devtools-mcp
+scenario: 前端工程
+sourceType: 官方维护
+summaryZh: 直连 Chrome DevTools 排查网络请求瀑布、Cookie 鉴权、LCP 首屏性能与内存泄漏。
+clients:
+  - Claude Code
+  - Cursor
+  - Antigravity
+  - Codex
+commands:
+  cli: claude mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest
+  cursor: npx -y chrome-devtools-mcp@latest
+  json: |-
+    {
+      "mcpServers": {
+        "chrome-devtools": {
+          "command": "npx",
+          "args": ["-y", "chrome-devtools-mcp@latest"]
+        }
+      }
+    }
+securityNoteZh: 通过 Chrome 调试协议连接本机浏览器，切勿把调试端口暴露到公网接口。
+reviewScore: 9.3
+seedMetrics:
+  popularityCount: 31800
+  commits30d: 18
+  trend7d: 21.5
+  sparkline7d: [50, 54, 60, 68, 74, 82, 91]
+  updatedLabelZh: 3 天前更新
+status: active
+pairedSlugs:
+  - frontend-design
+  - react-best-practices
+relatedWorkflowSlugs:
+  - fullstack-nextjs-flow
+detail:
+  verdictZh: 前端深度调优利器。日常分工清晰：跑交互回归用 Playwright，查 LCP、内存、CORS 和请求头用它。
+  prosZh:
+    - Chrome 官方出品，Performance Trace 与 Network 面板数据还原度极高
+    - 排查 401/403 Cookie SameSite 异常、慢资源阻塞和堆快照泄漏极其直接
+  pitfallsZh:
+    - 与 Playwright MCP 在基础点击截图上有重叠，平时按需开启其中一个更省上下文
+  specPayloadZh:
+    kind: mcp
+    transport: stdio（连接本地 Chrome DevTools Protocol）
+    authType: 免鉴权（本机 CDP）
+    permissionLevel: 本地浏览器调试与性能采集
+    capabilities:
+      - tool: performance_start_trace / analyze_insight
+        desc: 录制页面加载 Trace，直接定位拖慢 LCP 的阻塞脚本或图片。
+      - tool: list_network_requests / get_network_request
+        desc: 检查完整请求头、响应体、状态码与 Set-Cookie 细节。
+      - tool: take_screenshot / evaluate_script
+        desc: 按指定视口抓图验收并检查计算样式。
+    usageExamples:
+      - 「录一次首页加载的 Performance Trace，告诉我 LCP 卡在哪一步，给出具体优化点。」
+      - 「检查登录后接口报 401 的那条请求，对比请求头里的 Cookie 和 SameSite 属性。」
+  i18n:
+    en:
+      verdict: Essential frontend diagnostics MCP for deep LCP performance traces, network waterfalls, cookies, and memory leak profiling.
+      pros:
+        - Maintained by the Chrome DevTools team with faithful trace and network data.
+        - Pinpoints CORS, auth cookies, and render-blocking assets immediately.
+      pitfalls:
+        - Overlaps with Playwright on simple UI clicks; enable only the one matching your current task.
+i18n:
+  en:
+    summary: Direct Chrome DevTools protocol integration for network waterfalls, cookie auth debugging, LCP traces, and heap profiling.
+    securityNote: Connects to local Chrome debugging ports; never expose CDP endpoints publicly.

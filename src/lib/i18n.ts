@@ -1,0 +1,57 @@
+import zhMessages from "../../messages/zh.json";
+import enMessages from "../../messages/en.json";
+import type { EntryKind, Locale } from "@/lib/types";
+
+export const SUPPORTED_LOCALES: readonly Locale[] = ["zh", "en"] as const;
+export const DEFAULT_LOCALE: Locale = "zh";
+export const LOCALE_COOKIE_NAME = "devrank_locale";
+
+export type Messages = typeof zhMessages;
+
+export function isValidLocale(input: string | undefined): input is Locale {
+  return input === "zh" || input === "en";
+}
+
+export function resolveLocale(input: string | undefined): Locale {
+  return isValidLocale(input) ? input : DEFAULT_LOCALE;
+}
+
+export function getMessages(locale: Locale): Messages {
+  return locale === "en" ? enMessages : zhMessages;
+}
+
+/**
+ * 简单占位符插值，如 formatMessage("共 {count} 条", { count: 16 })
+ */
+export function formatMessage(
+  template: string,
+  params: Record<string, string | number>
+): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    params[key] !== undefined ? String(params[key]) : `{${key}}`
+  );
+}
+
+/**
+ * 构造面向用户的干净链接：中文走根路径（无 /zh 前缀），英文统一走 /en 前缀
+ */
+export function buildLocalePath(locale: Locale, subPath = ""): string {
+  const normalized = subPath.startsWith("/") ? subPath : subPath ? `/${subPath}` : "";
+  if (locale === "zh") {
+    return normalized || "/";
+  }
+  return normalized === "/" || !normalized ? "/en" : `/en${normalized}`;
+}
+
+/**
+ * 根据条目类型生成专属详情页路径
+ */
+export function buildEntryDetailPath(
+  locale: Locale,
+  kind: EntryKind,
+  slug: string
+): string {
+  const segment =
+    kind === "workflow" ? "workflows" : kind === "mcp" ? "mcps" : "skills";
+  return buildLocalePath(locale, `/${segment}/${slug}`);
+}
