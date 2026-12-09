@@ -5,7 +5,7 @@
     "buildCommand": "pnpm build"
   },
   "deploy": {
-    "preDeployCommand": "pnpm exec drizzle-kit push --force && pnpm content:sync",
+    "preDeployCommand": ["sh", "-c", "pnpm exec drizzle-kit push --force && pnpm content:sync"],
     "startCommand": "pnpm start",
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 60,
