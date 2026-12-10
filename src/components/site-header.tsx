@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { buildLocalePath, type Messages } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
+import { BrandMark } from "@/components/brand-mark";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SubmitDialog } from "@/components/submit-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -65,35 +66,9 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
               onClick={(e) => handleHomeNavClick(e, homePath)}
               className="flex items-center gap-2.5 text-[var(--foreground)] no-underline shrink-0"
             >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="2"
-                  y="2"
-                  width="20"
-                  height="20"
-                  rx="6"
-                  fill="var(--primary)"
-                  fillOpacity="0.14"
-                  stroke="var(--primary)"
-                  strokeWidth="1.6"
-                />
-                <path
-                  d="M7.5 15.5L10.5 12L13 14L16.5 8.5"
-                  stroke="var(--primary)"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="16.5" cy="8.5" r="1.6" fill="var(--primary)" />
-              </svg>
+              <BrandMark size={24} />
               <span className="text-base font-semibold tracking-tight">
-                DevRank
+                SpecRank
               </span>
             </Link>
 

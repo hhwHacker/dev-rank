@@ -16,6 +16,10 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/api") ||
     pathname === "/sitemap.xml" ||
     pathname === "/robots.txt" ||
+    pathname.startsWith("/icon") ||
+    pathname.startsWith("/apple-icon") ||
+    pathname.startsWith("/opengraph-image") ||
+    pathname.startsWith("/twitter-image") ||
     PUBLIC_FILE_RE.test(pathname)
   ) {
     return NextResponse.next();

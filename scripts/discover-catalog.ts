@@ -80,7 +80,7 @@ async function fetchJson<T>(
 ): Promise<{ ok: boolean; status: number; data?: T }> {
   const res = await fetch(url, {
     headers: {
-      "User-Agent": "devrank-catalog-discover/2.0",
+      "User-Agent": "specrank-catalog-discover/2.0",
       ...headers,
     },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -95,7 +95,7 @@ async function fetchJson<T>(
 function buildGithubHeaders(token?: string): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "devrank-catalog-discover/2.0",
+    "User-Agent": "specrank-catalog-discover/2.0",
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;

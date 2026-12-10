@@ -4,7 +4,7 @@ import type { EntryKind, Locale } from "@/lib/types";
 
 export const SUPPORTED_LOCALES: readonly Locale[] = ["zh", "en"] as const;
 export const DEFAULT_LOCALE: Locale = "zh";
-export const LOCALE_COOKIE_NAME = "devrank_locale";
+export const LOCALE_COOKIE_NAME = "specrank_locale";
 
 // 榜单与投稿共用的标准研发场景列表（前端工程后紧跟后端工程）
 export const SCENARIO_KEYS = [

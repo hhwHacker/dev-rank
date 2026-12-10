@@ -1,4 +1,4 @@
-# DevRank · 开发者工作流、Skill 与 MCP 实用榜单
+# SpecRank · 开发者工作流、Skill 与 MCP 实用榜单
 
 面向软件开发者的中英双语 AI 编码工具实用榜单，统一收录并排行 **工作流（Workflow）**、**MCP Server** 与 **Agent Skill**，结合每日同步热度与人工实测结论（含避坑清单与分阶段实战指南）。
 

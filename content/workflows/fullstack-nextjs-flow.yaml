@@ -1,7 +1,7 @@
 slug: fullstack-nextjs-flow
 kind: workflow
 name: 全栈前端极速交付流（Skill + MCP）
-repoKey: devrank/fullstack-nextjs-stack
+repoKey: specrank/fullstack-nextjs-stack
 repoUrl: https://github.com/vercel-labs/agent-skills
 scenario: 前端工程
 sourceType: 编辑部实测组合

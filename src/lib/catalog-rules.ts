@@ -184,7 +184,7 @@ export function isDeveloperRelevant(text: string): boolean {
 }
 
 /**
- * 将候选工具自动归入 DevRank 既有 8 大研发场景之一，保持前端筛选与双语词典完全一致
+ * 将候选工具自动归入 SpecRank 既有 8 大研发场景之一，保持前端筛选与双语词典完全一致
  */
 export function inferScenario(text: string, kind: EntryKind): string {
   const lower = text.toLowerCase();

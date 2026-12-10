@@ -59,7 +59,7 @@ async function fetchGithubMetrics(
 ): Promise<GithubRepoMetrics> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "devrank-metrics-cron/2.0",
+    "User-Agent": "specrank-metrics-cron/2.0",
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;

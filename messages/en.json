@@ -1,7 +1,7 @@
 {
   "site": {
-    "brand": "DevRank · AI Coding Leaderboard",
-    "title": "DevRank · Developer Workflows, Skills & MCPs",
+    "brand": "SpecRank · AI Coding Leaderboard",
+    "title": "SpecRank · Developer Workflows, Skills & MCPs",
     "description": "Curated software engineering workflows, Agent Skills, and MCP servers ranked by live open-source traction and hands-on developer benchmarks.",
     "homeHeading": "Developer Workflow Leaderboard",
     "homeSubtitle": "Strictly scoped to software engineering workflows, Skills, and MCP servers. Combining daily telemetry with real-world developer verdicts and pitfalls.",
