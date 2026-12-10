@@ -701,7 +701,7 @@ export function LeaderboardClient({
                               href={detailHref}
                               prefetch={false}
                               onClick={(e) => e.stopPropagation()}
-                              className={isWf ? "primary-btn" : "secondary-btn"}
+                              className="primary-btn"
                             >
                               {messages.table.viewDetail}
                             </Link>
