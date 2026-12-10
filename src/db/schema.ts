@@ -116,6 +116,8 @@ export const entryDetails = pgTable("entry_details", {
     .$type<{ en?: EntryDetailI18nFields }>()
     .notNull()
     .default({}),
+  // 记录自动收录条目已完成上游文档抓取与双语结构化提炼的时间，避免重复调用模型
+  aiEnrichedAt: timestamp("ai_enriched_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

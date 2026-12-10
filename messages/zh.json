@@ -111,8 +111,9 @@
     "relatedWorkflowsSkill": "所属推荐工作流",
     "officialBadge": "官方认证",
     "reviewedBadge": "深度实测",
-    "autoBannerTitle": "自动收录条目（待人工深度实测）",
-    "autoBannerBody": "本条目由规则引擎从公开开源生态同步并归类，未实测前综合分封顶 80 分。如果你在真实研发项目里用过它，欢迎通过右上角「推荐收录」补充体验或避坑记录。",
+    "unratedShort": "待实测",
+    "autoBannerTitle": "自动收录与文档提炼（待人工深度实测）",
+    "autoBannerBody": "本条目详情基于上游仓库公开文档（README / SKILL.md）自动结构化提炼，未人工实测前综合分封顶 80 分。如果你在真实项目里用过它，欢迎通过右上角「推荐收录」补充实测评价或踩坑记录。",
     "fallbackNotice": "",
     "workflow": {
       "badge": "工作流详尽指南",

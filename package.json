@@ -16,10 +16,12 @@
     "content:sync": "tsx scripts/sync-content.ts",
     "catalog:discover": "tsx scripts/discover-catalog.ts",
     "catalog:bootstrap": "tsx scripts/discover-catalog.ts --bootstrap",
+    "catalog:enrich": "tsx scripts/enrich-entries.ts",
     "metrics:sync": "tsx scripts/sync-metrics.ts",
     "submissions:list": "tsx scripts/list-submissions.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "drizzle-orm": "^0.44.0",
     "next": "^16.0.0",
     "pg": "^8.16.0",

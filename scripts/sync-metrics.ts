@@ -10,6 +10,7 @@ import {
 } from "../src/lib/scoring";
 import type { EntryKind } from "../src/lib/types";
 import { runCatalogDiscovery } from "./discover-catalog";
+import { runAutoEnrichment } from "./enrich-entries";
 
 interface GithubRepoMetrics {
   stars: number;
@@ -350,6 +351,21 @@ async function main(): Promise<void> {
     process.stdout.write(
       `[metrics:sync] 状态=${status}, 更新=${updatedCount}, 失活归档=${archivedStaleCount}, 异常=${errors.length}\n`
     );
+
+    // 指标同步完成后，自动为尚未双语提炼的 auto 条目补齐上游文档与中英双语结构化详情（幂等，已提炼条目自动跳过）
+    const enrichLimit = Number.parseInt(
+      process.env.ENRICH_BATCH_LIMIT ?? "200",
+      10
+    );
+    await runAutoEnrichment({
+      limit: Number.isFinite(enrichLimit) && enrichLimit > 0 ? enrichLimit : 200,
+      dryRun: false,
+      closePoolWhenDone: false,
+    }).catch((err) => {
+      process.stderr.write(
+        `[metrics:sync] 双语文档提炼异常（不影响已完成的热度同步）: ${String(err)}\n`
+      );
+    });
   } finally {
     await closeDbPool();
   }

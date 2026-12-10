@@ -719,25 +719,16 @@ export async function runCatalogDiscovery(
           .onConflictDoUpdate({
             target: entries.repoKey,
             set: {
+              // 仅刷新动态客观元数据，避免覆盖已经通过双语提炼写入的摘要、安装命令与安全说明
               name: item.name,
               repoUrl: item.repoUrl,
               scenario: item.scenario,
               sourceType: item.sourceType,
-              summaryZh: item.summaryZh,
-              commands: item.commands,
-              securityNoteZh: item.securityNoteZh,
               overallScore: item.overallScore.toFixed(2),
               popularityCount: item.popularityCount,
               status: "active",
               isOfficial: item.isOfficial,
               upstreamOrigin: item.upstreamOrigin,
-              i18n: {
-                en: {
-                  name: item.name,
-                  summary: item.summaryEn,
-                  securityNote: item.securityNoteEn,
-                },
-              },
               repoPushedAt: item.pushedAt,
               updatedAt: new Date(),
             },
@@ -759,19 +750,8 @@ export async function runCatalogDiscovery(
             },
             updatedAt: new Date(),
           })
-          .onConflictDoUpdate({
-            target: entryDetails.entryId,
-            set: {
-              verdictZh: item.verdictZh,
-              specPayloadZh: item.specPayloadZh,
-              i18n: {
-                en: {
-                  verdict: item.verdictEn,
-                },
-              },
-              updatedAt: new Date(),
-            },
-          });
+          // 已有详情保留不覆盖，防止冲掉 AI 提炼后的双语结构化详情
+          .onConflictDoNothing();
 
         await db
           .insert(metricSnapshots)

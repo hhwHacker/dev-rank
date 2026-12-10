@@ -111,8 +111,9 @@
     "relatedWorkflowsSkill": "Part of Workflows",
     "officialBadge": "Official",
     "reviewedBadge": "Deeply Reviewed",
-    "autoBannerTitle": "Auto-Indexed Listing (Pending Deep Review)",
-    "autoBannerBody": "Auto-indexed from public open-source ecosystems and capped at 80 until hands-on developer review is added. Used it in production? Share your experience via Submit Pick.",
+    "unratedShort": "Unrated",
+    "autoBannerTitle": "Auto-Indexed & Doc-Distilled (Pending Hands-On Review)",
+    "autoBannerBody": "Details are structured from the upstream repository's public docs (README / SKILL.md), with overall score capped at 80 until hands-on developer testing. Used it in production? Share real notes via Submit Pick.",
     "fallbackNotice": "Some in-depth editorial sections are currently shown in Chinese while English translations are being completed.",
     "workflow": {
       "badge": "Workflow Playbook",

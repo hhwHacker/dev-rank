@@ -120,11 +120,15 @@ export function SkillDetailView({
                 <div className="text-xs text-[var(--muted-foreground)]">
                   {messages.detail.reviewScore}
                 </div>
-                <div className="mt-0.5 text-xl font-semibold tabular-nums text-[var(--foreground)]">
-                  {entry.reviewScore !== null
-                    ? entry.reviewScore.toFixed(1)
-                    : messages.table.untested}
-                </div>
+                {entry.reviewScore !== null ? (
+                  <div className="mt-0.5 text-xl font-semibold tabular-nums text-[var(--foreground)]">
+                    {entry.reviewScore.toFixed(1)}
+                  </div>
+                ) : (
+                  <div className="mt-1.5 text-xs font-medium text-[var(--muted-foreground)] whitespace-nowrap">
+                    {messages.detail.unratedShort}
+                  </div>
+                )}
               </div>
               <div>
                 <div className="text-xs text-[var(--muted-foreground)]">
