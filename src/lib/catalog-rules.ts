@@ -94,13 +94,14 @@ export const OFFICIAL_GITHUB_ORGS: ReadonlySet<string> = new Set([
   "kubernetes-sigs",
 ]);
 
-// 明确的泛办公/娱乐/生活/营销噪声关键词，命中即剔除
+// 明确的泛办公/娱乐/生活/营销/非单品列表噪声关键词，命中即剔除
 const NON_DEV_NOISE_PATTERNS: ReadonlyArray<RegExp> = [
   /\b(weather|forecast|spotify|apple\s*music|playlist|lyrics|recipe|cooking|restaurant|hotel|flight|travel|booking|airbnb|uber)\b/i,
   /\b(horoscope|tarot|astrology|dating|tinder|meme|joke|trivia|minecraft|pokemon|chess|anime|manga|novel)\b/i,
   /\b(crypto\s*trading|forex|binance|coinbase|polymarket|stock\s*pick|portfolio\s*tracker|betting|casino)\b/i,
   /\b(tiktok|instagram|xiaohongshu|wechat\s*article|copywriting|blog\s*writer|email\s*marketing|cold\s*outreach|resume\s*builder|cv\s*writer)\b/i,
-  /(小红书|公众号排版|短视频带货|算命|占卜|天气预报|点外卖|股票荐股|炒币)/,
+  /\b(job\s*search|job\s*finder|video\s*editor|speech\s*recognition|public\s*opinion|scan-to-bim|leaked\s*system\s*prompts)\b/i,
+  /(小红书|公众号排版|短视频带货|算命|占卜|天气预报|点外卖|股票荐股|炒币|舆情监控)/,
 ];
 
 // 软件研发强相关信号关键词
@@ -296,6 +297,12 @@ export function passesAdmissionGate(
 
   if (candidate.archived || candidate.fork) {
     return { accepted: false, reason: "archived_or_fork" };
+  }
+
+  // 排除纯导航列表仓（awesome-*）与纯构建 SDK 仓库，避免与可安装单品混淆
+  const repoLeaf = normalizedKey.split("/")[1] ?? "";
+  if (repoLeaf.startsWith("awesome-")) {
+    return { accepted: false, reason: "awesome_list_repo" };
   }
 
   const combinedText = [

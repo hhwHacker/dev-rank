@@ -173,9 +173,6 @@ describe("catalog-rules 去噪与分级准入规则", () => {
     const used = new Set(["context7-mcp"]);
     expect(generateSafeSlug("Context7 MCP", "mcp", used)).toBe("context7-mcp-2");
     expect(loadSeedConfigs().length).toBeGreaterThanOrEqual(20);
-    expect(loadBlocklistConfig()).toEqual({
-      blockedRepoKeys: [],
-      blockedSlugs: [],
-    });
+    expect(loadBlocklistConfig().blockedRepoKeys.length).toBeGreaterThan(0);
   });
 });

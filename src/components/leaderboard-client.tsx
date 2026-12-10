@@ -45,20 +45,13 @@ const SCENARIO_KEYS = [
   "文档查询",
 ] as const;
 
-const CLIENT_OPTIONS = [
-  "Claude Code",
-  "Cursor",
-  "Codex",
-  "Antigravity",
-] as const;
-
 const PAGE_SIZE = 20;
 const RISING_LIMIT = 40;
 
 /**
  * 榜单主交互组件（极简第一版风格）：
  * - 一级五大分类：综合热榜 / 本周飙升 / Skill / MCP / 工作流
- * - 230 条规模内毫秒级检索、场景/客户端过滤、列排序与每页 30 条渐进展开
+ * - 极简 6 列表格（去掉冗余的兼容客户端列），支持毫秒级检索、场景过滤、列排序与每页 20 条数字分页
  */
 export function LeaderboardClient({
   locale,
@@ -75,7 +68,6 @@ export function LeaderboardClient({
     ? (initialTab as BoardView)
     : "all";
   const scenario = searchParams.get("scenario") ?? "all";
-  const client = searchParams.get("client") ?? "all";
 
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [sortField, setSortField] = useState<SortField>("overallScore");
@@ -155,9 +147,8 @@ export function LeaderboardClient({
       if (view === "skill" && item.kind !== "skill") return false;
       if (view === "mcp" && item.kind !== "mcp") return false;
       if (scenario !== "all" && item.scenario !== scenario) return false;
-      if (client !== "all" && !item.clients.includes(client)) return false;
       if (needle) {
-        const hay = `${item.name} ${item.repoKey} ${item.scenario} ${item.scenarioLabel} ${item.summary} ${item.verdict} ${item.sourceType} ${item.clients.join(" ")}`.toLowerCase();
+        const hay = `${item.name} ${item.repoKey} ${item.scenario} ${item.scenarioLabel} ${item.summary} ${item.verdict} ${item.sourceType}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
@@ -191,7 +182,7 @@ export function LeaderboardClient({
       return sorted.slice(0, RISING_LIMIT);
     }
     return sorted;
-  }, [entries, view, scenario, client, query, effectiveSortField, sortDir]);
+  }, [entries, view, scenario, query, effectiveSortField, sortDir]);
 
   const tableTotalPages = Math.max(
     1,
@@ -207,18 +198,14 @@ export function LeaderboardClient({
 
   const workflowItems = useMemo(() => {
     return entries
-      .filter((item) => {
-        if (item.kind !== "workflow") return false;
-        if (client !== "all" && !item.clients.includes(client)) return false;
-        return true;
-      })
+      .filter((item) => item.kind === "workflow")
       .sort((a, b) => {
         if (a.overallScore !== b.overallScore) {
           return b.overallScore - a.overallScore;
         }
         return b.popularityCount - a.popularityCount;
       });
-  }, [entries, client]);
+  }, [entries]);
 
   const workflowTotalPages = Math.max(
     1,
@@ -265,7 +252,7 @@ export function LeaderboardClient({
   }
 
   const scenarioLabels = messages.scenarios as Record<string, string>;
-  const hasFilters = Boolean(query.trim() || scenario !== "all" || client !== "all");
+  const hasFilters = Boolean(query.trim() || scenario !== "all");
 
   const tabsMeta: Array<{
     id: BoardView;
@@ -388,20 +375,6 @@ export function LeaderboardClient({
                   </option>
                 ))}
               </select>
-
-              <select
-                value={client}
-                onChange={(e) => updateParams({ client: e.target.value })}
-                aria-label={messages.filters.clientAria}
-                className="control-input px-2.5 py-1.5"
-              >
-                <option value="all">{messages.filters.allClients}</option>
-                {CLIENT_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
 
@@ -416,7 +389,7 @@ export function LeaderboardClient({
                 type="button"
                 onClick={() => {
                   setQuery("");
-                  updateParams({ q: null, scenario: null, client: null });
+                  updateParams({ q: null, scenario: null });
                 }}
                 className="text-[var(--link)] font-medium hover:underline bg-transparent border-0 cursor-pointer text-[13px] p-0"
               >
@@ -539,9 +512,6 @@ export function LeaderboardClient({
                             </svg>
                           </span>
                         </button>
-                      </th>
-                      <th scope="col" className="w-[140px]">
-                        {messages.table.clients}
                       </th>
                       <th scope="col" className="w-[104px] text-right">
                         {messages.table.action}
@@ -673,11 +643,6 @@ export function LeaderboardClient({
                               <Sparkline points={item.sparkline7d} />
                             </div>
                           </td>
-                          <td data-label={messages.table.clients}>
-                            <span className="text-[13px] text-[var(--muted-foreground)]">
-                              {item.clients.slice(0, 3).join(" · ")}
-                            </span>
-                          </td>
                           <td data-label={messages.table.action} className="text-right">
                             <Link
                               href={detailHref}
@@ -728,30 +693,13 @@ export function LeaderboardClient({
         hidden={view !== "workflow"}
       >
         <div className="pt-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4">
-            <div>
-              <h2 className="text-base font-semibold text-[var(--foreground)]">
-                {messages.workflowTab.heading}
-              </h2>
-              <p className="mt-1 text-[13px] text-[var(--muted-foreground)] max-w-3xl">
-                {messages.workflowTab.subtitle}
-              </p>
-            </div>
-            <div className="shrink-0">
-              <select
-                value={client}
-                onChange={(e) => updateParams({ client: e.target.value })}
-                aria-label={messages.filters.clientAria}
-                className="control-input px-2.5 py-1.5"
-              >
-                <option value="all">{messages.filters.allClients}</option>
-                {CLIENT_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="pb-4">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">
+              {messages.workflowTab.heading}
+            </h2>
+            <p className="mt-1 text-[13px] text-[var(--muted-foreground)] max-w-3xl">
+              {messages.workflowTab.subtitle}
+            </p>
           </div>
 
           <div className="space-y-4">

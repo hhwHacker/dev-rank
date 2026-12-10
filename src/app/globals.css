@@ -617,7 +617,7 @@ th[aria-sort="ascending"] .sort-icon {
   background-color: var(--primary);
 }
 
-@container (width < 920px) {
+@container (width < 780px) {
   .table-region {
     border: 0;
     background: transparent;
@@ -667,7 +667,7 @@ th[aria-sort="ascending"] .sort-icon {
     margin-inline-end: 0.35rem;
   }
 }
-@container (width >= 920px) {
+@container (width >= 780px) {
   .rank-table {
     table-layout: fixed;
   }

@@ -1,4 +1,41 @@
 # 永久屏蔽黑名单：
-# 遇到自动扩库误收的非开发工具、垃圾仓库或重复镜像，把小写 owner/repo 或 slug 填到下方即可永久屏蔽并从主榜下架。
-blockedRepoKeys: []
+# 屏蔽非单品 MCP / 非 Skill / 非 AI 编码工作流的通用框架、列表页、桌面客户端与非开发噪声仓库
+blockedRepoKeys:
+  # 非 Skill 噪声（CLI 本体、泄露提示词、桌面客户端、求职/视频/路由工具）
+  - anthropics/claude-code
+  - x1xhlol/system-prompts-and-models-of-ai-tools
+  - farion1231/cc-switch
+  - stablyai/orca
+  - paperclipai/paperclip
+  - heygen-com/hyperframes
+  - pingdotgg/t3code
+  - cheaper-inference/omniroute
+  - career-ops-hq/career-ops
+  - shareai-lab/learn-claude-code
+  - nexu-io/open-design
+  # 非 MCP Server 噪声（聚合列表、通用平台、SDK 框架、非开发应用）
+  - n8n-io/n8n
+  - google-gemini/gemini-cli
+  - d4vinci/scrapling
+  - punkpeye/awesome-mcp-servers
+  - koala73/worldmonitor
+  - sansan0/trendradar
+  - dayuanjiang/next-ai-draw-io
+  - assafelovic/gpt-researcher
+  - pascalorg/editor
+  - activepieces/activepieces
+  - 1panel-dev/maxkb
+  - modelscope/funasr
+  - modelcontextprotocol/python-sdk
+  - prefecthq/fastmcp
+  # 非 AI 编码工作流噪声（通用平台、Git 服务端、数据科学/微服务编排器）
+  - significant-gravitas/autogpt
+  - langgenius/dify
+  - mintplex-labs/anything-llm
+  - gogs/gogs
+  - conductor-oss/conductor
+  - kedro-org/kedro
+  - iflytek/astron-agent
+  - jetbrains/thinkrail
+  - kyegomez/swarms
 blockedSlugs: []
