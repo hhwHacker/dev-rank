@@ -12,6 +12,7 @@ import {
   loadSeedConfigs,
   loadYamlCatalog,
 } from "../src/lib/content-loader";
+import { inferScenario } from "../src/lib/catalog-rules";
 import { normalizeRepoKey } from "../src/lib/scoring";
 
 /**
@@ -227,6 +228,51 @@ async function main(): Promise<void> {
         .update(entries)
         .set({ status: "archived", updatedAt: new Date() })
         .where(inArray(entries.slug, blockedSlugs));
+    }
+
+    // 幂等重算存量 auto 条目的研发场景：优先遵循 seeds.yaml 人工指定场景，其余按最新 inferScenario 规则归类
+    const seedScenarioByKey = new Map<string, string>();
+    for (const seed of seeds) {
+      if (seed.scenario) {
+        seedScenarioByKey.set(normalizeRepoKey(seed.repoUrl), seed.scenario);
+      }
+    }
+    const autoRows = await db
+      .select({
+        id: entries.id,
+        kind: entries.kind,
+        name: entries.name,
+        repoKey: entries.repoKey,
+        scenario: entries.scenario,
+        summaryZh: entries.summaryZh,
+        i18n: entries.i18n,
+      })
+      .from(entries)
+      .where(eq(entries.curationTier, "auto"));
+
+    let reclassifiedCount = 0;
+    for (const row of autoRows) {
+      const normalizedKey = normalizeRepoKey(row.repoKey);
+      const enSummary =
+        (row.i18n as { en?: { summary?: string } } | null)?.en?.summary ?? "";
+      const nextScenario =
+        seedScenarioByKey.get(normalizedKey) ??
+        inferScenario(
+          `${row.name} ${row.repoKey} ${row.summaryZh} ${enSummary}`,
+          row.kind
+        );
+      if (nextScenario !== row.scenario) {
+        await db
+          .update(entries)
+          .set({ scenario: nextScenario, updatedAt: new Date() })
+          .where(eq(entries.id, row.id));
+        reclassifiedCount += 1;
+      }
+    }
+    if (reclassifiedCount > 0) {
+      process.stdout.write(
+        `[content:sync] 已按最新场景规则重算存量自动条目：更新 ${reclassifiedCount} 条。\n`
+      );
     }
 
     await db.insert(syncRuns).values({

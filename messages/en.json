@@ -182,6 +182,7 @@
   "scenarios": {
     "全流程研发": "End-to-End Delivery",
     "前端工程": "Frontend Engineering",
+    "后端工程": "Backend Engineering",
     "测试与调试": "Testing & Debugging",
     "代码协作": "Code Collaboration",
     "架构重构": "Architecture & Refactoring",

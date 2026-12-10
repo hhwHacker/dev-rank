@@ -1,22 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Messages } from "@/lib/i18n";
+import { SCENARIO_KEYS, type Messages } from "@/lib/i18n";
 
 interface SubmitDialogProps {
   messages: Messages;
   openSignal: number;
 }
-
-const SCENARIO_KEYS = [
-  "全流程研发",
-  "前端工程",
-  "测试与调试",
-  "代码协作",
-  "架构重构",
-  "数据库",
-  "文档查询",
-] as const;
 
 /**
  * 免登录轻投稿弹窗：

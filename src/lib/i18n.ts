@@ -6,6 +6,18 @@ export const SUPPORTED_LOCALES: readonly Locale[] = ["zh", "en"] as const;
 export const DEFAULT_LOCALE: Locale = "zh";
 export const LOCALE_COOKIE_NAME = "devrank_locale";
 
+// 榜单与投稿共用的标准研发场景列表（前端工程后紧跟后端工程）
+export const SCENARIO_KEYS = [
+  "全流程研发",
+  "前端工程",
+  "后端工程",
+  "测试与调试",
+  "代码协作",
+  "架构重构",
+  "数据库",
+  "文档查询",
+] as const;
+
 export type Messages = typeof zhMessages;
 
 export function isValidLocale(input: string | undefined): input is Locale {

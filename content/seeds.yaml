@@ -52,7 +52,7 @@ seeds:
   - repoUrl: https://github.com/cloudflare/mcp-server-cloudflare
     kind: mcp
     name: Cloudflare Workers MCP
-    scenario: 文档查询
+    scenario: 后端工程
     installCmd: npx mcp-remote https://observability.mcp.cloudflare.com/sse
     summaryZh: Cloudflare 官方 MCP：直接排查 Workers 日志、管理 D1/KV/R2 存储与边缘部署状态。
 
@@ -80,23 +80,37 @@ seeds:
   - repoUrl: https://github.com/stripe/agent-toolkit
     kind: mcp
     name: Stripe Agent Toolkit MCP
-    scenario: 代码协作
+    scenario: 后端工程
     installCmd: npx -y @stripe/mcp --tools=all
     summaryZh: Stripe 官方开发者 MCP：检索支付对象、调试沙箱 Webhook 与精准查询 Stripe API 文档。
 
   - repoUrl: https://github.com/docker/mcp-gateway
     kind: mcp
     name: Docker MCP Gateway
-    scenario: 架构重构
+    scenario: 后端工程
     installCmd: docker mcp gateway run
     summaryZh: Docker 官方容器化 MCP 网关，提供密钥隔离运行、本地容器日志排查与 Compose 诊断能力。
 
   - repoUrl: https://github.com/hashicorp/terraform-mcp-server
     kind: mcp
     name: HashiCorp Terraform MCP
-    scenario: 文档查询
+    scenario: 后端工程
     installCmd: docker run -i --rm hashicorp/terraform-mcp-server
     summaryZh: HashiCorp 官方 Terraform MCP：实时检索 Provider Schema、模块文档与基础设施状态诊断。
+
+  - repoUrl: https://github.com/awslabs/mcp
+    kind: mcp
+    name: AWS Official MCP Servers
+    scenario: 后端工程
+    installCmd: uvx awslabs.aws-documentation-mcp-server@latest
+    summaryZh: AWS 官方开源后端与云服务 MCP 套件，覆盖 Lambda、ECS、CDK、DynamoDB 与云架构排障。
+
+  - repoUrl: https://github.com/containers/kubernetes-mcp-server
+    kind: mcp
+    name: Kubernetes MCP Server
+    scenario: 后端工程
+    installCmd: npx -y kubernetes-mcp-server@latest
+    summaryZh: Kubernetes 与 OpenShift 官方生态 MCP Server，支持安全排查 Pod、日志、事件与集群资源配置。
 
   - repoUrl: https://github.com/redis/mcp-redis
     kind: mcp
@@ -195,7 +209,7 @@ seeds:
   - repoUrl: https://github.com/cloudflare/skills
     kind: skill
     name: cloudflare-workers-skills
-    scenario: 架构重构
+    scenario: 后端工程
     installCmd: npx skills add cloudflare/skills
     summaryZh: Cloudflare 官方 Workers、Durable Objects、Wrangler 与边缘架构工程开发 Skill 集合。
 
@@ -209,7 +223,7 @@ seeds:
   - repoUrl: https://github.com/railwayapp/railway-skills
     kind: skill
     name: use-railway
-    scenario: 架构重构
+    scenario: 后端工程
     installCmd: npx skills add railwayapp/railway-skills
     summaryZh: Railway 官方基础设施技能包，覆盖服务编排、托管 PG 建库、私网连接、Cron 与日志排障。
 

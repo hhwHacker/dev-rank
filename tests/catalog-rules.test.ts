@@ -46,10 +46,19 @@ describe("catalog-rules 去噪与分级准入规则", () => {
     expect(isDeveloperRelevant("小红书爆款营销文案自动生成器")).toBe(false);
   });
 
-  it("自动将开发工具映射至既有 7 大研发场景", () => {
+  it("自动将开发工具映射至既有 8 大研发场景", () => {
     expect(inferScenario("Neon Serverless Postgres MCP", "mcp")).toBe("数据库");
     expect(inferScenario("Playwright E2E browser testing", "mcp")).toBe("测试与调试");
     expect(inferScenario("React and Tailwind UI skill", "skill")).toBe("前端工程");
+    expect(inferScenario("FastAPI and OpenAPI microservice skill", "skill")).toBe(
+      "后端工程"
+    );
+    expect(inferScenario("Kubernetes and Docker container MCP server", "mcp")).toBe(
+      "后端工程"
+    );
+    expect(inferScenario("Firecrawl documentation search MCP server", "mcp")).toBe(
+      "文档查询"
+    );
     expect(inferScenario("OpenSpec spec-driven agent framework", "workflow")).toBe(
       "全流程研发"
     );

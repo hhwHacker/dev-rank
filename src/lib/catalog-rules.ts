@@ -183,7 +183,7 @@ export function isDeveloperRelevant(text: string): boolean {
 }
 
 /**
- * 将候选工具自动归入 DevRank 既有 7 大研发场景之一，保持前端筛选与双语词典完全一致
+ * 将候选工具自动归入 DevRank 既有 8 大研发场景之一，保持前端筛选与双语词典完全一致
  */
 export function inferScenario(text: string, kind: EntryKind): string {
   const lower = text.toLowerCase();
@@ -205,28 +205,39 @@ export function inferScenario(text: string, kind: EntryKind): string {
     return "测试与调试";
   }
   if (
-    /\b(react|next\.?js|vue|nuxt|svelte|tailwind|css|ui|ux|design|figma|frontend|web|expo|react\s*native|remotion)\b/.test(
+    /\b(react|next\.?js|vue|nuxt|svelte|tailwind|css|ui|ux|design|figma|frontend|expo|react\s*native|remotion)\b/.test(
       lower
     )
   ) {
     return "前端工程";
   }
+  // 注意：避免匹配泛词 "server"（几乎所有 MCP 简介都含 MCP server），仅匹配明确后端/服务端/API/云基础设施信号
   if (
-    /\b(docs|documentation|context7|search|crawl|firecrawl|tavily|fetch|openapi|terraform|registry)\b/.test(
+    /\b(backend|back-end|microservice|microservices|rest\s*api|restful|graphql|grpc|openapi|swagger|webhook|golang|rust|java|spring|spring\s*boot|kotlin|fastapi|django|flask|nestjs|express|hono|elysia|trpc|oauth|jwt|stripe|payment|kafka|rabbitmq|nats|celery|protobuf|serverless|cloudflare|railway|docker|kubernetes|k8s|openshift|helm|terraform|aws|gcp|azure|devops|ci\/cd|nginx|envoy|container|containers|api\s*gateway|mcp\s*gateway)\b/.test(
+      lower
+    ) ||
+    /(后端|服务端|微服务|接口开发|鉴权|支付|消息队列|容器|云服务|边缘部署|基础设施)/.test(
+      text
+    )
+  ) {
+    return "后端工程";
+  }
+  if (
+    /\b(docs|documentation|context7|search|crawl|firecrawl|tavily|fetch|registry)\b/.test(
       lower
     )
   ) {
     return "文档查询";
   }
   if (
-    /\b(github|gitlab|linear|jira|git|pull\s*request|issue|stripe|slack|review)\b/.test(
+    /\b(github|gitlab|linear|jira|git|pull\s*request|issue|slack|review)\b/.test(
       lower
     )
   ) {
     return "代码协作";
   }
   if (
-    /\b(lsp|ast|refactor|docker|kubernetes|k8s|cloudflare|railway|vercel|aws|cloud|infra|architecture|monorepo)\b/.test(
+    /\b(lsp|ast|refactor|vercel|architecture|monorepo|codebase|static\s*analysis)\b/.test(
       lower
     )
   ) {

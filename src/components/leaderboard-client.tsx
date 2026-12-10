@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   buildEntryDetailPath,
   formatMessage,
+  SCENARIO_KEYS,
   type Messages,
 } from "@/lib/i18n";
 import type {
@@ -34,16 +35,6 @@ const VALID_VIEWS: ReadonlySet<string> = new Set([
   "mcp",
   "workflow",
 ]);
-
-const SCENARIO_KEYS = [
-  "全流程研发",
-  "前端工程",
-  "测试与调试",
-  "代码协作",
-  "架构重构",
-  "数据库",
-  "文档查询",
-] as const;
 
 const PAGE_SIZE = 20;
 const RISING_LIMIT = 40;
