@@ -46,6 +46,7 @@ export function LocaleSwitcher({ locale, ariaLabel }: LocaleSwitcherProps) {
     <div className="seg-group shrink-0" role="group" aria-label={ariaLabel}>
       <Link
         href={zhHref}
+        prefetch={false}
         aria-current={locale === "zh" ? "true" : undefined}
         onClick={() => persistPreference("zh")}
         className="seg-btn"
@@ -54,6 +55,7 @@ export function LocaleSwitcher({ locale, ariaLabel }: LocaleSwitcherProps) {
       </Link>
       <Link
         href={enHref}
+        prefetch={false}
         aria-current={locale === "en" ? "true" : undefined}
         onClick={() => persistPreference("en")}
         className="seg-btn"
