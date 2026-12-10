@@ -1,0 +1,152 @@
+slug: gstack
+kind: workflow
+name: gstack 研发团队工作流
+repoKey: garrytan/gstack
+repoUrl: https://github.com/garrytan/gstack
+scenario: 全流程研发
+sourceType: 社区标杆
+summaryZh: YC CEO Garry Tan 开源的 14 万星全栈 AI 研发团队体系：默认轻量 Core-10 技能仅占 ~2.2k Token，贯穿需求质疑、CEO/架构评审、高危命令护栏、真浏览器 QA 与带验证收据的 PR 交付。
+clients:
+  - Claude Code
+  - Codex
+  - Cursor
+  - Antigravity
+commands:
+  cli: git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup
+  cursor: git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/gstack && cd ~/gstack && ./setup --host codex
+  claude: /plugin marketplace add garrytan/gstack && /plugin install gstack@gstack
+securityNoteZh: 安装脚本 ./setup 会链接 Core-10 技能并默认注册破坏性命令护栏 Hook（PreToolUse 拦截危险 Shell 命令，可用 --no-destructive-guard 关闭）；建议按需仅启用 Core-10 与所需扩展包。
+reviewScore: 9.5
+seedMetrics:
+  popularityCount: 143226
+  commits30d: 30
+  trend7d: 38.6
+  sparkline7d: [54, 62, 71, 80, 88, 94, 100]
+  updatedLabelZh: 1 天前更新
+status: active
+pairedSlugs:
+  - github-official-mcp
+  - playwright-mcp
+  - verification-before-completion
+relatedWorkflowSlugs: []
+detail:
+  verdictZh: 目前开源社区热度最高、工程化程度最完整的“一人公司 / 精锐小队” AI 研发套件，把 CEO 需求拷问、架构评审、防误删护栏、真环境 QA 和带实测收据的 PR 串成了一条高信任度交付链。
+  prosZh:
+    - 极简冷启动设计：官方默认只装 Core-10（约 2,180 被动 Token，比全量 65 个技能省 75% 上下文），上手先试 /review、/gstack-ship、/qa、/office-hours 四个核心即可见效
+    - 内置安全护栏与跨模型审查：默认带破坏性命令拦截（/careful），且 /review 与 /gstack-ship 在配置第二模型（如 Claude Code + Codex）时自动跑双模型交叉评审
+    - 强调“PR 自带验证证据”：每个合并请求可附带 Commit 绑定的测试、QA 与二审检查记录，支持本地 worktree 或 Capy 并行多 Agent 车队（/captain）
+  pitfallsZh:
+    - 不要一开始就 --pack full 全量装完 65 个技能，先用默认 Core-10 跑顺四件套，再按需增量加 --pack browser / release / design
+    - ./setup 会在 ~/.claude/settings.json 写入 PreToolUse 护栏 Hook，团队协作或特殊 CI 容器下需留意权限与开关参数
+    - 官方自身评测也诚实指出：前期 /plan-* 评审的价值在于逼迫人机把产品和架构边界想透，切忌把它当成免测免验的银弹
+  specPayloadZh:
+    kind: workflow
+    includedCount: Core-10 默认核心（可扩展至 65+ 技能包）
+    audience: 独立创始人 · 创业小团队 · 高频提 PR 的 Claude Code / Codex 开发者
+    adoptionCost: 10 分钟安装 · 建议先用 /review + /gstack-ship + /qa + /office-hours 四件套
+    stepChain:
+      - /office-hours
+      - /autoplan（CEO/架构审）
+      - /careful 护栏编码
+      - /qa 端到端实测
+      - /review 隐蔽缺陷审
+      - /gstack-ship 证据 PR
+      - /land-and-deploy
+    philosophy: 让一个人拥有整支高效创业研发团队的纪律：写代码前通过角色扮演（CEO / 架构师 / 设计师）把“做对的事”和“把事做对”两道关口前置，编码期间靠 Hook 守住生产与本地安全底线，发版前靠真实 QA 复现与双模型交叉评审产出“你敢直接点合并”的高信任度 PR。
+    whenToUse:
+      - 希望快速迭代产品、每天合并多个 PR，同时不想因为 AI 写得太快导致线上频繁踩雷
+      - 已经同时使用 Claude Code 与 Codex CLI，希望一键开启双模型自动交叉 Code Review
+      - 需要给 AI 编码代理套上防误删/防破坏性 Shell 命令护栏，并要求每个 PR 附带明确验证证据
+    whenNotToUse:
+      - 只想挑单个轻量 Prompt 规则（例如单纯调 CSS 或查文档），直接装单个 Skill 即可
+    phases:
+      - step: "01"
+        name: /office-hours · 需求反问与设计文档落地
+        trigger: 脑海里有新功能或产品点子、准备写代码前
+        goal: 先对你的初始想法提出质疑与重构，挑出真正高价值的产品切入点，并产出后续所有技能都能直接读取的结构化设计文档。
+        promptExample: 「/office-hours 我想给榜单加上社区投票和收藏功能，先帮我挑刺并收敛出最小可验证的设计方案。」
+        branchNote: 如果只是修已有代码分支的 Bug，可直接跳过本步进入 /review 或 /qa。
+        installCmd: git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup
+        linkedSlugs:
+          - brainstorming
+          - context7-mcp
+        pitfall: 把问题背景和业务约束一次说清，避免在没有真实用户痛点的前提下空转讨论。
+      - step: "02"
+        name: /autoplan · 一键串联 CEO 与工程架构评审
+        trigger: 设计方案成型、即将大规模改代码前
+        goal: 自动调度适用的评审视角（/plan-ceo-review 产品价值重审 + /plan-eng-review 锁定架构、数据流、边界与测试计划），最后把需要人类拍板的范围与品味取舍汇总成一次确认。
+        promptExample: 「/autoplan 针对刚输出的设计文档跑完产品与架构评审，列出必须我拍板的 3 个关键权衡项。」
+        branchNote: 若涉及前端视觉改版，可按需加装 design 包启用 /plan-design-review 逐项打分优化设计计划。
+        installCmd: ~/.claude/skills/gstack/setup --add-include plan-design-review
+        linkedSlugs:
+          - postgres-mcp
+          - serena-mcp
+        pitfall: 计划锁死后立即进入实现，别在多轮评审里不断膨胀需求范围（Scope Creep）。
+      - step: "03"
+        name: /careful & /freeze · 带安全护栏的高效编码
+        trigger: 编码、调试与执行本地终端命令全程
+        goal: 依托默认注册的破坏性命令护栏 Hook，在执行危险删除、强制推送或破坏性数据库操作前自动预警拦截；必要时用 /freeze 限制修改范围或加装 /guard 编辑锁。
+        promptExample: 「按评审通过的计划逐模块实现，全程保持 /careful 护栏开启，改动限定在当前特性目录内。」
+        branchNote: 如需多任务并行推进，可通过本地 worktree（gstack-crew）或 Capy /captain 协调多个 Agent 线程同时开发不同 PR。
+        installCmd: ~/.claude/skills/gstack/setup --add-include guard
+        linkedSlugs:
+          - react-best-practices
+          - systematic-debugging
+        pitfall: 切勿为了省事全局关掉破坏性命令护栏，尤其在连接云环境 CLI 或数据库迁移脚本时。
+      - step: "04"
+        name: /qa · 真实站点、API 与 CLI 端到端验证修复
+        trigger: 功能跑通后、提 PR 之前
+        goal: 对真实运行的网站、接口、CLI 或 Webhook 做端到端测试：主动复现缺陷、追查并修复根因、能补自动化回归测试就补上，最后再次实测验证通过。
+        promptExample: 「/qa 针对本地启动的服务实测筛选、分页与投稿全链路，发现任何异常直接复现修复并补回归测试。」
+        branchNote: 需要深度浏览器巡检时，可运行 setup --add-include browse 开启内置浏览器扩展包。
+        installCmd: ~/.claude/skills/gstack/setup --add-include browse
+        linkedSlugs:
+          - playwright-mcp
+          - chrome-devtools-mcp
+        pitfall: 要求 QA 必须针对真实运行环境跑出实证，不要接受“我看代码逻辑应该没问题”的口头验收。
+      - step: "05"
+        name: /review · 专抓“能过 CI 却炸线上”的隐蔽雷
+        trigger: 本地已有 Diff、准备推送前（最推荐的零成本试水入口）
+        goal: 逐行审视当前分支改动，专门排查那些单元测试和 CI 绿灯但生产环境会炸的边界问题；明显缺陷直接修掉，拿不准的业务取舍列出来问你。
+        promptExample: 「/review 审查当前分支相对 main 的所有改动，重点抓生产环境潜在的空值、并发和状态漂移问题。」
+        branchNote: 若本机同时登录了 Codex CLI 与 Claude Code，会自动启用异构双模型交叉审查，否则平滑回退为单模型审查。
+        installCmd: /plugin install gstack@gstack
+        linkedSlugs:
+          - github-official-mcp
+          - verification-before-completion
+        pitfall: 官方最推荐新手先在任意现有分支直接跑一次 /review 感受检出质量，再决定是否全套推广到团队。
+      - step: "06"
+        name: /gstack-ship & /land-and-deploy · 附带检查收据的 PR 与上线
+        trigger: 审查与 QA 全部通过、准备合并发布时
+        goal: 自动跑完测试套件、多评审团核验与文档一致性检查，创建正文清晰列出全部核验项（含可选 Commit 绑定 PR Receipt 收据）的 PR；可选装 release/ops 包用 /land-and-deploy 盯部署健康度与 /retro 做周复盘。
+        promptExample: 「/gstack-ship 跑完构建测试与双模型复核后创建 PR，正文附完整验证清单。」
+        branchNote: 开启 pr_receipt_footer 后，PR 底部会自动追加与当前 Commit SHA 绑定的核验记录行，方便团队审计。
+        installCmd: ~/.claude/skills/gstack/setup --add-include build-check,land-and-deploy,retro
+        linkedSlugs:
+          - github-official-mcp
+          - verification-before-completion
+        pitfall: 初次团队接入建议保留默认“合并前人工确认”策略，等测试覆盖率与护栏规则磨合稳定后再考虑自动合入。
+    glossary:
+      - term: Core-10（默认核心 10 件套）
+        desc: 默认安装的 10 个高频技能（含 /office-hours、/autoplan、/review、/qa、/gstack-ship、/careful 等），仅占约 2.2k 被动上下文 Token。
+      - term: PR Receipt（PR 验证收据）
+        desc: 与具体 Commit SHA 绑定的自动化检查摘要行，记录该次提交经过了哪些测试、QA 与二审模型核验。
+      - term: Destructive-Command Guard（破坏性命令护栏）
+        desc: 安装时默认注册的 PreToolUse Hook，用于在 Agent 执行高危 Shell/删除/强推命令前拦截提醒。
+      - term: gstack-crew / /captain（并行多代理车队）
+        desc: 基于本地 Git worktree 或 Capy 协调器同时调度多个编码 Agent 并行产出、批量验证并分批合入 PR 的进阶工作模式。
+  i18n:
+    en:
+      verdict: The most popular open-source AI engineering team suite (140k+ stars), pairing a lean Core-10 default footprint (~2.2k passive tokens) with destructive-command guards, real end-to-end QA, cross-model reviews, and PRs that carry their own verification evidence.
+      pros:
+        - Fast, low-overhead adoption via Core-10 (~2,180 passive tokens, 75% leaner than loading all 65 skills) with an instant 4-skill starter loop (/review, /gstack-ship, /qa, /office-hours).
+        - Built-in PreToolUse destructive-command guard (/careful) plus automatic second-model cross-review when both Claude Code and Codex CLI are available.
+        - Evidence-backed shipping (/gstack-ship + commit-bound PR receipt) that scales cleanly to parallel worktree crews (/captain).
+      pitfalls:
+        - Start with the default Core-10 pack rather than --pack full to keep context lean and predictable.
+        - Review the default ~/.claude/settings.json hooks installed by ./setup when onboarding a shared team or custom CI container.
+i18n:
+  en:
+    name: gstack Engineering Team Workflow
+    summary: Garry Tan's 140k-star virtual engineering team workflow for Claude Code and Codex—lean Core-10 skills spanning /office-hours, /autoplan, /careful safety guards, real /qa, cross-model /review, and evidence-backed /gstack-ship PRs.
+    securityNote: The ./setup script links Core-10 skills and registers a PreToolUse destructive-command guard hook by default (configurable via --no-destructive-guard); enable opt-in packs incrementally as needed.

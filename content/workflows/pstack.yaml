@@ -1,0 +1,150 @@
+slug: pstack
+kind: workflow
+name: pstack 工程纪律工作流
+repoKey: cursor/plugins#pstack
+repoUrl: https://github.com/cursor/plugins/tree/main/pstack
+scenario: 全流程研发
+sourceType: 官方维护
+summaryZh: Cursor / React 核心工程师 @poteto 打造的反“AI 垃圾代码”工程流：用 /poteto-mode 总入口动态路由 22 套严谨剧本，坚持先深挖取证、最小 Diff 修复、多模型对抗审查再放心并行。
+clients:
+  - Cursor
+  - Claude Code
+  - Codex
+  - Antigravity
+commands:
+  cli: /plugin marketplace add cursor/plugins && /plugin install pstack@cursor-plugins
+  cursor: /add-plugin pstack
+  claude: npx skills add backnotprop/pstack
+securityNoteZh: 官方仓库位于 cursor/plugins/pstack，全套由开源 SKILL.md、Playbook 与多模型路由规则组成；Claude Code 与多端社区移植版（backnotprop/pstack）均可逐文件审计。
+reviewScore: 9.6
+seedMetrics:
+  popularityCount: 22914
+  commits30d: 26
+  trend7d: 42.5
+  sparkline7d: [48, 56, 65, 74, 83, 91, 100]
+  updatedLabelZh: 1 天前更新
+status: active
+pairedSlugs:
+  - github-official-mcp
+  - serena-mcp
+  - systematic-debugging
+relatedWorkflowSlugs: []
+detail:
+  verdictZh: 理念与 Matt Pocock 线性流水线完全不同：pstack 不追求“写更多代码”，而是把大厂资深工程师的深挖取证、最小改动与实证评审封装成 22 套剧本，只记一个 /poteto-mode 就能覆盖修 Bug、性能优化、重构到通宵合 PR 的高严谨场景。
+  prosZh:
+    - 极低心智负担：日常只需 /setup-pstack 一次配置 + /poteto-mode 统一总入口，系统按任务自动匹配 22 套剧本与子技能
+    - 强约束反代码膨胀：强制先复现/查提交历史（how/why/blast-radius）、最小化 Diff、假设失败立即回滚不留半成品
+    - 原生支持多模型协作与无畏并行：通过 interrogate 跨模型对抗审查、arena 并行竞速、swarm 分片调研，先保质量再提吞吐
+  pitfallsZh:
+    - "原生为 Cursor 插件体系打造，Claude Code 需通过 cursor/plugins 市场安装（命令带 /pstack: 前缀），Antigravity/Codex 可用社区移植版 backnotprop/pstack"
+    - 切勿与 Superpowers、gstack 等其他强接管型全局工作流同时全开，容易造成 Slash 命令和规则互相打架
+    - 日常 3 行文案或简单配置改动没必要进 /poteto-mode，保留给复杂排障、核心改造或跨文件重构性价比最高
+  specPayloadZh:
+    kind: workflow
+    includedCount: 1 个总模式 + 22 套工程剧本 + 20+ 专项 Skill
+    audience: 中高级工程师 · 维护大型存量代码库团队 · 追求低返工率的 Cursor / Claude Code 用户
+    adoptionCost: 10 分钟上手 · 只需记住 /setup-pstack 与 /poteto-mode 两个入口
+    stepChain:
+      - /setup-pstack
+      - /poteto-mode 剧本路由
+      - how / why / blast-radius 取证
+      - architect / tdd 最小实现
+      - interrogate 多模型对抗审
+      - unslop & shipping 交付
+    philosophy: AI 编程真正的瓶颈不是代码产出速度，而是“看着能跑、实则堆满冗余抽象与隐蔽缺陷”的垃圾代码（Slop）和人类评审负债。pstack 的核心原则是「想跑得快，先挖得深（If you want to go fast, go deep first）」——只有当单个 Agent 都能严格复现、最小改动并用运行证据自证时，你才能放心地开启多个 Agent 无畏并行。
+    whenToUse:
+      - 排查偶现 Bug、性能瓶颈、内存泄漏等必须依靠实测证据而非猜想的疑难杂症
+      - 在大型存量仓库做跨模块重构或新特性开发，希望把 Diff 控制到最小、最干净
+      - 需要同时拉起多模型对抗评审（interrogate）或多 Agent 并行跑通整个 PR 栈（babysit / shipping）
+    whenNotToUse:
+      - 几行静态文案修改、一次性 Demo 或极小脚本，直接普通对话即可
+    phases:
+      - step: "01"
+        name: /setup-pstack · 角色模型与推理预算初始化
+        trigger: 首次安装插件或需要调整各角色所用模型时
+        goal: 自动检测宿主环境可用模型，为编码实现、架构判断与多模型评审团分别分配最合适的模型与推理预算（写入本地规则文件）。
+        promptExample: 「/setup-pstack 帮我按当前可用模型配置编码主模型和三模型评审团，推理预算设为中高档。」
+        branchNote: 只需配置一次；不确定该用哪个技能或剧本时，可随时输入 /poteto-help 让它根据你的目标反推启动提示词。
+        installCmd: /add-plugin pstack
+        linkedSlugs:
+          - context7-mcp
+        pitfall: Claude Code 对第三方市场默认关闭自动更新，装完建议在 /plugin 的 marketplaces 页签开启 cursor-plugins 自动更新。
+      - step: "02"
+        name: /poteto-mode · 22 套工程剧本自动匹配路由
+        trigger: 任何非琐碎的研发任务启动前（作为默认总入口）
+        goal: 读取你的需求并精准匹配 22 套标准剧本之一（如 bug-fix、perf、hillclimb、feature、refactoring、multi-phase-plan、babysit、shipping），把剧本步骤原样写入待办清单严格执行。
+        promptExample: 「/poteto-mode 这个 PR 存在空闲时每 750ms 滚动漂移的隐蔽 Bug，先复现取证，再给最小修复并端到端验证。」
+        branchNote: 在 Cursor 中可用 Option+Enter（Mac）或 Alt+Enter（Windows）把 /poteto-mode 锁定为跨轮次持续模式，配合 /loop 可长时间严谨自驱。
+        installCmd: /plugin install pstack@cursor-plugins
+        linkedSlugs:
+          - systematic-debugging
+          - brainstorming
+        pitfall: 别一次把 20 多个零散技能全手动调用，绝大多数专项技能会在对应剧本步骤触发时由 /poteto-mode 自动调度。
+      - step: "03"
+        name: how / why / blast-radius · 动代码前的深度取证
+        trigger: 接手陌生模块、准备改核心路径或排查历史疑难行为前
+        goal: 用 /how 梳理子系统运行链路、用 /why 溯源 Commit/PR 历史决策而非凭代码瞎猜、用 /blast-radius 跑真实代码证明小改动不会波及隐蔽调用方。
+        promptExample: 「先用 /why 查清楚这套重试退避策略当年为什么这样写，再用 /blast-radius 评估改默认值的影响面。」
+        branchNote: 若发现假设与运行事实不符，直接回滚探索性改动重新取证，绝不在错误前提上继续叠加补丁。
+        installCmd: /plugin marketplace add cursor/plugins
+        linkedSlugs:
+          - serena-mcp
+          - github-official-mcp
+        pitfall: 对历史复杂逻辑切忌跳过 /why 直接重构，很多看似“冗余”的判断往往对应真实线上兼容坑。
+      - step: "04"
+        name: architect / tdd / arena · 最小 Diff 实现与并行竞速
+        trigger: 根因或数据形状确认后进入编码阶段
+        goal: 跨函数边界先用 /architect 锁死调用方接口与类型，再以最小化 Diff 和 TDD 落代码；遇到多种实现路线难以抉择时，启动 /arena 并行跑多个方案择优融合，或用 /swarm 并行拆解调研。
+        promptExample: 「按 feature 剧本先用 /architect 定好核心数据类型与调用边界，只改必要文件并用单测锁住边界行为。」
+        branchNote: 若涉及指标持续优化（如延迟、帧率、包体积），自动切入 hillclimb 剧本：每次假设前后实测基线，仅保留有正向收益的提交。
+        installCmd: npx skills add backnotprop/pstack
+        linkedSlugs:
+          - react-best-practices
+          - postgres-mcp
+        pitfall: 禁止顺手格式化或重构任务外的无关代码，保持每个 Commit 单一、短小、可独立回滚。
+      - step: "05"
+        name: interrogate · 多模型对抗式审查
+        trigger: 代码改动完成、准备提 PR 或合入主干前
+        goal: 拉起不同模型对当前 Diff 做对抗式攻防审查，故意尝试击穿边界与并发逻辑，只保留能通过运行或推理实证的真缺陷，过滤掉无意义的风格吹毛求疵。
+        promptExample: 「/interrogate 审查当前分支 Diff，重点攻防空状态、竞态条件和异常回滚路径，只汇报可验证的真风险。」
+        branchNote: 发现真实阻塞缺陷立即回流修复并重新跑验证，全部实证通过后进入收口交付。
+        installCmd: /plugin install pstack@cursor-plugins
+        linkedSlugs:
+          - playwright-mcp
+          - verification-before-completion
+        pitfall: 不要把单模型“自己写完自己说没问题”当审查，异构多模型交叉审对隐蔽逻辑盲区的检出率显著更高。
+      - step: "06"
+        name: unslop / shipping & correct · 去 AI 味交付与体系化纠偏
+        trigger: 审查通过准备提 PR、合栈或事后复盘沉淀时
+        goal: 清理多余废话注释与 AI 痕迹（unslop），按小提交顺序开 PR 并用 babysit/shipping 盯 CI 到绿灯合栈；若同一类错误反复出现，用 /correct 优先通过架构、类型、Lint 或测试根治，最后才写文档规则。
+        promptExample: 「跑完 opening-a-pr 剧本整理提交并开 PR；顺便用 /correct 盘点本周重复踩过的坑，能写成 Lint 或单测的直接固化。」
+        branchNote: 定期运行 /no-prose 清理臃肿的 Agent Markdown 规则，把能用编译器和测试强制执行的内容迁回代码本身。
+        installCmd: /pstack:poteto-mode
+        linkedSlugs:
+          - github-official-mcp
+          - verification-before-completion
+        pitfall: 不要不断往全局规则文件里堆砌几百行散文提示词，规则越长越容易被模型忽略，能用类型和 CI 锁死的绝不靠嘴说。
+    glossary:
+      - term: /poteto-mode（总控模式）
+        desc: pstack 的核心入口技能，自动识别任务类型并加载对应剧本、调度专项技能与输出简洁无废话的工程结论。
+      - term: Playbook（22 套工程剧本）
+        desc: 覆盖修 Bug、性能剖析、指标爬坡（hillclimb）、视觉对齐、多阶段重构与自动合栈（shipping）的标准化步骤模板。
+      - term: /interrogate（多模型对抗评审）
+        desc: 调用多个不同模型从攻击者视角审查 Diff，仅保留经过实证的真实隐患，剔除主观风格噪音。
+      - term: /correct 与 /no-prose（高杠杆纠偏）
+        desc: 提倡按「架构 → 类型/Lint/CI → 测试 → 文档」的优先级根治 Agent 重复犯错，并持续裁剪冗余提示词文本。
+  i18n:
+    en:
+      verdict: A fundamentally different philosophy from linear task pipelines—pstack turns a single /poteto-mode entry point into 22 battle-tested engineering playbooks centered on deep investigation, minimal diffs, multi-model adversarial review, and fearless parallelism.
+      pros:
+        - Low cognitive overhead with one default entry point (/poteto-mode) routing across 22 specialized engineering playbooks.
+        - Relentlessly fights AI slop via evidence-first debugging, minimal diffs, immediate rollback of failed hypotheses, and /unslop cleanup.
+        - Built-in multi-model review panels (/interrogate) and parallel exploration (/arena, /swarm) once single-agent rigor is established.
+      pitfalls:
+        - "Built natively for Cursor plugins; Claude Code users install via cursor/plugins (/pstack: prefix), while Codex/Antigravity users can use community ports like backnotprop/pstack."
+        - Avoid stacking pstack simultaneously with other full-takeover workflow suites to prevent conflicting slash commands and hooks.
+i18n:
+  en:
+    name: pstack Engineering Workflow
+    summary: "Rigorous anti-slop AI engineering workflow by @poteto (Cursor / React Core): one /poteto-mode entry routing 22 playbooks for deep forensics, minimal diffs, multi-model interrogation, and confident parallel shipping."
+    securityNote: Official open-source plugin under cursor/plugins/pstack composed of auditable SKILL.md playbooks and model routing configs, with community ports for Claude Code, Codex, and Antigravity.

@@ -38,6 +38,7 @@ export const OFFICIAL_GITHUB_ORGS: ReadonlySet<string> = new Set([
   "github",
   "microsoft",
   "anthropics",
+  "cursor",
   "vercel",
   "vercel-labs",
   "google",

@@ -13,7 +13,7 @@ import {
   loadYamlCatalog,
 } from "../src/lib/content-loader";
 import { inferScenario } from "../src/lib/catalog-rules";
-import { normalizeRepoKey } from "../src/lib/scoring";
+import { calculateOverallScore, normalizeRepoKey } from "../src/lib/scoring";
 
 /**
  * 幂等内容同步脚本：
@@ -54,15 +54,41 @@ async function main(): Promise<void> {
       try {
         // 先按 slug 或标准化 repoKey 查是否已有记录（支持将 auto 条目原地升级为 reviewed 并保留 UUID 与历史快照）
         const [existing] = await db
-          .select({ id: entries.id })
+          .select({
+            id: entries.id,
+            curationTier: entries.curationTier,
+            popularityCount: entries.popularityCount,
+            trend7d: entries.trend7d,
+            sparkline7d: entries.sparkline7d,
+          })
           .from(entries)
           .where(
             or(eq(entries.slug, item.slug), eq(entries.repoKey, item.repoKey))
           )
           .limit(1);
 
+        const rawSeed = rawItems.find((r) => r.slug === item.slug);
         let entryId: string;
         if (existing) {
+          const isUpgradingFromAuto = existing.curationTier !== "reviewed";
+          const upgradedPop = Math.max(
+            existing.popularityCount,
+            item.popularityCount
+          );
+          const upgradedTrend =
+            existing.trend7d !== null ? Number(existing.trend7d) : item.trend7d;
+          const upgradedSparkline =
+            Array.isArray(existing.sparkline7d) && existing.sparkline7d.length >= 2
+              ? existing.sparkline7d
+              : item.sparkline7d;
+          const upgradedOverall = calculateOverallScore({
+            reviewScore: item.reviewScore,
+            popularityCount: upgradedPop,
+            commits30d: rawSeed?.seedMetrics.commits30d ?? 12,
+            trend7d: upgradedTrend,
+            archived: item.status === "archived",
+          });
+
           await db
             .update(entries)
             .set({
@@ -79,6 +105,16 @@ async function main(): Promise<void> {
               securityNoteZh: item.securityNoteZh,
               reviewScore:
                 item.reviewScore !== null ? item.reviewScore.toFixed(1) : null,
+              // 若是由 auto 原地升级为 reviewed，立即解除 80 分封顶并重算综合分与趋势基线
+              ...(isUpgradingFromAuto
+                ? {
+                    overallScore: upgradedOverall.toFixed(2),
+                    popularityCount: upgradedPop,
+                    trend7d:
+                      upgradedTrend !== null ? upgradedTrend.toFixed(2) : null,
+                    sparkline7d: upgradedSparkline,
+                  }
+                : {}),
               status: item.status,
               curationTier: "reviewed",
               isOfficial: item.isOfficial,
@@ -146,7 +182,6 @@ async function main(): Promise<void> {
           });
 
         // 首次同步写入当天种子快照（已存在时跳过，保证幂等）
-        const rawSeed = rawItems.find((r) => r.slug === item.slug);
         await db
           .insert(metricSnapshots)
           .values({
