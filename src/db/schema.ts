@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigserial,
+  boolean,
   date,
   index,
   integer,
@@ -71,6 +72,10 @@ export const entries = pgTable(
     trend7d: numeric("trend_7d", { precision: 6, scale: 2 }),
     sparkline7d: jsonb("sparkline_7d").$type<number[]>().notNull().default([]),
     status: entryStatusEnum("status").notNull().default("active"),
+    // NOTE: reviewed 为人工精编（永不被自动脚本覆盖/淘汰），auto 为规则引擎自动扩库（封顶 80 分）
+    curationTier: text("curation_tier").notNull().default("reviewed"),
+    isOfficial: boolean("is_official").notNull().default(false),
+    upstreamOrigin: text("upstream_origin").notNull().default("yaml"),
     // 英文扩展字段，缺失时前端自动优雅回退至中文内容
     i18n: jsonb("i18n")
       .$type<{ en?: EntryI18nFields }>()

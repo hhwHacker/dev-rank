@@ -1,6 +1,7 @@
 import { desc, eq, ne } from "drizzle-orm";
 import { closeDbPool, getDb } from "../src/db";
 import { entries, metricSnapshots, syncRuns } from "../src/db/schema";
+import { ADMISSION_RULES } from "../src/lib/catalog-rules";
 import {
   calculateOverallScore,
   computeCategoryPopularityRef,
@@ -8,6 +9,7 @@ import {
   normalizeRepoKey,
 } from "../src/lib/scoring";
 import type { EntryKind } from "../src/lib/types";
+import { runCatalogDiscovery } from "./discover-catalog";
 
 interface GithubRepoMetrics {
   stars: number;
@@ -15,6 +17,7 @@ interface GithubRepoMetrics {
   pushedAt: Date | null;
   commits30d: number;
   notFound: boolean;
+  rateLimited?: boolean;
 }
 
 /**
@@ -56,7 +59,7 @@ async function fetchGithubMetrics(
 ): Promise<GithubRepoMetrics> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "devrank-metrics-cron/1.0",
+    "User-Agent": "devrank-metrics-cron/2.0",
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -66,6 +69,17 @@ async function fetchGithubMetrics(
     `https://api.github.com/repos/${ownerRepo}`,
     headers
   );
+
+  if (repoRes.status === 403 || repoRes.status === 429) {
+    return {
+      stars: 0,
+      archived: false,
+      pushedAt: null,
+      commits30d: 0,
+      notFound: false,
+      rateLimited: true,
+    };
+  }
 
   if (repoRes.status === 404) {
     return {
@@ -86,24 +100,27 @@ async function fetchGithubMetrics(
     pushed_at?: string;
   };
 
-  const sinceIso = new Date(
-    Date.now() - 30 * 24 * 60 * 60 * 1000
-  ).toISOString();
-  let commits30d = 0;
-  try {
-    const commitRes = await fetchWithRetry(
-      `https://api.github.com/repos/${ownerRepo}/commits?since=${encodeURIComponent(
-        sinceIso
-      )}&per_page=30`,
-      headers,
-      1
-    );
-    if (commitRes.ok) {
-      const commits = (await commitRes.json()) as unknown[];
-      commits30d = Array.isArray(commits) ? commits.length : 0;
+  // NOTE: 无 GITHUB_TOKEN 时跳过额外 commits 接口，将配额留给主仓库 Stars 同步
+  let commits30d = 8;
+  if (token) {
+    const sinceIso = new Date(
+      Date.now() - 30 * 24 * 60 * 60 * 1000
+    ).toISOString();
+    try {
+      const commitRes = await fetchWithRetry(
+        `https://api.github.com/repos/${ownerRepo}/commits?since=${encodeURIComponent(
+          sinceIso
+        )}&per_page=30`,
+        headers,
+        1
+      );
+      if (commitRes.ok) {
+        const commits = (await commitRes.json()) as unknown[];
+        commits30d = Array.isArray(commits) ? commits.length : 0;
+      }
+    } catch {
+      // 提交数获取失败不影响主指标落库
     }
-  } catch {
-    // 提交数获取失败不影响主指标落库
   }
 
   return {
@@ -116,10 +133,10 @@ async function fetchGithubMetrics(
 }
 
 /**
- * Railway Cron 每日 T+1 指标同步脚本：
- * - 严格读写分离：只更新 metric_snapshots、popularity_count、trend_7d、sparkline_7d、overall_score 与归档标记
- * - 绝不覆盖人工精编文案、工作流分阶段手册与 review_score
- * - 单条抓取失败自动隔离并保留最近有效快照
+ * Railway Cron 统一入口（每日 02:00 UTC）：
+ * 1. 每周一、周四（或传入 --discover）自动先执行一轮新工具增量发现（受 230 条配额与单次 15 条熔断约束）
+ * 2. 每日全量刷新存量条目热度快照、7 天趋势与综合评分（严格读写分离，绝不覆盖人工精编文案与 review_score）
+ * 3. 自动归档 404 / archived / 超过 365 天无提交的 auto 条目；reviewed 精编条目永不自动淘汰
  */
 async function main(): Promise<void> {
   const db = getDb();
@@ -128,34 +145,64 @@ async function main(): Promise<void> {
   }
 
   const startedAt = new Date();
-  const todayUtc = startedAt.toISOString().slice(0, 10);
-  const githubToken = process.env.GITHUB_TOKEN?.trim();
-  const errors: Array<{ target: string; message: string }> = [];
-  const githubCache = new Map<string, GithubRepoMetrics>();
-  let updatedCount = 0;
+  const utcDay = startedAt.getUTCDay();
+  const forceDiscover = process.argv.includes("--discover");
+  const isDiscoveryDay = utcDay === 1 || utcDay === 4;
 
   try {
+    if (forceDiscover || isDiscoveryDay) {
+      process.stdout.write(
+        `[metrics:sync] 触发增量发现（UTC 星期 ${utcDay}, force=${forceDiscover}）\n`
+      );
+      await runCatalogDiscovery({
+        bootstrap: false,
+        dryRun: false,
+        closePoolWhenDone: false,
+      }).catch((err) => {
+        process.stderr.write(
+          `[metrics:sync] 增量发现异常（跳过并继续存量指标同步）: ${String(err)}\n`
+        );
+      });
+    }
+
+    const todayUtc = startedAt.toISOString().slice(0, 10);
+    const githubToken = process.env.GITHUB_TOKEN?.trim();
+    const errors: Array<{ target: string; message: string }> = [];
+    const githubCache = new Map<string, GithubRepoMetrics>();
+    let updatedCount = 0;
+    let archivedStaleCount = 0;
+    let rateLimited = false;
+
     const allEntries = await db
       .select()
       .from(entries)
       .where(ne(entries.status, "draft"));
 
-    // 先按分类预计算 95 分位热度参考值
+    // 优先刷新深度实测与高分条目，确保即便匿名配额耗尽也先更新头部榜单
+    const sortedEntries = [...allEntries].sort((a, b) => {
+      if (a.curationTier !== b.curationTier) {
+        return a.curationTier === "reviewed" ? -1 : 1;
+      }
+      return Number(b.overallScore) - Number(a.overallScore);
+    });
+
     const popRefByKind = new Map<EntryKind, number>();
     for (const kind of ["workflow", "mcp", "skill"] as const) {
-      const counts = allEntries
-        .filter((e) => e.kind === kind)
+      const counts = sortedEntries
+        .filter((e) => e.kind === kind && e.status === "active")
         .map((e) => e.popularityCount);
       popRefByKind.set(kind, computeCategoryPopularityRef(counts));
     }
 
-    for (const entry of allEntries) {
-      // 跳过非 GitHub 仓库链接（如外部官方文档页），保留原指标不报错
+    for (const entry of sortedEntries) {
+      if (rateLimited) break;
+      if (entry.curationTier === "auto" && entry.status === "archived") {
+        continue;
+      }
       if (!entry.repoUrl.startsWith("https://github.com/")) {
         continue;
       }
 
-      // NOTE: 优先从 repoUrl 提取真实上游 GitHub owner/repo，避免组合工作流的自定义 repoKey 误判为 404
       const baseRepo = normalizeRepoKey(entry.repoUrl);
       if (!baseRepo.includes("/")) {
         continue;
@@ -165,10 +212,18 @@ async function main(): Promise<void> {
         let gh = githubCache.get(baseRepo);
         if (!gh) {
           gh = await fetchGithubMetrics(baseRepo, githubToken);
+          if (gh.rateLimited) {
+            rateLimited = true;
+            errors.push({
+              target: "github_rate_limit",
+              message:
+                "触发 GitHub API 速率限制，已提前终止本轮剩余请求并保留既有快照",
+            });
+            break;
+          }
           githubCache.set(baseRepo, gh);
         }
 
-        // 避免覆盖更高的既有安装量基数，取 GitHub Star 与既有热度的合理较大值
         const nextPopularity = gh.notFound
           ? entry.popularityCount
           : Math.max(gh.stars, entry.popularityCount);
@@ -202,17 +257,31 @@ async function main(): Promise<void> {
           .limit(7);
 
         const trend = computeTrendFromSnapshots(recentSnaps);
-        // NOTE: 快照尚未累积满 7 天时保留基线增速与走势点，待连续运行满 7 天后自动切换为实测增速
         const effectiveTrend7d =
           trend.trend7d !== null
             ? trend.trend7d
             : entry.trend7d !== null
               ? Number(entry.trend7d)
               : null;
-        const isArchived = gh.archived || gh.notFound;
+
+        const pushedAt = gh.pushedAt ?? entry.repoPushedAt;
+        const inactiveDays = pushedAt
+          ? Math.floor(
+              (startedAt.getTime() - pushedAt.getTime()) / (1000 * 60 * 60 * 24)
+            )
+          : 0;
+        const autoExpired =
+          entry.curationTier === "auto" &&
+          (gh.archived ||
+            gh.notFound ||
+            inactiveDays > ADMISSION_RULES.AUTO_EVICT_INACTIVE_DAYS);
+        const isArchived = gh.archived || gh.notFound || autoExpired;
+
         const overallScore = calculateOverallScore({
           reviewScore:
-            entry.reviewScore !== null ? Number(entry.reviewScore) : null,
+            entry.curationTier === "reviewed" && entry.reviewScore !== null
+              ? Number(entry.reviewScore)
+              : null,
           popularityCount: nextPopularity,
           popularityReference: popRefByKind.get(entry.kind),
           commits30d: gh.commits30d,
@@ -232,14 +301,16 @@ async function main(): Promise<void> {
                 : entry.sparkline7d,
             overallScore: overallScore.toFixed(2),
             status: isArchived ? "archived" : entry.status,
-            repoPushedAt: gh.pushedAt ?? entry.repoPushedAt,
+            repoPushedAt: pushedAt,
             updatedAt: new Date(),
           })
           .where(eq(entries.id, entry.id));
 
+        if (autoExpired) {
+          archivedStaleCount += 1;
+        }
         updatedCount += 1;
       } catch (err) {
-        // 单条异常只记录日志，不覆盖既有有效快照与榜单评分
         errors.push({
           target: entry.slug,
           message: err instanceof Error ? err.message : String(err),
@@ -277,7 +348,7 @@ async function main(): Promise<void> {
     }
 
     process.stdout.write(
-      `[metrics:sync] 状态=${status}, 更新=${updatedCount}, 失败=${errors.length}\n`
+      `[metrics:sync] 状态=${status}, 更新=${updatedCount}, 失活归档=${archivedStaleCount}, 异常=${errors.length}\n`
     );
   } finally {
     await closeDbPool();

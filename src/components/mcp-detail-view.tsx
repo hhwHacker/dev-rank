@@ -49,10 +49,22 @@ export function McpDetailView({
       <section className="surface-panel p-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-[var(--foreground)] bg-[var(--content)] border border-[var(--border)] rounded-md px-2 py-0.5">
                 {mcpMsg.badge}
               </span>
+              {entry.curationTier === "reviewed" ? (
+                <span className="badge-reviewed">
+                  {messages.detail.reviewedBadge}
+                </span>
+              ) : (
+                <span className="badge-auto">{messages.table.untested}</span>
+              )}
+              {entry.isOfficial && (
+                <span className="badge-official">
+                  {messages.detail.officialBadge}
+                </span>
+              )}
               <span className="text-xs text-[var(--muted-foreground)]">
                 {entry.scenarioLabel} · {entry.sourceType} · {entry.updatedLabel}
               </span>
@@ -152,6 +164,27 @@ export function McpDetailView({
           </div>
         </div>
       </section>
+
+      {entry.curationTier === "auto" && (
+        <section className="mt-5 surface-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              {messages.detail.autoBannerTitle}
+            </h2>
+            <p className="mt-1 text-xs text-[var(--muted-foreground)] leading-relaxed m-0">
+              {messages.detail.autoBannerBody}
+            </p>
+          </div>
+          <a
+            href={entry.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="secondary-btn shrink-0"
+          >
+            {messages.detail.openRepo} ↗
+          </a>
+        </section>
+      )}
 
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-5">

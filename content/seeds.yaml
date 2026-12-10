@@ -1,0 +1,228 @@
+# 人工快速直通清单（3 秒新增好工具，绕过社区 Star 下限并自动拉取 GitHub/Registry 元数据）
+# 字段说明：
+# - repoUrl: 必填，https://github.com/owner/repo 或官方公开页
+# - kind: 必填，workflow | mcp | skill
+# - name / slug / scenario / installCmd / summaryZh / skillName: 可选覆盖，不填则由规则引擎自动提取
+
+seeds:
+  # === 高热度开源 AI 编码工作流框架 ===
+  - repoUrl: https://github.com/Fission-AI/OpenSpec
+    kind: workflow
+    name: OpenSpec
+    scenario: 全流程研发
+    installCmd: npm install -g @fission-ai/openspec
+    summaryZh: 轻量增量 Spec 驱动开发工作流（explore → propose → apply → archive），专为存量老项目渐进改动设计。
+
+  - repoUrl: https://github.com/bmad-code-org/BMAD-METHOD
+    kind: workflow
+    name: BMAD Method
+    scenario: 全流程研发
+    installCmd: npx bmad-method install
+    summaryZh: 完整敏捷多角色代理工作流，按复杂度串联 PM、架构师、开发与 QA 阶段门禁与分片故事单。
+
+  - repoUrl: https://github.com/eyaltoledano/claude-task-master
+    kind: workflow
+    name: Claude Task Master
+    scenario: 全流程研发
+    installCmd: npx -y task-master-ai init
+    summaryZh: 将 PRD 自动拆解为带依赖关系的可执行任务树，支持多模型逐项推进与进度追踪。
+
+  - repoUrl: https://github.com/EveryInc/compound-engineering-plugin
+    kind: workflow
+    name: Compound Engineering
+    scenario: 全流程研发
+    installCmd: npx skills add EveryInc/compound-engineering-plugin
+    summaryZh: Every 团队实战复利工程流（Plan → Work → Review → Compound），让每次踩坑沉淀为后续可复用规则。
+
+  - repoUrl: https://github.com/glittercowboy/get-shit-done
+    kind: workflow
+    name: GSD (Get Shit Done)
+    scenario: 全流程研发
+    installCmd: npx get-shit-done-cc
+    summaryZh: 面向长周期复杂特性的上下文防腐工作流，通过子代理隔离与分阶段验证防止会话退化。
+
+  - repoUrl: https://github.com/snarktank/ralph
+    kind: workflow
+    name: Ralph Autonomous Loop
+    scenario: 全流程研发
+    installCmd: git clone https://github.com/snarktank/ralph
+    summaryZh: 基于 PRD 与测试闭环的自主迭代循环工作流，让编码代理持续跑完多轮实现与自测验证。
+
+  # === 高频官方与社区开发者 MCP Server ===
+  - repoUrl: https://github.com/cloudflare/mcp-server-cloudflare
+    kind: mcp
+    name: Cloudflare Workers MCP
+    scenario: 文档查询
+    installCmd: npx mcp-remote https://observability.mcp.cloudflare.com/sse
+    summaryZh: Cloudflare 官方 MCP：直接排查 Workers 日志、管理 D1/KV/R2 存储与边缘部署状态。
+
+  - repoUrl: https://github.com/getsentry/sentry-mcp
+    kind: mcp
+    name: Sentry Official MCP
+    scenario: 测试与调试
+    installCmd: npx -y @sentry/mcp-server@latest
+    summaryZh: Sentry 官方 MCP：在编码会话内直查线上报错堆栈、Issue 频次、版本回归与根因上下文。
+
+  - repoUrl: https://github.com/supabase-community/supabase-mcp
+    kind: mcp
+    name: Supabase MCP
+    scenario: 数据库
+    installCmd: npx -y @supabase/mcp-server-supabase@latest --read-only
+    summaryZh: Supabase 官方生态 MCP：支持只读表结构查询、迁移管理、类型生成与 Edge Functions 日志排查。
+
+  - repoUrl: https://github.com/neondatabase-labs/mcp-server-neon
+    kind: mcp
+    name: Neon Postgres MCP
+    scenario: 数据库
+    installCmd: npx -y @neondatabase/mcp-server-neon start
+    summaryZh: Neon Serverless Postgres 官方 MCP，支持拉起临时数据库分支安全试跑 Schema 迁移与 SQL 诊断。
+
+  - repoUrl: https://github.com/stripe/agent-toolkit
+    kind: mcp
+    name: Stripe Agent Toolkit MCP
+    scenario: 代码协作
+    installCmd: npx -y @stripe/mcp --tools=all
+    summaryZh: Stripe 官方开发者 MCP：检索支付对象、调试沙箱 Webhook 与精准查询 Stripe API 文档。
+
+  - repoUrl: https://github.com/docker/mcp-gateway
+    kind: mcp
+    name: Docker MCP Gateway
+    scenario: 架构重构
+    installCmd: docker mcp gateway run
+    summaryZh: Docker 官方容器化 MCP 网关，提供密钥隔离运行、本地容器日志排查与 Compose 诊断能力。
+
+  - repoUrl: https://github.com/hashicorp/terraform-mcp-server
+    kind: mcp
+    name: HashiCorp Terraform MCP
+    scenario: 文档查询
+    installCmd: docker run -i --rm hashicorp/terraform-mcp-server
+    summaryZh: HashiCorp 官方 Terraform MCP：实时检索 Provider Schema、模块文档与基础设施状态诊断。
+
+  - repoUrl: https://github.com/redis/mcp-redis
+    kind: mcp
+    name: Redis Official MCP
+    scenario: 数据库
+    installCmd: uvx --from redis-mcp-server@latest redis-mcp-server
+    summaryZh: Redis 官方 MCP：用自然语言安全排查键值、TTL、Stream 与缓存命中率问题。
+
+  - repoUrl: https://github.com/prisma/prisma
+    kind: mcp
+    slug: prisma-mcp
+    name: Prisma MCP
+    scenario: 数据库
+    installCmd: npx -y prisma mcp
+    summaryZh: Prisma 官方内置 MCP：管理数据库迁移、Schema 状态、Prisma Postgres 实例与 studio 调试。
+
+  - repoUrl: https://github.com/modelcontextprotocol/servers
+    kind: mcp
+    slug: mcp-reference-servers
+    name: MCP Reference Servers
+    scenario: 代码协作
+    installCmd: npx -y @modelcontextprotocol/server-filesystem .
+    summaryZh: MCP 官方标准参考实现仓库，涵盖 Filesystem、Git、Memory、Fetch 等核心基础开发服务。
+
+  - repoUrl: https://github.com/firecrawl/firecrawl-mcp-server
+    kind: mcp
+    name: Firecrawl MCP
+    scenario: 文档查询
+    installCmd: npx -y firecrawl-mcp
+    summaryZh: 将复杂技术文档站与动态网页干净转为 Markdown 供代理阅读，适合检索未收录框架文档。
+
+  - repoUrl: https://github.com/tavily-ai/tavily-mcp
+    kind: mcp
+    name: Tavily Search MCP
+    scenario: 文档查询
+    installCmd: npx -y tavily-mcp@latest
+    summaryZh: 面向 AI 代理优化的实时技术检索与网页抽取 MCP，减少编码查报错时的网页噪音。
+
+  - repoUrl: https://github.com/executeautomation/mcp-playwright
+    kind: mcp
+    name: ExecuteAutomation Playwright MCP
+    scenario: 测试与调试
+    installCmd: npx -y @executeautomation/playwright-mcp-server
+    summaryZh: 社区高星 Playwright 自动化 MCP，支持 API 请求测试、代码生成与多浏览器调试。
+
+  - repoUrl: https://github.com/mongodb-js/mongodb-mcp-server
+    kind: mcp
+    name: MongoDB Official MCP
+    scenario: 数据库
+    installCmd: npx -y mongodb-mcp-server --readOnly
+    summaryZh: MongoDB 官方 MCP Server，内置只读开关，支持集合 Schema 探测、聚合管道与索引分析。
+
+  - repoUrl: https://github.com/grafana/mcp-grafana
+    kind: mcp
+    name: Grafana Official MCP
+    scenario: 测试与调试
+    installCmd: uvx mcp-grafana
+    summaryZh: Grafana 官方 MCP：在排查线上故障时直查 Prometheus 指标、Loki 日志与告警面板。
+
+  # === 高频开源开发者 Agent Skills ===
+  - repoUrl: https://github.com/pbakaus/impeccable
+    kind: skill
+    name: impeccable
+    scenario: 前端工程
+    installCmd: npx skills add pbakaus/impeccable
+    summaryZh: 专注去“AI 模板味”的前端设计精修 Skill 套件（/critique、/audit、/polish、/distill），可衔接 DESIGN.md。
+
+  - repoUrl: https://github.com/GoogleChrome/modern-web-guidance
+    kind: skill
+    name: modern-web-guidance
+    scenario: 前端工程
+    installCmd: npx skills add GoogleChrome/modern-web-guidance
+    summaryZh: Chrome 官方团队维护的现代 Web Baseline 最佳实践，覆盖原生弹窗、容器查询、暗黑模式与 CWV。
+
+  - repoUrl: https://github.com/antfu/skills
+    kind: skill
+    name: antfu/skills
+    scenario: 前端工程
+    installCmd: npx skills add antfu/skills
+    summaryZh: Anthony Fu 精选的 Vue、Vite、Vitest、Nuxt 与 pnpm 工程规范 Skill 合集。
+
+  - repoUrl: https://github.com/supabase/agent-skills
+    kind: skill
+    name: supabase-postgres-best-practices
+    scenario: 数据库
+    installCmd: npx skills add supabase/agent-skills
+    summaryZh: Supabase 官方 PostgreSQL 索引优化、RLS 权限安全与无锁迁移实践规则集。
+
+  - repoUrl: https://github.com/trailofbits/skills
+    kind: skill
+    name: trailofbits-security-skills
+    scenario: 测试与调试
+    installCmd: npx skills add trailofbits/skills
+    summaryZh: 知名安全审计机构 Trail of Bits 开源的代码安全评审与差异漏洞扫描 Skill 套件。
+
+  - repoUrl: https://github.com/cloudflare/skills
+    kind: skill
+    name: cloudflare-workers-skills
+    scenario: 架构重构
+    installCmd: npx skills add cloudflare/skills
+    summaryZh: Cloudflare 官方 Workers、Durable Objects、Wrangler 与边缘架构工程开发 Skill 集合。
+
+  - repoUrl: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+    kind: skill
+    name: ui-ux-pro-max
+    scenario: 前端工程
+    installCmd: npx skills add nextlevelbuilder/ui-ux-pro-max-skill
+    summaryZh: 内置多行业配色、字体搭配与主流前端栈规范的 UI/UX 设计检索推理 Skill。
+
+  - repoUrl: https://github.com/railwayapp/railway-skills
+    kind: skill
+    name: use-railway
+    scenario: 架构重构
+    installCmd: npx skills add railwayapp/railway-skills
+    summaryZh: Railway 官方基础设施技能包，覆盖服务编排、托管 PG 建库、私网连接、Cron 与日志排障。
+
+  - repoUrl: https://github.com/expo/skills
+    kind: skill
+    name: expo-react-native-skills
+    scenario: 前端工程
+    installCmd: npx skills add expo/skills
+    summaryZh: Expo 官方 React Native 应用架构、原生模块配置与移动端性能优化 Skill 集。
+
+  - repoUrl: https://github.com/remotion-dev/skills
+    kind: skill
+    name: remotion-best-practices
+    scenario: 前端工程
+    installCmd: npx skills add remotion-dev/skills
+    summaryZh: Remotion 官方编程化视频渲染与 React 动效时间轴开发最佳实践 Skill。

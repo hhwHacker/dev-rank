@@ -5,7 +5,7 @@
     "buildCommand": "pnpm build"
   },
   "deploy": {
-    "preDeployCommand": ["pnpm exec drizzle-kit push --force && pnpm content:sync"],
+    "preDeployCommand": ["pnpm exec drizzle-kit push --force && pnpm content:sync && pnpm exec tsx scripts/discover-catalog.ts --bootstrap-if-empty"],
     "startCommand": "pnpm start",
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 60,

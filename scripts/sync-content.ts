@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import { closeDbPool, getDb } from "../src/db";
 import {
   entries,
@@ -7,23 +7,30 @@ import {
   metricSnapshots,
   syncRuns,
 } from "../src/db/schema";
-import { loadYamlCatalog } from "../src/lib/content-loader";
+import {
+  loadBlocklistConfig,
+  loadSeedConfigs,
+  loadYamlCatalog,
+} from "../src/lib/content-loader";
+import { normalizeRepoKey } from "../src/lib/scoring";
 
 /**
  * 幂等内容同步脚本：
- * - --dry-run：仅校验仓库内全部 YAML 文件结构与交叉引用，不连接数据库
- * - 默认模式：将精编内容幂等写入 PostgreSQL，并保留已有客观指标不被覆盖
+ * - --dry-run：仅校验仓库内全部 YAML、seeds.yaml 与 blocklist.yaml 契约与交叉引用，不连接数据库
+ * - 默认模式：将精编内容幂等写入 PostgreSQL；若同 repoKey 曾被自动收录，则原地升级为 reviewed 并完整保留历史快照
  */
 async function main(): Promise<void> {
   const isDryRun = process.argv.includes("--dry-run");
   const { rawItems, entries: catalogEntries } = loadYamlCatalog();
+  const seeds = loadSeedConfigs();
+  const blocklist = loadBlocklistConfig();
 
   process.stdout.write(
     `[content:sync] 已校验 ${catalogEntries.length} 条精选内容（Workflow: ${
       catalogEntries.filter((e) => e.kind === "workflow").length
     }, MCP: ${catalogEntries.filter((e) => e.kind === "mcp").length}, Skill: ${
       catalogEntries.filter((e) => e.kind === "skill").length
-    }）\n`
+    }），直通种子 ${seeds.length} 条，黑名单 ${blocklist.blockedRepoKeys.length + blocklist.blockedSlugs.length} 条\n`
   );
 
   if (isDryRun) {
@@ -44,34 +51,21 @@ async function main(): Promise<void> {
   try {
     for (const item of catalogEntries) {
       try {
-        const [upserted] = await db
-          .insert(entries)
-          .values({
-            slug: item.slug,
-            kind: item.kind,
-            name: item.name,
-            repoKey: item.repoKey,
-            repoUrl: item.repoUrl,
-            scenario: item.scenario,
-            sourceType: item.sourceType,
-            summaryZh: item.summaryZh,
-            clients: item.clients,
-            commands: item.commands,
-            securityNoteZh: item.securityNoteZh,
-            overallScore: item.overallScore.toFixed(2),
-            reviewScore:
-              item.reviewScore !== null ? item.reviewScore.toFixed(1) : null,
-            popularityCount: item.popularityCount,
-            trend7d: item.trend7d !== null ? item.trend7d.toFixed(2) : null,
-            sparkline7d: item.sparkline7d,
-            status: item.status,
-            i18n: item.i18n,
-            updatedAt: new Date(),
-          })
-          .onConflictDoUpdate({
-            target: entries.slug,
-            set: {
-              // 人工精编字段与实测评分以仓库 YAML 为准；线上已同步的 popularity/trend 保留不倒退
+        // 先按 slug 或标准化 repoKey 查是否已有记录（支持将 auto 条目原地升级为 reviewed 并保留 UUID 与历史快照）
+        const [existing] = await db
+          .select({ id: entries.id })
+          .from(entries)
+          .where(
+            or(eq(entries.slug, item.slug), eq(entries.repoKey, item.repoKey))
+          )
+          .limit(1);
+
+        let entryId: string;
+        if (existing) {
+          await db
+            .update(entries)
+            .set({
+              slug: item.slug,
               kind: item.kind,
               name: item.name,
               repoKey: item.repoKey,
@@ -85,18 +79,52 @@ async function main(): Promise<void> {
               reviewScore:
                 item.reviewScore !== null ? item.reviewScore.toFixed(1) : null,
               status: item.status,
+              curationTier: "reviewed",
+              isOfficial: item.isOfficial,
+              upstreamOrigin: "yaml",
               i18n: item.i18n,
               updatedAt: new Date(),
-            },
-          })
-          .returning({ id: entries.id });
+            })
+            .where(eq(entries.id, existing.id));
+          entryId = existing.id;
+        } else {
+          const [inserted] = await db
+            .insert(entries)
+            .values({
+              slug: item.slug,
+              kind: item.kind,
+              name: item.name,
+              repoKey: item.repoKey,
+              repoUrl: item.repoUrl,
+              scenario: item.scenario,
+              sourceType: item.sourceType,
+              summaryZh: item.summaryZh,
+              clients: item.clients,
+              commands: item.commands,
+              securityNoteZh: item.securityNoteZh,
+              overallScore: item.overallScore.toFixed(2),
+              reviewScore:
+                item.reviewScore !== null ? item.reviewScore.toFixed(1) : null,
+              popularityCount: item.popularityCount,
+              trend7d: item.trend7d !== null ? item.trend7d.toFixed(2) : null,
+              sparkline7d: item.sparkline7d,
+              status: item.status,
+              curationTier: "reviewed",
+              isOfficial: item.isOfficial,
+              upstreamOrigin: "yaml",
+              i18n: item.i18n,
+              updatedAt: new Date(),
+            })
+            .returning({ id: entries.id });
+          entryId = inserted.id;
+        }
 
-        slugToId.set(item.slug, upserted.id);
+        slugToId.set(item.slug, entryId);
 
         await db
           .insert(entryDetails)
           .values({
-            entryId: upserted.id,
+            entryId,
             verdictZh: item.detail.verdictZh,
             prosZh: item.detail.prosZh,
             pitfallsZh: item.detail.pitfallsZh,
@@ -121,7 +149,7 @@ async function main(): Promise<void> {
         await db
           .insert(metricSnapshots)
           .values({
-            entryId: upserted.id,
+            entryId,
             snapshotDate: todayUtc,
             githubStars: item.popularityCount,
             commits30d: rawSeed?.seedMetrics.commits30d ?? 12,
@@ -185,6 +213,22 @@ async function main(): Promise<void> {
       }
     }
 
+    // 应用黑名单：命中的 repoKey 或 slug 立即标记 archived 从主榜下架
+    const blockedKeys = blocklist.blockedRepoKeys.map((k) => normalizeRepoKey(k));
+    if (blockedKeys.length > 0) {
+      await db
+        .update(entries)
+        .set({ status: "archived", updatedAt: new Date() })
+        .where(inArray(entries.repoKey, blockedKeys));
+    }
+    const blockedSlugs = blocklist.blockedSlugs.map((s) => s.trim().toLowerCase());
+    if (blockedSlugs.length > 0) {
+      await db
+        .update(entries)
+        .set({ status: "archived", updatedAt: new Date() })
+        .where(inArray(entries.slug, blockedSlugs));
+    }
+
     await db.insert(syncRuns).values({
       source: "content_sync",
       status: errors.length === 0 ? "success" : "partial",
@@ -228,9 +272,6 @@ async function triggerRevalidateIfConfigured(): Promise<void> {
     );
   }
 }
-
-// 避免 tsx 直接编译时因未使用 sql 报错
-void sql;
 
 main().catch((error) => {
   process.stderr.write(`[content:sync] 同步失败: ${String(error)}\n`);

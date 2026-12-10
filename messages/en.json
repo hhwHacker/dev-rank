@@ -10,6 +10,7 @@
   },
   "nav": {
     "all": "All Picks",
+    "rising": "Rising",
     "skill": "Skills",
     "mcp": "MCPs",
     "workflow": "Workflows",
@@ -19,6 +20,7 @@
   },
   "tabs": {
     "all": "All Ranked",
+    "rising": "Rising",
     "skill": "Skills",
     "mcp": "MCPs",
     "workflow": "Workflows",
@@ -47,10 +49,14 @@
     "action": "Action",
     "viewDetail": "Details",
     "sortable": "Sortable",
-    "untested": "Pending",
+    "untested": "Indexed",
+    "reviewedTag": "Tested",
+    "officialTag": "Official",
     "newListing": "New",
     "trend7dSuffix": "7d",
     "archivedTag": "Archived",
+    "loadMore": "Load more ({count} left)",
+    "paginationSummary": "Showing {shown} of {total}",
     "sortedAnnouncement": "Sorted by {col}, {dir}",
     "asc": "ascending",
     "desc": "descending"
@@ -100,6 +106,10 @@
     "pairedItems": "Common Pairings",
     "relatedWorkflowsMcp": "Used In Workflows",
     "relatedWorkflowsSkill": "Part of Workflows",
+    "officialBadge": "Official",
+    "reviewedBadge": "Deeply Reviewed",
+    "autoBannerTitle": "Auto-Indexed Listing (Pending Deep Review)",
+    "autoBannerBody": "Auto-indexed from public open-source ecosystems and capped at 80 until hands-on developer review is added. Used it in production? Share your experience via Submit Pick.",
     "fallbackNotice": "Some in-depth editorial sections are currently shown in Chinese while English translations are being completed.",
     "workflow": {
       "badge": "Workflow Playbook",

@@ -184,3 +184,36 @@ export const submissionInputSchema = z.object({
 });
 
 export type SubmissionInput = z.infer<typeof submissionInputSchema>;
+
+/**
+ * 人工快速直通种子清单 content/seeds.yaml 校验契约
+ */
+export const seedEntrySchema = z.object({
+  repoUrl: httpsUrlSchema,
+  kind: z.enum(["workflow", "mcp", "skill"]),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .optional(),
+  name: z.string().min(1).optional(),
+  scenario: z.string().min(1).optional(),
+  installCmd: z.string().min(1).optional(),
+  summaryZh: z.string().min(1).optional(),
+  clients: z.array(z.string().min(1)).optional(),
+});
+
+export const seedsFileSchema = z.object({
+  seeds: z.array(seedEntrySchema).default([]),
+});
+
+export type SeedEntryConfig = z.infer<typeof seedEntrySchema>;
+
+/**
+ * 永久屏蔽黑名单 content/blocklist.yaml 校验契约
+ */
+export const blocklistFileSchema = z.object({
+  blockedRepoKeys: z.array(z.string().min(1)).default([]),
+  blockedSlugs: z.array(z.string().min(1)).default([]),
+});
+
+export type BlocklistConfig = z.infer<typeof blocklistFileSchema>;

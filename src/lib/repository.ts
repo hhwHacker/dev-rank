@@ -3,8 +3,14 @@ import { unstable_cache } from "next/cache";
 import { getDb } from "@/db";
 import { entries, entryDetails, entryRelations } from "@/db/schema";
 import { LEADERBOARD_CACHE_TAG } from "@/lib/cache-tags";
+import { isWithinNewListingWindow } from "@/lib/catalog-rules";
 import { loadYamlCatalog } from "@/lib/content-loader";
-import type { CatalogEntry, EntryKind } from "@/lib/types";
+import type {
+  CatalogEntry,
+  CurationTier,
+  EntryKind,
+  UpstreamOrigin,
+} from "@/lib/types";
 
 export { LEADERBOARD_CACHE_TAG, entryCacheTag } from "@/lib/cache-tags";
 
@@ -79,9 +85,17 @@ async function fetchCatalogFromDatabase(): Promise<CatalogEntry[] | null> {
       trend7d: entry.trend7d !== null ? Number(entry.trend7d) : null,
       sparkline7d: entry.sparkline7d ?? [],
       status: entry.status,
+      curationTier:
+        entry.curationTier === "auto" ? ("auto" as CurationTier) : "reviewed",
+      isOfficial: Boolean(entry.isOfficial),
+      upstreamOrigin: (entry.upstreamOrigin || "yaml") as UpstreamOrigin,
+      isNewListing:
+        entry.curationTier === "auto" &&
+        isWithinNewListingWindow(entry.createdAt),
       i18n: entry.i18n ?? {},
       updatedLabelZh: formatRelativeDaysZh(entry.repoPushedAt),
       repoPushedAt: entry.repoPushedAt ? entry.repoPushedAt.toISOString() : null,
+      createdAt: entry.createdAt ? entry.createdAt.toISOString() : null,
       detail: {
         verdictZh: detail.verdictZh,
         prosZh: detail.prosZh,

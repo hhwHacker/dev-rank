@@ -10,6 +10,7 @@
   },
   "nav": {
     "all": "综合榜",
+    "rising": "本周飙升",
     "skill": "Skill",
     "mcp": "MCP",
     "workflow": "工作流",
@@ -19,6 +20,7 @@
   },
   "tabs": {
     "all": "综合热榜",
+    "rising": "本周飙升",
     "skill": "Skill",
     "mcp": "MCP",
     "workflow": "工作流",
@@ -47,10 +49,14 @@
     "action": "操作",
     "viewDetail": "查看详情",
     "sortable": "可排序",
-    "untested": "待实测",
+    "untested": "自动收录",
+    "reviewedTag": "实测",
+    "officialTag": "官方",
     "newListing": "新收录",
     "trend7dSuffix": "7日",
     "archivedTag": "已归档",
+    "loadMore": "展开更多（剩余 {count} 条）",
+    "paginationSummary": "当前显示 {shown} / {total} 条",
     "sortedAnnouncement": "已按{col}{dir}排列",
     "asc": "升序",
     "desc": "降序"
@@ -100,6 +106,10 @@
     "pairedItems": "常见互补搭配",
     "relatedWorkflowsMcp": "包含此 MCP 的工作流",
     "relatedWorkflowsSkill": "所属推荐工作流",
+    "officialBadge": "官方认证",
+    "reviewedBadge": "深度实测",
+    "autoBannerTitle": "自动收录条目（待人工深度实测）",
+    "autoBannerBody": "本条目由规则引擎从公开开源生态同步并归类，未实测前综合分封顶 80 分。如果你在真实研发项目里用过它，欢迎通过右上角「推荐收录」补充体验或避坑记录。",
     "fallbackNotice": "",
     "workflow": {
       "badge": "工作流详尽指南",

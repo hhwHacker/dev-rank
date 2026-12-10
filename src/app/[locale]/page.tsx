@@ -37,7 +37,10 @@ export default async function HomePage(props: {
   const locale = resolveLocale(rawLocale);
   const messages = getMessages(locale);
   const rawEntries = await listCatalogEntries();
-  const entries = rawEntries.map((item) => localizeEntry(item, locale));
+  // 主榜仅展示有效条目（以及保留带警示标记的人工精编已归档条目）；被淘汰的自动收录条目仅保留详情页 URL 供 SEO 访问
+  const visibleEntries = rawEntries
+    .filter((item) => !(item.status === "archived" && item.curationTier === "auto"))
+    .map((item) => localizeEntry(item, locale));
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-16">
@@ -51,7 +54,7 @@ export default async function HomePage(props: {
           </p>
         </div>
         <div className="text-[13px] text-[var(--muted-foreground)] tabular-nums shrink-0">
-          {formatMessage(messages.site.syncMeta, { count: entries.length })}
+          {formatMessage(messages.site.syncMeta, { count: visibleEntries.length })}
         </div>
       </section>
 
@@ -65,7 +68,7 @@ export default async function HomePage(props: {
         <LeaderboardClient
           locale={locale}
           messages={messages}
-          entries={entries}
+          entries={visibleEntries}
         />
       </Suspense>
 

@@ -11,6 +11,9 @@ const SOURCE_TYPE_EN_MAP: Record<string, string> = {
   社区标杆: "Community Standard",
   社区精选: "Community Pick",
   编辑部实测组合: "Editorial Stack",
+  开源社区: "Open Source",
+  "MCP Registry": "MCP Registry",
+  "skills.sh": "skills.sh",
 };
 
 const UPDATED_LABEL_EN_MAP: Record<string, string> = {
@@ -57,6 +60,10 @@ export function localizeEntry(
       trend7d: entry.trend7d,
       sparkline7d: entry.sparkline7d,
       status: entry.status,
+      curationTier: entry.curationTier,
+      isOfficial: entry.isOfficial,
+      upstreamOrigin: entry.upstreamOrigin,
+      isNewListing: entry.isNewListing,
       updatedLabel: entry.updatedLabelZh,
       verdict: entry.detail.verdictZh,
       pros: entry.detail.prosZh,
@@ -100,6 +107,10 @@ export function localizeEntry(
     trend7d: entry.trend7d,
     sparkline7d: entry.sparkline7d,
     status: entry.status,
+    curationTier: entry.curationTier,
+    isOfficial: entry.isOfficial,
+    upstreamOrigin: entry.upstreamOrigin,
+    isNewListing: entry.isNewListing,
     updatedLabel:
       UPDATED_LABEL_EN_MAP[entry.updatedLabelZh] ?? "Recently updated",
     verdict: enDetail?.verdict ?? entry.detail.verdictZh,

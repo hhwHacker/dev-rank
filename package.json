@@ -14,7 +14,10 @@
     "db:push": "drizzle-kit push",
     "content:validate": "tsx scripts/sync-content.ts --dry-run",
     "content:sync": "tsx scripts/sync-content.ts",
-    "metrics:sync": "tsx scripts/sync-metrics.ts"
+    "catalog:discover": "tsx scripts/discover-catalog.ts",
+    "catalog:bootstrap": "tsx scripts/discover-catalog.ts --bootstrap",
+    "metrics:sync": "tsx scripts/sync-metrics.ts",
+    "submissions:list": "tsx scripts/list-submissions.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",

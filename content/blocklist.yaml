@@ -1,0 +1,4 @@
+# 永久屏蔽黑名单：
+# 遇到自动扩库误收的非开发工具、垃圾仓库或重复镜像，把小写 owner/repo 或 slug 填到下方即可永久屏蔽并从主榜下架。
+blockedRepoKeys: []
+blockedSlugs: []

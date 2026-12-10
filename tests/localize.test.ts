@@ -22,8 +22,13 @@ const SAMPLE_ENTRY: CatalogEntry = {
   trend7d: 18.4,
   sparkline7d: [58, 62, 66, 71, 78, 86, 94],
   status: "active",
+  curationTier: "reviewed",
+  isOfficial: true,
+  upstreamOrigin: "yaml",
+  isNewListing: false,
   updatedLabelZh: "2 天前更新",
   repoPushedAt: null,
+  createdAt: null,
   i18n: {
     en: {
       summary: "Fetch up-to-date framework docs directly into agent context.",

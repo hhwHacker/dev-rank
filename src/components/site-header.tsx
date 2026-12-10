@@ -71,6 +71,12 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
                 {messages.nav.all}
               </Link>
               <Link
+                href={`${buildLocalePath(locale, "/")}?tab=rising`}
+                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
+              >
+                {messages.nav.rising}
+              </Link>
+              <Link
                 href={`${buildLocalePath(locale, "/")}?tab=skill`}
                 className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
               >

@@ -6,6 +6,15 @@ export type EntryKind = "workflow" | "mcp" | "skill";
 
 export type EntryStatus = "active" | "archived" | "draft";
 
+export type CurationTier = "reviewed" | "auto";
+
+export type UpstreamOrigin =
+  | "yaml"
+  | "mcp_registry"
+  | "github"
+  | "skills_sh"
+  | "seed";
+
 export type RelationType = "workflow_step_tool" | "paired_with";
 
 export type ReviewStatus = "pending" | "accepted" | "rejected";
@@ -112,9 +121,14 @@ export interface CatalogEntry {
   trend7d: number | null;
   sparkline7d: number[];
   status: EntryStatus;
+  curationTier: CurationTier;
+  isOfficial: boolean;
+  upstreamOrigin: UpstreamOrigin;
+  isNewListing: boolean;
   i18n: { en?: EntryI18nFields };
   updatedLabelZh: string;
   repoPushedAt: string | null;
+  createdAt: string | null;
   detail: {
     verdictZh: string;
     prosZh: string[];
@@ -147,6 +161,10 @@ export interface LocalizedCatalogEntry {
   trend7d: number | null;
   sparkline7d: number[];
   status: EntryStatus;
+  curationTier: CurationTier;
+  isOfficial: boolean;
+  upstreamOrigin: UpstreamOrigin;
+  isNewListing: boolean;
   updatedLabel: string;
   verdict: string;
   pros: string[];

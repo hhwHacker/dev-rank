@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import { isOfficialOwner } from "@/lib/catalog-rules";
 import {
   calculateOverallScore,
   computeCategoryPopularityRef,
@@ -8,8 +9,12 @@ import {
 } from "@/lib/scoring";
 import type { CatalogEntry, EntryKind } from "@/lib/types";
 import {
+  blocklistFileSchema,
   contentEntryYamlSchema,
+  seedsFileSchema,
+  type BlocklistConfig,
   type ContentEntryYaml,
+  type SeedEntryConfig,
 } from "@/lib/validators";
 
 const KIND_FOLDERS: ReadonlyArray<{ folder: string; expectedKind: EntryKind }> = [
@@ -145,9 +150,15 @@ export function loadYamlCatalog(): LoadedYamlBundle {
       trend7d: item.seedMetrics.trend7d,
       sparkline7d: item.seedMetrics.sparkline7d,
       status: item.status,
+      curationTier: "reviewed",
+      isOfficial:
+        item.sourceType === "官方维护" || isOfficialOwner(item.repoKey),
+      upstreamOrigin: "yaml",
+      isNewListing: false,
       i18n: item.i18n,
       updatedLabelZh: item.seedMetrics.updatedLabelZh,
       repoPushedAt: null,
+      createdAt: null,
       detail: {
         verdictZh: item.detail.verdictZh,
         prosZh: item.detail.prosZh,
@@ -162,4 +173,40 @@ export function loadYamlCatalog(): LoadedYamlBundle {
 
   entries.sort((a, b) => b.overallScore - a.overallScore);
   return { rawItems, entries };
+}
+
+/**
+ * 读取人工快速直通清单 content/seeds.yaml
+ */
+export function loadSeedConfigs(): SeedEntryConfig[] {
+  const seedsPath = path.join(process.cwd(), "content", "seeds.yaml");
+  if (!fs.existsSync(seedsPath)) {
+    return [];
+  }
+  const raw = parse(fs.readFileSync(seedsPath, "utf8")) ?? {};
+  const parsed = seedsFileSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error(
+      `content/seeds.yaml 校验失败: ${parsed.error.issues.map((i) => i.message).join("; ")}`
+    );
+  }
+  return parsed.data.seeds;
+}
+
+/**
+ * 读取永久屏蔽黑名单 content/blocklist.yaml
+ */
+export function loadBlocklistConfig(): BlocklistConfig {
+  const blockPath = path.join(process.cwd(), "content", "blocklist.yaml");
+  if (!fs.existsSync(blockPath)) {
+    return { blockedRepoKeys: [], blockedSlugs: [] };
+  }
+  const raw = parse(fs.readFileSync(blockPath, "utf8")) ?? {};
+  const parsed = blocklistFileSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error(
+      `content/blocklist.yaml 校验失败: ${parsed.error.issues.map((i) => i.message).join("; ")}`
+    );
+  }
+  return parsed.data;
 }

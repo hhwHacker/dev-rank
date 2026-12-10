@@ -16,8 +16,8 @@ import type {
 import { CopyButton } from "@/components/copy-button";
 import { Sparkline } from "@/components/sparkline";
 
-type BoardView = "all" | "skill" | "mcp" | "workflow";
-type SortField = "overallScore" | "reviewScore" | "popularityCount";
+type BoardView = "all" | "rising" | "skill" | "mcp" | "workflow";
+type SortField = "overallScore" | "reviewScore" | "popularityCount" | "trend7d";
 type SortDir = "ascending" | "descending";
 
 interface LeaderboardClientProps {
@@ -28,6 +28,7 @@ interface LeaderboardClientProps {
 
 const VALID_VIEWS: ReadonlySet<string> = new Set([
   "all",
+  "rising",
   "skill",
   "mcp",
   "workflow",
@@ -50,10 +51,13 @@ const CLIENT_OPTIONS = [
   "Antigravity",
 ] as const;
 
+const PAGE_SIZE = 30;
+const RISING_LIMIT = 30;
+
 /**
- * 榜单主交互组件：
- * - 四大一级分类（综合热榜 / Skill / MCP / 工作流）与 URL 参数同步
- * - 500 条内前端毫秒级检索、场景/客户端过滤、可访问列排序与响应式移动端卡片折叠
+ * 榜单主交互组件（极简第一版风格）：
+ * - 一级五大分类：综合热榜 / 本周飙升 / Skill / MCP / 工作流
+ * - 230 条规模内毫秒级检索、场景/客户端过滤、列排序与每页 30 条渐进展开
  */
 export function LeaderboardClient({
   locale,
@@ -76,6 +80,12 @@ export function LeaderboardClient({
   const [sortField, setSortField] = useState<SortField>("overallScore");
   const [sortDir, setSortDir] = useState<SortDir>("descending");
   const [sortAnnouncement, setSortAnnouncement] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+
+  // 切换主分类或筛选条件时重置分页窗口
+  useEffect(() => {
+    setVisibleLimit(PAGE_SIZE);
+  }, [view, scenario, client, query]);
 
   // 支持按 "/" 快捷键直达搜索框
   useEffect(() => {
@@ -108,15 +118,24 @@ export function LeaderboardClient({
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
+  const risingPoolCount = useMemo(
+    () => Math.min(RISING_LIMIT, entries.length),
+    [entries.length]
+  );
+
   const counts = useMemo(
     () => ({
       all: entries.length,
+      rising: risingPoolCount,
       skill: entries.filter((e) => e.kind === "skill").length,
       mcp: entries.filter((e) => e.kind === "mcp").length,
       workflow: entries.filter((e) => e.kind === "workflow").length,
     }),
-    [entries]
+    [entries, risingPoolCount]
   );
+
+  const effectiveSortField: SortField =
+    view === "rising" && sortField === "overallScore" ? "trend7d" : sortField;
 
   const filteredTableRows = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -126,23 +145,46 @@ export function LeaderboardClient({
       if (scenario !== "all" && item.scenario !== scenario) return false;
       if (client !== "all" && !item.clients.includes(client)) return false;
       if (needle) {
-        const hay = `${item.name} ${item.repoKey} ${item.scenario} ${item.scenarioLabel} ${item.summary} ${item.verdict} ${item.clients.join(" ")}`.toLowerCase();
+        const hay = `${item.name} ${item.repoKey} ${item.scenario} ${item.scenarioLabel} ${item.summary} ${item.verdict} ${item.sourceType} ${item.clients.join(" ")}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
     });
 
     const factor = sortDir === "ascending" ? 1 : -1;
-    return [...list].sort((a, b) => {
-      if (sortField === "overallScore") {
-        return factor * (a.overallScore - b.overallScore);
+    const sorted = [...list].sort((a, b) => {
+      if (effectiveSortField === "trend7d") {
+        // 本周飙升优先按 7 日实测增速降序；尚无 7 日快照的新增高热条目紧随其后按综合分与热度排列
+        const aTrend = a.trend7d ?? -999;
+        const bTrend = b.trend7d ?? -999;
+        if (aTrend !== bTrend) return factor * (aTrend - bTrend);
+        if (a.isNewListing !== b.isNewListing) {
+          return a.isNewListing ? -1 : 1;
+        }
+        return b.popularityCount - a.popularityCount;
       }
-      if (sortField === "reviewScore") {
+      if (effectiveSortField === "overallScore") {
+        if (a.overallScore !== b.overallScore) {
+          return factor * (a.overallScore - b.overallScore);
+        }
+        return b.popularityCount - a.popularityCount;
+      }
+      if (effectiveSortField === "reviewScore") {
         return factor * ((a.reviewScore ?? -1) - (b.reviewScore ?? -1));
       }
       return factor * (a.popularityCount - b.popularityCount);
     });
-  }, [entries, view, scenario, client, query, sortField, sortDir]);
+
+    if (view === "rising") {
+      return sorted.slice(0, RISING_LIMIT);
+    }
+    return sorted;
+  }, [entries, view, scenario, client, query, effectiveSortField, sortDir]);
+
+  const visibleTableRows = useMemo(
+    () => filteredTableRows.slice(0, visibleLimit),
+    [filteredTableRows, visibleLimit]
+  );
 
   const workflowItems = useMemo(() => {
     return entries
@@ -151,12 +193,17 @@ export function LeaderboardClient({
         if (client !== "all" && !item.clients.includes(client)) return false;
         return true;
       })
-      .sort((a, b) => b.overallScore - a.overallScore);
+      .sort((a, b) => {
+        if (a.overallScore !== b.overallScore) {
+          return b.overallScore - a.overallScore;
+        }
+        return b.popularityCount - a.popularityCount;
+      });
   }, [entries, client]);
 
   function toggleSort(field: SortField, label: string) {
     const nextDir: SortDir =
-      sortField === field && sortDir === "descending"
+      effectiveSortField === field && sortDir === "descending"
         ? "ascending"
         : "descending";
     setSortField(field);
@@ -170,7 +217,7 @@ export function LeaderboardClient({
   }
 
   function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const order: BoardView[] = ["all", "skill", "mcp", "workflow"];
+    const order: BoardView[] = ["all", "rising", "skill", "mcp", "workflow"];
     const currentIdx = order.indexOf(view);
     let nextIdx = -1;
     if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % order.length;
@@ -194,19 +241,26 @@ export function LeaderboardClient({
     highlight?: boolean;
   }> = [
     { id: "all", label: messages.tabs.all, count: counts.all },
+    {
+      id: "rising",
+      label: messages.tabs.rising,
+      count: counts.rising,
+      highlight: true,
+    },
     { id: "skill", label: messages.tabs.skill, count: counts.skill },
     { id: "mcp", label: messages.tabs.mcp, count: counts.mcp },
     {
       id: "workflow",
       label: messages.tabs.workflow,
       count: counts.workflow,
-      highlight: true,
     },
   ];
 
+  const remainingCount = filteredTableRows.length - visibleTableRows.length;
+
   return (
     <section id="board" aria-label={messages.tabs.ariaLabel}>
-      {/* 一级四大并列分类 */}
+      {/* 一级五大分类 */}
       <div
         className="tab-strip"
         role="tablist"
@@ -221,7 +275,13 @@ export function LeaderboardClient({
             id={`tab-${tab.id}`}
             className="tab-btn"
             aria-selected={view === tab.id}
-            onClick={() => updateParams({ tab: tab.id })}
+            onClick={() => {
+              if (tab.id !== "rising" && sortField === "trend7d") {
+                setSortField("overallScore");
+                setSortDir("descending");
+              }
+              updateParams({ tab: tab.id });
+            }}
           >
             {tab.label}{" "}
             <span
@@ -237,7 +297,7 @@ export function LeaderboardClient({
         ))}
       </div>
 
-      {/* Panel 1: 综合热榜 / Skill / MCP 统一排行表 */}
+      {/* Panel 1: 综合热榜 / 本周飙升 / Skill / MCP 统一排行表 */}
       <div
         role="tabpanel"
         aria-labelledby={`tab-${view === "workflow" ? "all" : view}`}
@@ -338,249 +398,293 @@ export function LeaderboardClient({
             {sortAnnouncement}
           </div>
 
-          {filteredTableRows.length > 0 ? (
-            <div
-              tabIndex={0}
-              role="region"
-              aria-labelledby="rankingTableCaption"
-              className="table-region"
-            >
-              <table className="rank-table">
-                <caption id="rankingTableCaption" className="sr-only">
-                  {messages.table.caption}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className="w-[56px] text-center">
-                      {messages.table.rank}
-                    </th>
-                    <th scope="col">{messages.table.item}</th>
-                    <th
-                      scope="col"
-                      aria-sort={sortField === "overallScore" ? sortDir : undefined}
-                      className="w-[112px]"
-                    >
-                      <button
-                        type="button"
-                        className="sort-btn"
-                        aria-description={messages.table.sortable}
-                        onClick={() =>
-                          toggleSort("overallScore", messages.table.overallScore)
+          {visibleTableRows.length > 0 ? (
+            <>
+              <div
+                tabIndex={0}
+                role="region"
+                aria-labelledby="rankingTableCaption"
+                className="table-region"
+              >
+                <table className="rank-table">
+                  <caption id="rankingTableCaption" className="sr-only">
+                    {messages.table.caption}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" className="w-[56px] text-center">
+                        {messages.table.rank}
+                      </th>
+                      <th scope="col">{messages.table.item}</th>
+                      <th
+                        scope="col"
+                        aria-sort={
+                          effectiveSortField === "overallScore" ? sortDir : undefined
                         }
+                        className="w-[112px]"
                       >
-                        {messages.table.overallScore}
-                        <span className="sort-icon" aria-hidden="true">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </span>
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={sortField === "reviewScore" ? sortDir : undefined}
-                      className="w-[96px]"
-                    >
-                      <button
-                        type="button"
-                        className="sort-btn"
-                        aria-description={messages.table.sortable}
-                        onClick={() =>
-                          toggleSort("reviewScore", messages.table.reviewScore)
-                        }
-                      >
-                        {messages.table.reviewScore}
-                        <span className="sort-icon" aria-hidden="true">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </span>
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        sortField === "popularityCount" ? sortDir : undefined
-                      }
-                      className="w-[162px]"
-                    >
-                      <button
-                        type="button"
-                        className="sort-btn"
-                        aria-description={messages.table.sortable}
-                        onClick={() =>
-                          toggleSort("popularityCount", messages.table.trend)
-                        }
-                      >
-                        {messages.table.trend}
-                        <span className="sort-icon" aria-hidden="true">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </span>
-                      </button>
-                    </th>
-                    <th scope="col" className="w-[144px]">
-                      {messages.table.clients}
-                    </th>
-                    <th scope="col" className="w-[104px] text-right">
-                      {messages.table.action}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTableRows.map((item, idx) => {
-                    const rank = idx + 1;
-                    const detailHref = buildEntryDetailPath(
-                      locale,
-                      item.kind,
-                      item.slug
-                    );
-                    const isWf = item.kind === "workflow";
-                    const kindText = messages.kinds[item.kind];
-
-                    return (
-                      <tr
-                        key={item.slug}
-                        onClick={() => router.push(detailHref)}
-                      >
-                        <td className="cell-rank text-center">
-                          <span
-                            className={`font-semibold tabular-nums ${
-                              rank <= 3
-                                ? "text-[var(--primary)]"
-                                : "text-[var(--muted-foreground)]"
-                            }`}
-                          >
-                            #{rank}
-                          </span>
-                        </td>
-                        <th scope="row">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                              <span
-                                className={`mobile-rank-prefix font-semibold tabular-nums ${
-                                  rank <= 3
-                                    ? "text-[var(--primary)]"
-                                    : "text-[var(--muted-foreground)]"
-                                }`}
-                              >
-                                #{rank}
-                              </span>
-                              <Link
-                                href={detailHref}
-                                onClick={(e) => e.stopPropagation()}
-                                className="font-semibold text-[14px] text-[var(--foreground)] hover:text-[var(--primary)] no-underline transition-colors"
-                              >
-                                {item.name}
-                              </Link>
-                              <span
-                                className={`text-xs font-medium ${
-                                  isWf
-                                    ? "text-[var(--primary)]"
-                                    : "text-[var(--muted-foreground)]"
-                                }`}
-                              >
-                                {kindText}
-                              </span>
-                              <span className="text-xs text-[var(--subtle-foreground)]">
-                                {item.scenarioLabel}
-                              </span>
-                              {item.status === "archived" && (
-                                <span className="text-xs font-medium text-[var(--warning)]">
-                                  {messages.table.archivedTag}
-                                </span>
-                              )}
-                            </div>
-                            <div className="mt-0.5 font-mono text-xs text-[var(--subtle-foreground)] truncate">
-                              {item.repoKey} · {item.sourceType}
-                            </div>
-                            <p className="mt-1 text-[13px] text-[var(--muted-foreground)] line-clamp-1">
-                              {item.summary}
-                            </p>
-                          </div>
-                        </th>
-                        <td data-label={messages.table.overallScore}>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold tabular-nums text-[var(--foreground)] w-7">
-                              {Math.round(item.overallScore)}
-                            </span>
-                            <div className="score-track" aria-hidden="true">
-                              <div
-                                className="score-fill"
-                                style={{
-                                  width: `${Math.min(100, Math.round(item.overallScore))}%`,
-                                }}
+                        <button
+                          type="button"
+                          className="sort-btn"
+                          aria-description={messages.table.sortable}
+                          onClick={() =>
+                            toggleSort("overallScore", messages.table.overallScore)
+                          }
+                        >
+                          {messages.table.overallScore}
+                          <span className="sort-icon" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                              <path
+                                d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
                               />
-                            </div>
-                          </div>
-                        </td>
-                        <td data-label={messages.table.reviewScore}>
-                          <span className="font-medium tabular-nums text-[var(--foreground)]">
-                            {item.reviewScore !== null
-                              ? item.reviewScore.toFixed(1)
-                              : messages.table.untested}
+                            </svg>
                           </span>
-                        </td>
-                        <td data-label={messages.table.trend}>
-                          <div className="flex items-center gap-2.5">
-                            <div>
-                              <div className="text-[13px] font-medium tabular-nums text-[var(--foreground)]">
-                                {item.popularityLabel}
+                        </button>
+                      </th>
+                      <th
+                        scope="col"
+                        aria-sort={
+                          effectiveSortField === "reviewScore" ? sortDir : undefined
+                        }
+                        className="w-[100px]"
+                      >
+                        <button
+                          type="button"
+                          className="sort-btn"
+                          aria-description={messages.table.sortable}
+                          onClick={() =>
+                            toggleSort("reviewScore", messages.table.reviewScore)
+                          }
+                        >
+                          {messages.table.reviewScore}
+                          <span className="sort-icon" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                              <path
+                                d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </span>
+                        </button>
+                      </th>
+                      <th
+                        scope="col"
+                        aria-sort={
+                          effectiveSortField === "popularityCount" ||
+                          effectiveSortField === "trend7d"
+                            ? sortDir
+                            : undefined
+                        }
+                        className="w-[162px]"
+                      >
+                        <button
+                          type="button"
+                          className="sort-btn"
+                          aria-description={messages.table.sortable}
+                          onClick={() =>
+                            toggleSort(
+                              view === "rising" ? "trend7d" : "popularityCount",
+                              messages.table.trend
+                            )
+                          }
+                        >
+                          {messages.table.trend}
+                          <span className="sort-icon" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                              <path
+                                d="M6 2.5V9.5M6 9.5L3 6.5M6 9.5L9 6.5"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </span>
+                        </button>
+                      </th>
+                      <th scope="col" className="w-[140px]">
+                        {messages.table.clients}
+                      </th>
+                      <th scope="col" className="w-[104px] text-right">
+                        {messages.table.action}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleTableRows.map((item, idx) => {
+                      const rank = idx + 1;
+                      const detailHref = buildEntryDetailPath(
+                        locale,
+                        item.kind,
+                        item.slug
+                      );
+                      const isWf = item.kind === "workflow";
+                      const kindText = messages.kinds[item.kind];
+
+                      return (
+                        <tr
+                          key={item.slug}
+                          onClick={() => router.push(detailHref)}
+                        >
+                          <td className="cell-rank text-center">
+                            <span
+                              className={`font-semibold tabular-nums ${
+                                rank <= 3
+                                  ? "text-[var(--primary)]"
+                                  : "text-[var(--muted-foreground)]"
+                              }`}
+                            >
+                              #{rank}
+                            </span>
+                          </td>
+                          <th scope="row">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <span
+                                  className={`mobile-rank-prefix font-semibold tabular-nums ${
+                                    rank <= 3
+                                      ? "text-[var(--primary)]"
+                                      : "text-[var(--muted-foreground)]"
+                                  }`}
+                                >
+                                  #{rank}
+                                </span>
+                                <Link
+                                  href={detailHref}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="font-semibold text-[14px] text-[var(--foreground)] hover:text-[var(--primary)] no-underline transition-colors"
+                                >
+                                  {item.name}
+                                </Link>
+                                <span
+                                  className={`text-xs font-medium ${
+                                    isWf
+                                      ? "text-[var(--primary)]"
+                                      : "text-[var(--muted-foreground)]"
+                                  }`}
+                                >
+                                  {kindText}
+                                </span>
+                                {item.isOfficial && (
+                                  <span className="badge-official">
+                                    {messages.table.officialTag}
+                                  </span>
+                                )}
+                                <span className="text-xs text-[var(--subtle-foreground)]">
+                                  {item.scenarioLabel}
+                                </span>
+                                {item.status === "archived" && (
+                                  <span className="text-xs font-medium text-[var(--warning)]">
+                                    {messages.table.archivedTag}
+                                  </span>
+                                )}
                               </div>
-                              {item.trend7d !== null ? (
-                                <div className="text-xs font-medium tabular-nums text-[var(--success)]">
-                                  {item.trend7d >= 0 ? "+" : ""}
-                                  {item.trend7d.toFixed(1)}%{" "}
-                                  {messages.table.trend7dSuffix}
-                                </div>
-                              ) : (
-                                <div className="text-xs text-[var(--muted-foreground)]">
-                                  {messages.table.newListing}
-                                </div>
-                              )}
+                              <div className="mt-0.5 font-mono text-xs text-[var(--subtle-foreground)] truncate">
+                                {item.repoKey} · {item.sourceType}
+                              </div>
+                              <p className="mt-1 text-[13px] text-[var(--muted-foreground)] line-clamp-1">
+                                {item.summary}
+                              </p>
                             </div>
-                            <Sparkline points={item.sparkline7d} />
-                          </div>
-                        </td>
-                        <td data-label={messages.table.clients}>
-                          <span className="text-[13px] text-[var(--muted-foreground)]">
-                            {item.clients.slice(0, 3).join(" · ")}
-                          </span>
-                        </td>
-                        <td data-label={messages.table.action} className="text-right">
-                          <Link
-                            href={detailHref}
-                            onClick={(e) => e.stopPropagation()}
-                            className={isWf ? "primary-btn" : "secondary-btn"}
-                          >
-                            {messages.table.viewDetail}
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </th>
+                          <td data-label={messages.table.overallScore}>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold tabular-nums text-[var(--foreground)] w-7">
+                                {Math.round(item.overallScore)}
+                              </span>
+                              <div className="score-track" aria-hidden="true">
+                                <div
+                                  className="score-fill"
+                                  style={{
+                                    width: `${Math.min(100, Math.round(item.overallScore))}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td data-label={messages.table.reviewScore}>
+                            {item.curationTier === "reviewed" &&
+                            item.reviewScore !== null ? (
+                              <span className="badge-reviewed tabular-nums">
+                                ★ {item.reviewScore.toFixed(1)}
+                              </span>
+                            ) : (
+                              <span className="badge-auto">
+                                {messages.table.untested}
+                              </span>
+                            )}
+                          </td>
+                          <td data-label={messages.table.trend}>
+                            <div className="flex items-center gap-2.5">
+                              <div>
+                                <div className="text-[13px] font-medium tabular-nums text-[var(--foreground)]">
+                                  {item.popularityLabel}
+                                </div>
+                                {item.trend7d !== null ? (
+                                  <div className="text-xs font-medium tabular-nums text-[var(--success)]">
+                                    {item.trend7d >= 0 ? "+" : ""}
+                                    {item.trend7d.toFixed(1)}%{" "}
+                                    {messages.table.trend7dSuffix}
+                                  </div>
+                                ) : (
+                                  <div className="text-xs text-[var(--muted-foreground)]">
+                                    {messages.table.newListing}
+                                  </div>
+                                )}
+                              </div>
+                              <Sparkline points={item.sparkline7d} />
+                            </div>
+                          </td>
+                          <td data-label={messages.table.clients}>
+                            <span className="text-[13px] text-[var(--muted-foreground)]">
+                              {item.clients.slice(0, 3).join(" · ")}
+                            </span>
+                          </td>
+                          <td data-label={messages.table.action} className="text-right">
+                            <Link
+                              href={detailHref}
+                              onClick={(e) => e.stopPropagation()}
+                              className={isWf ? "primary-btn" : "secondary-btn"}
+                            >
+                              {messages.table.viewDetail}
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {filteredTableRows.length > PAGE_SIZE && (
+                <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted-foreground)]">
+                  <span className="tabular-nums">
+                    {formatMessage(messages.table.paginationSummary, {
+                      shown: visibleTableRows.length,
+                      total: filteredTableRows.length,
+                    })}
+                  </span>
+                  {remainingCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
+                      className="secondary-btn"
+                    >
+                      {formatMessage(messages.table.loadMore, {
+                        count: remainingCount,
+                      })}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
           ) : (
             <div className="mt-4 py-12 text-center surface-panel">
               <p className="text-sm font-medium text-[var(--foreground)]">
@@ -646,6 +750,20 @@ export function LeaderboardClient({
                         >
                           {wf.name}
                         </Link>
+                        {wf.curationTier === "reviewed" && wf.reviewScore !== null ? (
+                          <span className="badge-reviewed tabular-nums">
+                            ★ {wf.reviewScore.toFixed(1)} {messages.table.reviewedTag}
+                          </span>
+                        ) : (
+                          <span className="badge-auto">
+                            {messages.table.untested}
+                          </span>
+                        )}
+                        {wf.isOfficial && (
+                          <span className="badge-official">
+                            {messages.table.officialTag}
+                          </span>
+                        )}
                         <span className="text-xs font-medium text-[var(--muted-foreground)]">
                           {spec.includedCount} · {wf.sourceType}
                         </span>
@@ -658,26 +776,28 @@ export function LeaderboardClient({
                         {wf.summary}
                       </p>
 
-                      <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                        {spec.stepChain.map((step, sIdx) => (
-                          <span
-                            key={`${wf.slug}-step-${sIdx}`}
-                            className="inline-flex items-center gap-1.5"
-                          >
-                            <span className="font-mono text-xs font-medium text-[var(--foreground)] bg-[var(--content)] border border-[var(--border)] rounded-md px-2 py-0.5">
-                              {step}
-                            </span>
-                            {sIdx < spec.stepChain.length - 1 && (
-                              <span
-                                className="text-[var(--subtle-foreground)] text-xs"
-                                aria-hidden="true"
-                              >
-                                →
+                      {spec.stepChain.length > 0 && (
+                        <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                          {spec.stepChain.map((step, sIdx) => (
+                            <span
+                              key={`${wf.slug}-step-${sIdx}`}
+                              className="inline-flex items-center gap-1.5"
+                            >
+                              <span className="font-mono text-xs font-medium text-[var(--foreground)] bg-[var(--content)] border border-[var(--border)] rounded-md px-2 py-0.5">
+                                {step}
                               </span>
-                            )}
-                          </span>
-                        ))}
-                      </div>
+                              {sIdx < spec.stepChain.length - 1 && (
+                                <span
+                                  className="text-[var(--subtle-foreground)] text-xs"
+                                  aria-hidden="true"
+                                >
+                                  →
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     <div className="md:w-52 shrink-0 flex flex-row md:flex-col justify-between md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--border)]">
@@ -692,11 +812,10 @@ export function LeaderboardClient({
                           </span>
                         </div>
                         <div className="text-xs text-[var(--muted-foreground)] tabular-nums">
-                          {messages.workflowTab.reviewLabel}{" "}
                           {wf.reviewScore !== null
-                            ? wf.reviewScore.toFixed(1)
-                            : messages.table.untested}{" "}
-                          · {wf.popularityLabel}{" "}
+                            ? `${messages.workflowTab.reviewLabel} ${wf.reviewScore.toFixed(1)} · `
+                            : ""}
+                          {wf.popularityLabel}{" "}
                           {wf.trend7d !== null && (
                             <span className="text-[var(--success)] font-medium">
                               +{wf.trend7d.toFixed(1)}%
