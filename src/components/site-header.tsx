@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { buildLocalePath, type Messages } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -14,10 +15,44 @@ interface SiteHeaderProps {
 }
 
 /**
- * 第一版单行毛玻璃顶栏：趋势徽标 + 品牌名 + 四大分类导航 + 主题切换 + 中英切换 + 推荐收录
+ * 第一版单行毛玻璃顶栏：趋势徽标 + 品牌名 + 五大分类导航 + 主题切换 + 中英切换 + 推荐收录
  */
 export function SiteHeader({ locale, messages }: SiteHeaderProps) {
   const [openSignal, setOpenSignal] = useState(0);
+  const pathname = usePathname() || "/";
+  const homePath = buildLocalePath(locale, "/");
+  const isOnHome = pathname === homePath || (locale === "zh" && pathname === "/zh");
+
+  // 已在首页时拦截顶栏分类链接，改用 history.pushState 零网络请求切 Tab，避免触发 force-dynamic 服务端往返
+  function handleHomeNavClick(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) {
+    if (
+      !isOnHome ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    window.history.pushState(null, "", href);
+    document.getElementById("board")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  const navItems = [
+    { href: homePath, label: messages.nav.all },
+    { href: `${homePath}?tab=rising`, label: messages.nav.rising },
+    { href: `${homePath}?tab=skill`, label: messages.nav.skill },
+    { href: `${homePath}?tab=mcp`, label: messages.nav.mcp },
+    { href: `${homePath}?tab=workflow`, label: messages.nav.workflow },
+  ];
 
   return (
     <>
@@ -25,7 +60,9 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-6 min-w-0">
             <Link
-              href={buildLocalePath(locale, "/")}
+              href={homePath}
+              prefetch={false}
+              onClick={(e) => handleHomeNavClick(e, homePath)}
               className="flex items-center gap-2.5 text-[var(--foreground)] no-underline shrink-0"
             >
               <svg
@@ -64,36 +101,17 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
               className="hidden md:flex items-center gap-5 text-[13px] font-medium text-[var(--muted-foreground)] shrink-0"
               aria-label={messages.tabs.ariaLabel}
             >
-              <Link
-                href={buildLocalePath(locale, "/")}
-                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
-              >
-                {messages.nav.all}
-              </Link>
-              <Link
-                href={`${buildLocalePath(locale, "/")}?tab=rising`}
-                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
-              >
-                {messages.nav.rising}
-              </Link>
-              <Link
-                href={`${buildLocalePath(locale, "/")}?tab=skill`}
-                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
-              >
-                {messages.nav.skill}
-              </Link>
-              <Link
-                href={`${buildLocalePath(locale, "/")}?tab=mcp`}
-                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
-              >
-                {messages.nav.mcp}
-              </Link>
-              <Link
-                href={`${buildLocalePath(locale, "/")}?tab=workflow`}
-                className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
-              >
-                {messages.nav.workflow}
-              </Link>
+              {navItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  onClick={(e) => handleHomeNavClick(e, item.href)}
+                  className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
+                >
+                  {item.label}
+                </Link>
+              ))}
             </nav>
           </div>
 

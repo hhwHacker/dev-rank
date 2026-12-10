@@ -174,3 +174,35 @@ export interface LocalizedCatalogEntry {
   relatedWorkflowSlugs: string[];
   isDetailFallbackToZh: boolean;
 }
+
+export interface WorkflowCardSummary {
+  includedCount: string;
+  audience: string;
+  stepChain: string[];
+  cliCommand: string;
+}
+
+/**
+ * 首页榜单轻量投影类型：仅包含表格与工作流卡片展示所需字段，避免把 196 条的详情长文传到首页 RSC 载荷
+ */
+export interface LeaderboardEntryItem {
+  slug: string;
+  kind: EntryKind;
+  name: string;
+  repoKey: string;
+  scenario: string;
+  scenarioLabel: string;
+  sourceType: string;
+  summary: string;
+  overallScore: number;
+  reviewScore: number | null;
+  popularityCount: number;
+  popularityLabel: string;
+  trend7d: number | null;
+  sparkline7d: number[];
+  status: EntryStatus;
+  curationTier: CurationTier;
+  isOfficial: boolean;
+  isNewListing: boolean;
+  workflowCard?: WorkflowCardSummary;
+}

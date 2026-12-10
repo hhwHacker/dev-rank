@@ -8,6 +8,7 @@ import {
 } from "@/lib/i18n";
 import { localizeEntry } from "@/lib/localize";
 import { listCatalogEntries } from "@/lib/repository";
+import type { LeaderboardEntryItem } from "@/lib/types";
 
 // NOTE: 首页实时读取带 1 小时内存标签缓存（leaderboard）的生产库，避免 Railway 构建期无法连内网 PG 导致烤死旧静态 HTML
 export const dynamic = "force-dynamic";
@@ -40,10 +41,41 @@ export default async function HomePage(props: {
   const locale = resolveLocale(rawLocale);
   const messages = getMessages(locale);
   const rawEntries = await listCatalogEntries();
-  // 主榜仅展示有效条目（以及保留带警示标记的人工精编已归档条目）；被淘汰的自动收录条目仅保留详情页 URL 供 SEO 访问
-  const visibleEntries = rawEntries
+  // 主榜仅展示有效条目（以及保留带警示标记的人工精编已归档条目），并裁掉详情长文以瘦身首页 RSC 载荷
+  const visibleEntries: LeaderboardEntryItem[] = rawEntries
     .filter((item) => !(item.status === "archived" && item.curationTier === "auto"))
-    .map((item) => localizeEntry(item, locale));
+    .map((item) => {
+      const localized = localizeEntry(item, locale);
+      const base: LeaderboardEntryItem = {
+        slug: localized.slug,
+        kind: localized.kind,
+        name: localized.name,
+        repoKey: localized.repoKey,
+        scenario: localized.scenario,
+        scenarioLabel: localized.scenarioLabel,
+        sourceType: localized.sourceType,
+        summary: localized.summary,
+        overallScore: localized.overallScore,
+        reviewScore: localized.reviewScore,
+        popularityCount: localized.popularityCount,
+        popularityLabel: localized.popularityLabel,
+        trend7d: localized.trend7d,
+        sparkline7d: localized.sparkline7d,
+        status: localized.status,
+        curationTier: localized.curationTier,
+        isOfficial: localized.isOfficial,
+        isNewListing: localized.isNewListing,
+      };
+      if (localized.specPayload.kind === "workflow") {
+        base.workflowCard = {
+          includedCount: localized.specPayload.includedCount,
+          audience: localized.specPayload.audience,
+          stepChain: localized.specPayload.stepChain,
+          cliCommand: localized.commands.cli,
+        };
+      }
+      return base;
+    });
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-16">

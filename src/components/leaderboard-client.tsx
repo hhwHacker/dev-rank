@@ -9,11 +9,7 @@ import {
   SCENARIO_KEYS,
   type Messages,
 } from "@/lib/i18n";
-import type {
-  Locale,
-  LocalizedCatalogEntry,
-  WorkflowSpecPayload,
-} from "@/lib/types";
+import type { LeaderboardEntryItem, Locale } from "@/lib/types";
 import { CopyButton } from "@/components/copy-button";
 import { PaginationBar } from "@/components/pagination-bar";
 import { Sparkline } from "@/components/sparkline";
@@ -25,7 +21,7 @@ type SortDir = "ascending" | "descending";
 interface LeaderboardClientProps {
   locale: Locale;
   messages: Messages;
-  entries: LocalizedCatalogEntry[];
+  entries: LeaderboardEntryItem[];
 }
 
 const VALID_VIEWS: ReadonlySet<string> = new Set([
@@ -39,10 +35,19 @@ const VALID_VIEWS: ReadonlySet<string> = new Set([
 const PAGE_SIZE = 20;
 const RISING_LIMIT = 40;
 
+function parseView(raw: string | null): BoardView {
+  return raw && VALID_VIEWS.has(raw) ? (raw as BoardView) : "all";
+}
+
+function parsePage(raw: string | null): number {
+  const parsed = Number.parseInt(raw ?? "1", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
 /**
  * 榜单主交互组件（极简第一版风格）：
  * - 一级五大分类：综合热榜 / 本周飙升 / Skill / MCP / 工作流
- * - 极简 6 列表格（去掉冗余的兼容客户端列），支持毫秒级检索、场景过滤、列排序与每页 20 条数字分页
+ * - 纯前端本地状态 + window.history 零网络请求同步 URL，实现毫秒级切 Tab、筛选、搜索与分页
  */
 export function LeaderboardClient({
   locale,
@@ -54,21 +59,89 @@ export function LeaderboardClient({
   const searchParams = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const initialTab = searchParams.get("tab") ?? "all";
-  const view: BoardView = VALID_VIEWS.has(initialTab)
-    ? (initialTab as BoardView)
-    : "all";
-  const scenario = searchParams.get("scenario") ?? "all";
-
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const [view, setView] = useState<BoardView>(() =>
+    parseView(searchParams.get("tab"))
+  );
+  const [scenario, setScenario] = useState<string>(
+    () => searchParams.get("scenario") ?? "all"
+  );
+  const [requestedPage, setRequestedPage] = useState<number>(() =>
+    parsePage(searchParams.get("page"))
+  );
+  const [query, setQuery] = useState<string>(() => searchParams.get("q") ?? "");
   const [sortField, setSortField] = useState<SortField>("overallScore");
   const [sortDir, setSortDir] = useState<SortDir>("descending");
   const [sortAnnouncement, setSortAnnouncement] = useState("");
 
-  const rawPage = Number.parseInt(searchParams.get("page") ?? "1", 10);
-  const requestedPage = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+  // 记录本组件最近写入的查询串，用于区分自身写入回声与外部 URL 变更（如顶栏导航或浏览器前进/后退）
+  const lastWrittenQsRef = useRef<string>(searchParams.toString());
 
-  // 支持按 "/" 快捷键直达搜索框
+  useEffect(() => {
+    const currentQs = searchParams.toString();
+    const liveQs =
+      typeof window !== "undefined"
+        ? window.location.search.replace(/^\?/, "")
+        : currentQs;
+    if (currentQs !== liveQs || currentQs === lastWrittenQsRef.current) {
+      return;
+    }
+    lastWrittenQsRef.current = currentQs;
+    setView(parseView(searchParams.get("tab")));
+    setScenario(searchParams.get("scenario") ?? "all");
+    setRequestedPage(parsePage(searchParams.get("page")));
+    setQuery(searchParams.get("q") ?? "");
+  }, [searchParams]);
+
+  function updateParams(
+    patch: {
+      tab?: BoardView | null;
+      scenario?: string | null;
+      q?: string | null;
+      page?: number | null;
+    },
+    options: { resetPage?: boolean; historyMode?: "push" | "replace" } = {}
+  ) {
+    const nextView: BoardView =
+      patch.tab !== undefined ? (patch.tab ?? "all") : view;
+    const nextScenario: string =
+      patch.scenario !== undefined ? (patch.scenario ?? "all") : scenario;
+    const nextQueryTrimmed: string =
+      patch.q !== undefined ? (patch.q ?? "").trim() : query.trim();
+    const shouldResetPage =
+      options.resetPage !== false && patch.page === undefined;
+    const nextPage: number = shouldResetPage
+      ? 1
+      : patch.page !== undefined
+        ? (patch.page ?? 1)
+        : requestedPage;
+
+    // 同步更新本地 React 状态，点击即刻渲染（0ms），不等待任何网络或路由过渡
+    setView(nextView);
+    setScenario(nextScenario);
+    setRequestedPage(nextPage);
+
+    const next = new URLSearchParams();
+    if (nextView !== "all") next.set("tab", nextView);
+    if (nextScenario !== "all") next.set("scenario", nextScenario);
+    if (nextQueryTrimmed) next.set("q", nextQueryTrimmed);
+    if (nextPage > 1) next.set("page", String(nextPage));
+
+    const qs = next.toString();
+    if (qs === lastWrittenQsRef.current) return;
+    lastWrittenQsRef.current = qs;
+
+    const targetUrl = qs ? `${pathname}?${qs}` : pathname;
+    if (options.historyMode === "push") {
+      window.history.pushState(null, "", targetUrl);
+    } else {
+      window.history.replaceState(null, "", targetUrl);
+    }
+  }
+
+  // 持有最新回调引用，确保全局 "/" 快捷键仅注册一次，不随每次渲染重复解绑绑定
+  const shortcutRef = useRef({ view, updateParams });
+  shortcutRef.current = { view, updateParams };
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const tag = (document.activeElement as HTMLElement | null)?.tagName;
@@ -79,34 +152,21 @@ export function LeaderboardClient({
         tag !== "SELECT"
       ) {
         event.preventDefault();
-        if (view === "workflow") {
-          updateParams({ tab: "all" });
+        if (shortcutRef.current.view === "workflow") {
+          shortcutRef.current.updateParams({ tab: "all" });
         }
         window.setTimeout(() => searchInputRef.current?.focus(), 0);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
-
-  function updateParams(
-    patch: Record<string, string | null>,
-    options: { resetPage?: boolean } = {}
-  ) {
-    const next = new URLSearchParams(searchParams.toString());
-    if (options.resetPage !== false && !("page" in patch)) {
-      next.delete("page");
-    }
-    for (const [k, v] of Object.entries(patch)) {
-      if (!v || v === "all" || (k === "page" && v === "1")) next.delete(k);
-      else next.set(k, v);
-    }
-    const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }
+  }, []);
 
   function handlePageChange(nextPage: number) {
-    updateParams({ page: String(nextPage) }, { resetPage: false });
+    updateParams(
+      { page: nextPage },
+      { resetPage: false, historyMode: "push" }
+    );
     document.getElementById("board")?.scrollIntoView({
       behavior: "smooth",
       block: "start",
@@ -139,7 +199,7 @@ export function LeaderboardClient({
       if (view === "mcp" && item.kind !== "mcp") return false;
       if (scenario !== "all" && item.scenario !== scenario) return false;
       if (needle) {
-        const hay = `${item.name} ${item.repoKey} ${item.scenario} ${item.scenarioLabel} ${item.summary} ${item.verdict} ${item.sourceType}`.toLowerCase();
+        const hay = `${item.name} ${item.repoKey} ${item.scenario} ${item.scenarioLabel} ${item.summary} ${item.sourceType}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
@@ -217,7 +277,7 @@ export function LeaderboardClient({
     setSortField(field);
     setSortDir(nextDir);
     if (requestedPage > 1) {
-      updateParams({ page: "1" }, { resetPage: false });
+      updateParams({ page: 1 }, { resetPage: false });
     }
     setSortAnnouncement(
       formatMessage(messages.table.sortedAnnouncement, {
@@ -238,7 +298,7 @@ export function LeaderboardClient({
     if (event.key === "End") nextIdx = order.length - 1;
     if (nextIdx !== -1) {
       event.preventDefault();
-      updateParams({ tab: order[nextIdx] });
+      updateParams({ tab: order[nextIdx] }, { historyMode: "push" });
     }
   }
 
@@ -289,7 +349,7 @@ export function LeaderboardClient({
                 setSortField("overallScore");
                 setSortDir("descending");
               }
-              updateParams({ tab: tab.id });
+              updateParams({ tab: tab.id }, { historyMode: "push" });
             }}
           >
             {tab.label}{" "}
@@ -312,6 +372,7 @@ export function LeaderboardClient({
         aria-labelledby={`tab-${view === "workflow" ? "all" : view}`}
         hidden={view === "workflow"}
       >
+        {view !== "workflow" && (
         <div className="pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pb-4">
             <div className="relative flex-1 min-w-0">
@@ -550,6 +611,7 @@ export function LeaderboardClient({
                                 </span>
                                 <Link
                                   href={detailHref}
+                                  prefetch={false}
                                   onClick={(e) => e.stopPropagation()}
                                   className="font-semibold text-[14px] text-[var(--foreground)] hover:text-[var(--primary)] no-underline transition-colors"
                                 >
@@ -637,6 +699,7 @@ export function LeaderboardClient({
                           <td data-label={messages.table.action} className="text-right">
                             <Link
                               href={detailHref}
+                              prefetch={false}
                               onClick={(e) => e.stopPropagation()}
                               className={isWf ? "primary-btn" : "secondary-btn"}
                             >
@@ -675,6 +738,7 @@ export function LeaderboardClient({
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Panel 2: 独立「工作流」分类页 */}
@@ -683,6 +747,7 @@ export function LeaderboardClient({
         aria-labelledby="tab-workflow"
         hidden={view !== "workflow"}
       >
+        {view === "workflow" && (
         <div className="pt-5">
           <div className="pb-4">
             <h2 className="text-base font-semibold text-[var(--foreground)]">
@@ -696,7 +761,7 @@ export function LeaderboardClient({
           <div className="space-y-4">
             {visibleWorkflowItems.map((wf, index) => {
               const rank = workflowOffset + index + 1;
-              const spec = wf.specPayload as WorkflowSpecPayload;
+              const card = wf.workflowCard;
               const detailHref = buildEntryDetailPath(locale, "workflow", wf.slug);
 
               return (
@@ -709,6 +774,7 @@ export function LeaderboardClient({
                         </span>
                         <Link
                           href={detailHref}
+                          prefetch={false}
                           className="text-base font-semibold text-[var(--foreground)] hover:text-[var(--primary)] no-underline transition-colors"
                         >
                           {wf.name}
@@ -728,20 +794,20 @@ export function LeaderboardClient({
                           </span>
                         )}
                         <span className="text-xs font-medium text-[var(--muted-foreground)]">
-                          {spec.includedCount} · {wf.sourceType}
+                          {card?.includedCount ?? ""} · {wf.sourceType}
                         </span>
                       </div>
                       <div className="mt-1 font-mono text-xs text-[var(--subtle-foreground)]">
                         {wf.repoKey} · {messages.workflowTab.audiencePrefix}
-                        {spec.audience}
+                        {card?.audience ?? ""}
                       </div>
                       <p className="mt-2.5 text-sm text-[var(--foreground)] leading-relaxed">
                         {wf.summary}
                       </p>
 
-                      {spec.stepChain.length > 0 && (
+                      {card && card.stepChain.length > 0 && (
                         <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                          {spec.stepChain.map((step, sIdx) => (
+                          {card.stepChain.map((step, sIdx) => (
                             <span
                               key={`${wf.slug}-step-${sIdx}`}
                               className="inline-flex items-center gap-1.5"
@@ -749,7 +815,7 @@ export function LeaderboardClient({
                               <span className="font-mono text-xs font-medium text-[var(--foreground)] bg-[var(--content)] border border-[var(--border)] rounded-md px-2 py-0.5">
                                 {step}
                               </span>
-                              {sIdx < spec.stepChain.length - 1 && (
+                              {sIdx < card.stepChain.length - 1 && (
                                 <span
                                   className="text-[var(--subtle-foreground)] text-xs"
                                   aria-hidden="true"
@@ -787,12 +853,18 @@ export function LeaderboardClient({
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <CopyButton
-                          text={wf.commands.cli}
-                          label={messages.workflowTab.copyCmd}
-                          copiedLabel={messages.submit.copiedToast}
-                        />
-                        <Link href={detailHref} className="primary-btn">
+                        {card?.cliCommand && (
+                          <CopyButton
+                            text={card.cliCommand}
+                            label={messages.workflowTab.copyCmd}
+                            copiedLabel={messages.submit.copiedToast}
+                          />
+                        )}
+                        <Link
+                          href={detailHref}
+                          prefetch={false}
+                          className="primary-btn"
+                        >
                           {messages.workflowTab.viewDetail}
                         </Link>
                       </div>
@@ -817,6 +889,7 @@ export function LeaderboardClient({
             onPageChange={handlePageChange}
           />
         </div>
+        )}
       </div>
     </section>
   );
