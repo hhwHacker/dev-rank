@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { LEADERBOARD_CACHE_TAG } from "@/lib/cache-tags";
 
@@ -49,6 +49,8 @@ export async function POST(request: NextRequest) {
   for (const tag of tags) {
     revalidateTag(tag, "max");
   }
+  revalidatePath("/", "layout");
+  revalidatePath("/sitemap.xml");
 
   return NextResponse.json({
     ok: true,

@@ -9,6 +9,9 @@ import {
 import { localizeEntry } from "@/lib/localize";
 import { listCatalogEntries } from "@/lib/repository";
 
+// NOTE: 首页实时读取带 1 小时内存标签缓存（leaderboard）的生产库，避免 Railway 构建期无法连内网 PG 导致烤死旧静态 HTML
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(props: {
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
