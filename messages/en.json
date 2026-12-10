@@ -56,7 +56,10 @@
     "trend7dSuffix": "7d",
     "archivedTag": "Archived",
     "loadMore": "Load more ({count} left)",
-    "paginationSummary": "Showing {shown} of {total}",
+    "paginationSummary": "Page {page} of {totalPages} · {total} items",
+    "paginationAria": "Leaderboard pagination",
+    "prevPage": "Prev",
+    "nextPage": "Next",
     "sortedAnnouncement": "Sorted by {col}, {dir}",
     "asc": "ascending",
     "desc": "descending"

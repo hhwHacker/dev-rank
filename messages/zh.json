@@ -56,7 +56,10 @@
     "trend7dSuffix": "7日",
     "archivedTag": "已归档",
     "loadMore": "展开更多（剩余 {count} 条）",
-    "paginationSummary": "当前显示 {shown} / {total} 条",
+    "paginationSummary": "第 {page} / {totalPages} 页 · 共 {total} 条",
+    "paginationAria": "榜单分页导航",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
     "sortedAnnouncement": "已按{col}{dir}排列",
     "asc": "升序",
     "desc": "降序"

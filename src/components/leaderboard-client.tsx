@@ -14,6 +14,7 @@ import type {
   WorkflowSpecPayload,
 } from "@/lib/types";
 import { CopyButton } from "@/components/copy-button";
+import { PaginationBar } from "@/components/pagination-bar";
 import { Sparkline } from "@/components/sparkline";
 
 type BoardView = "all" | "rising" | "skill" | "mcp" | "workflow";
@@ -51,8 +52,8 @@ const CLIENT_OPTIONS = [
   "Antigravity",
 ] as const;
 
-const PAGE_SIZE = 30;
-const RISING_LIMIT = 30;
+const PAGE_SIZE = 20;
+const RISING_LIMIT = 40;
 
 /**
  * 榜单主交互组件（极简第一版风格）：
@@ -80,12 +81,9 @@ export function LeaderboardClient({
   const [sortField, setSortField] = useState<SortField>("overallScore");
   const [sortDir, setSortDir] = useState<SortDir>("descending");
   const [sortAnnouncement, setSortAnnouncement] = useState("");
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
 
-  // 切换主分类或筛选条件时重置分页窗口
-  useEffect(() => {
-    setVisibleLimit(PAGE_SIZE);
-  }, [view, scenario, client, query]);
+  const rawPage = Number.parseInt(searchParams.get("page") ?? "1", 10);
+  const requestedPage = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
 
   // 支持按 "/" 快捷键直达搜索框
   useEffect(() => {
@@ -108,14 +106,28 @@ export function LeaderboardClient({
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  function updateParams(patch: Record<string, string | null>) {
+  function updateParams(
+    patch: Record<string, string | null>,
+    options: { resetPage?: boolean } = {}
+  ) {
     const next = new URLSearchParams(searchParams.toString());
+    if (options.resetPage !== false && !("page" in patch)) {
+      next.delete("page");
+    }
     for (const [k, v] of Object.entries(patch)) {
-      if (!v || v === "all") next.delete(k);
+      if (!v || v === "all" || (k === "page" && v === "1")) next.delete(k);
       else next.set(k, v);
     }
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
+  function handlePageChange(nextPage: number) {
+    updateParams({ page: String(nextPage) }, { resetPage: false });
+    document.getElementById("board")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   }
 
   const risingPoolCount = useMemo(
@@ -181,9 +193,16 @@ export function LeaderboardClient({
     return sorted;
   }, [entries, view, scenario, client, query, effectiveSortField, sortDir]);
 
+  const tableTotalPages = Math.max(
+    1,
+    Math.ceil(filteredTableRows.length / PAGE_SIZE)
+  );
+  const tablePage = Math.min(requestedPage, tableTotalPages);
+  const tableOffset = (tablePage - 1) * PAGE_SIZE;
+
   const visibleTableRows = useMemo(
-    () => filteredTableRows.slice(0, visibleLimit),
-    [filteredTableRows, visibleLimit]
+    () => filteredTableRows.slice(tableOffset, tableOffset + PAGE_SIZE),
+    [filteredTableRows, tableOffset]
   );
 
   const workflowItems = useMemo(() => {
@@ -201,6 +220,17 @@ export function LeaderboardClient({
       });
   }, [entries, client]);
 
+  const workflowTotalPages = Math.max(
+    1,
+    Math.ceil(workflowItems.length / PAGE_SIZE)
+  );
+  const workflowPage = Math.min(requestedPage, workflowTotalPages);
+  const workflowOffset = (workflowPage - 1) * PAGE_SIZE;
+  const visibleWorkflowItems = useMemo(
+    () => workflowItems.slice(workflowOffset, workflowOffset + PAGE_SIZE),
+    [workflowItems, workflowOffset]
+  );
+
   function toggleSort(field: SortField, label: string) {
     const nextDir: SortDir =
       effectiveSortField === field && sortDir === "descending"
@@ -208,6 +238,9 @@ export function LeaderboardClient({
         : "descending";
     setSortField(field);
     setSortDir(nextDir);
+    if (requestedPage > 1) {
+      updateParams({ page: "1" }, { resetPage: false });
+    }
     setSortAnnouncement(
       formatMessage(messages.table.sortedAnnouncement, {
         col: label,
@@ -256,10 +289,8 @@ export function LeaderboardClient({
     },
   ];
 
-  const remainingCount = filteredTableRows.length - visibleTableRows.length;
-
   return (
-    <section id="board" aria-label={messages.tabs.ariaLabel}>
+    <section id="board" aria-label={messages.tabs.ariaLabel} className="scroll-mt-16">
       {/* 一级五大分类 */}
       <div
         className="tab-strip"
@@ -519,7 +550,7 @@ export function LeaderboardClient({
                   </thead>
                   <tbody>
                     {visibleTableRows.map((item, idx) => {
-                      const rank = idx + 1;
+                      const rank = tableOffset + idx + 1;
                       const detailHref = buildEntryDetailPath(
                         locale,
                         item.kind,
@@ -663,27 +694,19 @@ export function LeaderboardClient({
                 </table>
               </div>
 
-              {filteredTableRows.length > PAGE_SIZE && (
-                <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted-foreground)]">
-                  <span className="tabular-nums">
-                    {formatMessage(messages.table.paginationSummary, {
-                      shown: visibleTableRows.length,
-                      total: filteredTableRows.length,
-                    })}
-                  </span>
-                  {remainingCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
-                      className="secondary-btn"
-                    >
-                      {formatMessage(messages.table.loadMore, {
-                        count: remainingCount,
-                      })}
-                    </button>
-                  )}
-                </div>
-              )}
+              <PaginationBar
+                currentPage={tablePage}
+                totalPages={tableTotalPages}
+                summaryText={formatMessage(messages.table.paginationSummary, {
+                  page: tablePage,
+                  totalPages: tableTotalPages,
+                  total: filteredTableRows.length,
+                })}
+                ariaLabel={messages.table.paginationAria}
+                prevLabel={messages.table.prevPage}
+                nextLabel={messages.table.nextPage}
+                onPageChange={handlePageChange}
+              />
             </>
           ) : (
             <div className="mt-4 py-12 text-center surface-panel">
@@ -732,7 +755,8 @@ export function LeaderboardClient({
           </div>
 
           <div className="space-y-4">
-            {workflowItems.map((wf, index) => {
+            {visibleWorkflowItems.map((wf, index) => {
+              const rank = workflowOffset + index + 1;
               const spec = wf.specPayload as WorkflowSpecPayload;
               const detailHref = buildEntryDetailPath(locale, "workflow", wf.slug);
 
@@ -742,7 +766,7 @@ export function LeaderboardClient({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span className="step-badge tabular-nums">
-                          #{index + 1}
+                          #{rank}
                         </span>
                         <Link
                           href={detailHref}
@@ -839,6 +863,20 @@ export function LeaderboardClient({
               );
             })}
           </div>
+
+          <PaginationBar
+            currentPage={workflowPage}
+            totalPages={workflowTotalPages}
+            summaryText={formatMessage(messages.table.paginationSummary, {
+              page: workflowPage,
+              totalPages: workflowTotalPages,
+              total: workflowItems.length,
+            })}
+            ariaLabel={messages.table.paginationAria}
+            prevLabel={messages.table.prevPage}
+            nextLabel={messages.table.nextPage}
+            onPageChange={handlePageChange}
+          />
         </div>
       </div>
     </section>
