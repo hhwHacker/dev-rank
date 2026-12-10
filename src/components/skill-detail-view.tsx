@@ -83,7 +83,7 @@ export function SkillDetailView({
               </a>
             </div>
             <p className="mt-3 text-sm text-[var(--foreground)] leading-relaxed max-w-3xl">
-              {entry.verdict}
+              {entry.summary}
             </p>
 
             <div className="mt-4 pt-3 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -161,50 +161,40 @@ export function SkillDetailView({
         </div>
       </section>
 
-      {entry.curationTier === "auto" && (
-        <section className="mt-5 surface-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
-              {messages.detail.autoBannerTitle}
-            </h2>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)] leading-relaxed m-0">
-              {messages.detail.autoBannerBody}
-            </p>
-          </div>
-          <a
-            href={entry.repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="secondary-btn shrink-0"
-          >
-            {messages.detail.openRepo} ↗
-          </a>
-        </section>
-      )}
-
+      {/* 主体 8:4 双栏：左侧首屏直接呈现 Skill 详细讲解、核心生效规则与装前装后对比，右侧集中放安装命令与实测要点 */}
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 space-y-5">
-          <CommandSwitcher
-            heading={skillMsg.installHeading}
-            copyLabel={messages.detail.copyCommand}
-            copiedLabel={messages.submit.copiedToast}
-            footerNote={`${messages.detail.compatibleClients}${entry.clients.join(" · ")}`}
-            tabs={[
-              { key: "cli", label: skillMsg.tabCli, code: entry.commands.cli },
-              {
-                key: "cursor",
-                label: skillMsg.tabCursor,
-                code: entry.commands.cursor ?? "",
-              },
-              {
-                key: "claude",
-                label: skillMsg.tabClaude,
-                code: entry.commands.claude ?? "",
-              },
-            ]}
-          />
+        <div className="lg:col-span-8 space-y-5">
+          <section className="surface-panel p-5 sm:p-6">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">
+              {skillMsg.guideHeading}
+            </h2>
+            <p className="mt-2.5 text-sm text-[var(--foreground)] leading-relaxed">
+              {entry.verdict}
+            </p>
 
-          <section className="surface-panel p-5">
+            <div className="mt-5 pt-4 border-t border-[var(--border)]">
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                {skillMsg.rulesHeading}
+              </h3>
+              <ol className="mt-3 space-y-2.5 list-none p-0 m-0">
+                {spec.rules.map((rule, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-3 rounded-xl border border-[var(--card-border)] bg-[var(--content)] px-3.5 py-2.5"
+                  >
+                    <span className="step-badge shrink-0 tabular-nums">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span className="text-[13px] text-[var(--foreground)] leading-relaxed pt-0.5">
+                      {rule}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          <section className="surface-panel p-5 sm:p-6">
             <h2 className="text-base font-semibold text-[var(--foreground)]">
               {skillMsg.beforeAfterHeading}
             </h2>
@@ -227,20 +217,30 @@ export function SkillDetailView({
               </div>
             </div>
           </section>
-
-          <section className="surface-panel p-5">
-            <h2 className="text-base font-semibold text-[var(--foreground)]">
-              {skillMsg.rulesHeading}
-            </h2>
-            <ol className="mt-3 space-y-2 pl-5 text-[13px] text-[var(--foreground)] leading-relaxed">
-              {spec.rules.map((rule, idx) => (
-                <li key={idx}>{rule}</li>
-              ))}
-            </ol>
-          </section>
         </div>
 
-        <aside className="lg:col-span-5 space-y-5">
+        <aside className="lg:col-span-4 space-y-5">
+          <CommandSwitcher
+            heading={skillMsg.installHeading}
+            copyLabel={messages.detail.copyCurrentCmd}
+            copiedLabel={messages.submit.copiedToast}
+            footerNote={`${messages.detail.compatibleClients}${entry.clients.join(" · ")}`}
+            fullWidthCopy
+            tabs={[
+              { key: "cli", label: skillMsg.tabCli, code: entry.commands.cli },
+              {
+                key: "cursor",
+                label: skillMsg.tabCursor,
+                code: entry.commands.cursor ?? "",
+              },
+              {
+                key: "claude",
+                label: skillMsg.tabClaude,
+                code: entry.commands.claude ?? "",
+              },
+            ]}
+          />
+
           <section className="surface-panel p-5 space-y-4">
             <div>
               <h2 className="text-sm font-semibold text-[var(--success)]">
@@ -317,6 +317,25 @@ export function SkillDetailView({
           )}
         </aside>
       </div>
+
+      {entry.curationTier === "auto" && (
+        <footer className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--content)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <strong className="text-[var(--foreground)] font-medium">
+              {messages.detail.autoBannerTitle}：
+            </strong>
+            {messages.detail.autoBannerBody}
+          </div>
+          <a
+            href={entry.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="secondary-btn shrink-0"
+          >
+            {messages.detail.openRepo} ↗
+          </a>
+        </footer>
+      )}
     </main>
   );
 }

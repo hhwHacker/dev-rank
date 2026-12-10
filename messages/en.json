@@ -136,6 +136,7 @@
     },
     "mcp": {
       "badge": "MCP Server Detail",
+      "guideHeading": "How This MCP Works",
       "transport": "Transport",
       "authType": "Authentication",
       "permissionLevel": "Permission Scope",
@@ -148,6 +149,7 @@
     },
     "skill": {
       "badge": "Agent Skill Detail",
+      "guideHeading": "How This Skill Works",
       "tokenFootprint": "Context Footprint",
       "triggerMode": "Trigger Condition",
       "installHeading": "Install Into Project",

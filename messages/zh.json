@@ -136,6 +136,7 @@
     },
     "mcp": {
       "badge": "MCP Server 详情",
+      "guideHeading": "MCP 工作原理与核心能力",
       "transport": "传输方式",
       "authType": "鉴权要求",
       "permissionLevel": "权限边界",
@@ -148,6 +149,7 @@
     },
     "skill": {
       "badge": "Agent Skill 详情",
+      "guideHeading": "Skill 详细讲解与工作机制",
       "tokenFootprint": "上下文体量",
       "triggerMode": "触发时机",
       "installHeading": "安装到项目",

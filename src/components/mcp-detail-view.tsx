@@ -83,7 +83,7 @@ export function McpDetailView({
               </a>
             </div>
             <p className="mt-3 text-sm text-[var(--foreground)] leading-relaxed max-w-3xl">
-              {entry.verdict}
+              {entry.summary}
             </p>
 
             <div className="mt-4 pt-3 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -169,68 +169,37 @@ export function McpDetailView({
         </div>
       </section>
 
-      {entry.curationTier === "auto" && (
-        <section className="mt-5 surface-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
-              {messages.detail.autoBannerTitle}
-            </h2>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)] leading-relaxed m-0">
-              {messages.detail.autoBannerBody}
-            </p>
-          </div>
-          <a
-            href={entry.repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="secondary-btn shrink-0"
-          >
-            {messages.detail.openRepo} ↗
-          </a>
-        </section>
-      )}
-
+      {/* 主体 8:4 双栏：左侧首屏直接呈现 MCP 原理与暴露工具详解，右侧集中放客户端接入配置与实测要点 */}
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 space-y-5">
-          <CommandSwitcher
-            heading={mcpMsg.configHeading}
-            copyLabel={messages.detail.copyCommand}
-            copiedLabel={messages.submit.copiedToast}
-            footerNote={`${messages.detail.verifiedClients}${entry.clients.join(" · ")}`}
-            tabs={[
-              { key: "cli", label: mcpMsg.tabCli, code: entry.commands.cli },
-              {
-                key: "cursor",
-                label: mcpMsg.tabCursor,
-                code: entry.commands.cursor ?? "",
-              },
-              {
-                key: "json",
-                label: mcpMsg.tabJson,
-                code: entry.commands.json ?? "",
-              },
-            ]}
-          />
-
-          <section className="surface-panel p-5">
+        <div className="lg:col-span-8 space-y-5">
+          <section className="surface-panel p-5 sm:p-6">
             <h2 className="text-base font-semibold text-[var(--foreground)]">
-              {mcpMsg.capabilitiesHeading}
+              {mcpMsg.guideHeading}
             </h2>
-            <div className="mt-3 divide-y divide-[var(--card-border)]">
-              {spec.capabilities.map((cap, idx) => (
-                <div key={idx} className="py-3 first:pt-0 last:pb-0">
-                  <code className="font-mono text-[13px] font-medium text-[var(--primary)]">
-                    {cap.tool}
-                  </code>
-                  <p className="mt-1 text-[13px] text-[var(--foreground)] m-0">
-                    {cap.desc}
-                  </p>
-                </div>
-              ))}
+            <p className="mt-2.5 text-sm text-[var(--foreground)] leading-relaxed">
+              {entry.verdict}
+            </p>
+
+            <div className="mt-5 pt-4 border-t border-[var(--border)]">
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                {mcpMsg.capabilitiesHeading}
+              </h3>
+              <div className="mt-3 divide-y divide-[var(--card-border)]">
+                {spec.capabilities.map((cap, idx) => (
+                  <div key={idx} className="py-3 first:pt-0 last:pb-0">
+                    <code className="font-mono text-[13px] font-medium text-[var(--primary)]">
+                      {cap.tool}
+                    </code>
+                    <p className="mt-1 text-[13px] text-[var(--foreground)] m-0 leading-relaxed">
+                      {cap.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
 
-          <section className="surface-panel p-5">
+          <section className="surface-panel p-5 sm:p-6">
             <h2 className="text-base font-semibold text-[var(--foreground)]">
               {mcpMsg.examplesHeading}
             </h2>
@@ -247,7 +216,28 @@ export function McpDetailView({
           </section>
         </div>
 
-        <aside className="lg:col-span-5 space-y-5">
+        <aside className="lg:col-span-4 space-y-5">
+          <CommandSwitcher
+            heading={mcpMsg.configHeading}
+            copyLabel={messages.detail.copyCurrentCmd}
+            copiedLabel={messages.submit.copiedToast}
+            footerNote={`${messages.detail.verifiedClients}${entry.clients.join(" · ")}`}
+            fullWidthCopy
+            tabs={[
+              { key: "cli", label: mcpMsg.tabCli, code: entry.commands.cli },
+              {
+                key: "cursor",
+                label: mcpMsg.tabCursor,
+                code: entry.commands.cursor ?? "",
+              },
+              {
+                key: "json",
+                label: mcpMsg.tabJson,
+                code: entry.commands.json ?? "",
+              },
+            ]}
+          />
+
           <section className="surface-panel p-5 space-y-4">
             <div>
               <h2 className="text-sm font-semibold text-[var(--success)]">
@@ -324,6 +314,25 @@ export function McpDetailView({
           )}
         </aside>
       </div>
+
+      {entry.curationTier === "auto" && (
+        <footer className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--content)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <strong className="text-[var(--foreground)] font-medium">
+              {messages.detail.autoBannerTitle}：
+            </strong>
+            {messages.detail.autoBannerBody}
+          </div>
+          <a
+            href={entry.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="secondary-btn shrink-0"
+          >
+            {messages.detail.openRepo} ↗
+          </a>
+        </footer>
+      )}
     </main>
   );
 }

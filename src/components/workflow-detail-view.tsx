@@ -143,27 +143,6 @@ export function WorkflowDetailView({
         </div>
       </section>
 
-      {entry.curationTier === "auto" && (
-        <section className="mt-5 surface-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
-              {messages.detail.autoBannerTitle}
-            </h2>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)] leading-relaxed m-0">
-              {messages.detail.autoBannerBody}
-            </p>
-          </div>
-          <a
-            href={entry.repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="secondary-btn shrink-0"
-          >
-            {messages.detail.openRepo} ↗
-          </a>
-        </section>
-      )}
-
       {/* 主体双栏 */}
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-6">
@@ -377,6 +356,25 @@ export function WorkflowDetailView({
           </section>
         </aside>
       </div>
+
+      {entry.curationTier === "auto" && (
+        <footer className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--content)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <strong className="text-[var(--foreground)] font-medium">
+              {messages.detail.autoBannerTitle}：
+            </strong>
+            {messages.detail.autoBannerBody}
+          </div>
+          <a
+            href={entry.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="secondary-btn shrink-0"
+          >
+            {messages.detail.openRepo} ↗
+          </a>
+        </footer>
+      )}
     </main>
   );
 }
