@@ -1,0 +1,128 @@
+slug: playwright-best-practices
+kind: skill
+name: playwright-best-practices
+repoKey: currents-dev/playwright-best-practices-skill#playwright-best-practices
+repoUrl: https://github.com/currents-dev/playwright-best-practices-skill
+scenario: 测试与调试
+sourceType: 社区标杆
+summaryZh: Currents 开源的高稳定性 Playwright 最佳实践 Skill：规范面向角色的定位器、自动等待断言、Fixture 隔离与 CI 冒烟用例编写，彻底告别偶发 Flaky 测试。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add currents-dev/playwright-best-practices-skill --skill playwright-best-practices
+  cursor: npx skills add currents-dev/playwright-best-practices-skill --skill playwright-best-practices --agent cursor
+  claude: npx skills add currents-dev/playwright-best-practices-skill --skill playwright-best-practices --agent claude-code
+securityNoteZh: 纯测试工程编写规范与模式库，测试账号与凭据应通过环境变量与 storageState 注入，禁止硬编码进仓库。
+reviewScore: 9.1
+seedMetrics:
+  popularityCount: 118815
+  commits30d: 14
+  trend7d: 18.2
+  sparkline7d:
+    - 52
+    - 58
+    - 64
+    - 70
+    - 77
+    - 84
+    - 91
+  updatedLabelZh: 3 天前更新
+status: active
+pairedSlugs:
+  - playwright-mcp
+  - verification-before-completion
+relatedWorkflowSlugs:
+  - gstack
+  - pstack
+detail:
+  verdictZh: 目前社区安装量最高的 Playwright 测试编写规范 Skill，最擅长把 AI 随手写出的“waitForTimeout + 脆弱 CSS 路径”一次性升级为稳定、可长期跑在 CI 里的冒烟与 E2E 套件。
+  prosZh:
+    - 强制优先采用 getByRole / getByLabel / getByTestId 等语义定位器与 Web-first 自动重试断言，显著降低 UI 微调导致的误报
+    - 涵盖登录态 storageState 复用、API Mock、Page Object 拆分与 CI 并行分片配置，直接适配团队级测试仓库
+    - 内置 Flaky 测试排障清单（Trace 查看、竞态等待与状态隔离），定位偶发失败效率极高
+  pitfallsZh:
+    - 规则覆盖面较全，仅做一次性临时探测脚本时可能略显规范偏重，更适合沉淀进项目的正式 smoke / e2e 套件
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 轻量 · 约 2.1k tokens
+    triggerMode: 编写 Playwright 冒烟/E2E 用例、修复偶发失败测试或配置 CI 测试流水线时触发
+    rules:
+      - 禁用脆弱的 CSS 嵌套选择器与硬编码 waitForTimeout，统一采用语义定位器（getByRole / getByLabel）和自动重试断言（expect(locator).toBeVisible()）。
+      - 每个测试通过独立 BrowserContext 与清理钩子保持状态隔离，登录态优先用 setup 项目生成 storageState 复用。
+      - CI 配置默认开启失败自动保留 trace 与 screenshot，确保一次定位偶发失败根因。
+    beforeAfter:
+      before: AI 写出充满 page.waitForTimeout(3000) 和 div > ul > li:nth-child(2) 的冒烟脚本，本地偶尔过、CI 一跑就红。
+      after: 输出基于 getByRole + Web-first 断言与 storageState 复用的干净冒烟用例，CI 连续 20 次稳定全绿。
+      prompt: 为 SpecRank 榜单页编写核心冒烟测试：验证 4 个分类 Tab 切换、关键词检索与进入工作流详情页
+      impactSummary: 语义定位器 + Web-first 断言 · 消除 Flaky 冒烟误报
+      visualKind: code
+      beforeSnippet: |-
+        await page.goto('/');
+        await page.waitForTimeout(3000);
+        await page.click('.tabs > button:nth-child(2)');
+        const rows = await page.locator('tbody tr').count();
+        expect(rows > 0).toBe(true);
+      afterSnippet: |-
+        await page.goto('/');
+        await page.getByRole('tab', { name: /Skill/ }).click();
+        await expect(page.getByRole('table')).toBeVisible();
+        await expect(page.getByRole('row')).toHaveCount(21);
+        await page.getByRole('link', { name: /gstack/i }).click();
+        await expect(page).toHaveURL(/\/workflows\/gstack/);
+      beforePoints:
+        - 依赖硬编码 3 秒死等和样式类名位置，网速略抖或改排版立刻失败
+        - 非重试布尔断言在异步渲染完成前直接抛错
+      afterPoints:
+        - 采用可访问性角色定位与 Web-first 自动等待断言，抗 UI 重构能力强
+        - 零魔法延时，CI 并发冒烟速度快且结果高度确定
+  i18n:
+    en:
+      verdict: The top community standard for authoring rock-solid Playwright smoke and E2E suites, turning brittle AI-generated scripts with arbitrary sleeps into deterministic CI checks.
+      pros:
+        - Enforces accessible user-facing locators (getByRole, getByLabel) and web-first auto-retrying assertions to eliminate flaky selectors.
+        - Covers storageState auth reuse, network mocking, Page Object structuring, and CI sharding out of the box.
+        - Includes a structured flaky-test triage checklist using Playwright Traces and strict test isolation.
+      pitfalls:
+        - More structured than needed for throwaway one-off scripts; shines brightest for committed project smoke and E2E suites.
+      specPayload:
+        kind: skill
+        tokenFootprint: Light · approx 2.1k tokens
+        triggerMode: Triggered when writing Playwright smoke or E2E tests, stabilizing flaky specs, or setting up CI pipelines.
+        rules:
+          - Never rely on brittle CSS chains or fixed waitForTimeout calls; prefer role-based locators and web-first auto-retrying assertions.
+          - Keep every test isolated with fresh contexts and reuse authenticated sessions via setup storageState.
+          - Enable trace-on-first-retry and failure screenshots in CI so flaky failures are immediately diagnosable.
+        beforeAfter:
+          before: Generates Playwright smoke tests full of waitForTimeout(3000) and positional nth-child selectors that pass locally and flake in CI.
+          after: Produces deterministic role-based smoke tests with web-first assertions that run fast and stay green across CI runs.
+          prompt: Write a Playwright smoke test for SpecRank verifying category tabs, keyword search, and navigation to a workflow detail page
+          impactSummary: Role locators + web-first assertions · Eliminates flaky CI smoke tests
+          visualKind: code
+          beforeSnippet: |-
+            await page.goto('/');
+            await page.waitForTimeout(3000);
+            await page.click('.tabs > button:nth-child(2)');
+            const rows = await page.locator('tbody tr').count();
+            expect(rows > 0).toBe(true);
+          afterSnippet: |-
+            await page.goto('/');
+            await page.getByRole('tab', { name: /Skills/ }).click();
+            await expect(page.getByRole('table')).toBeVisible();
+            await expect(page.getByRole('row')).toHaveCount(21);
+            await page.getByRole('link', { name: /gstack/i }).click();
+            await expect(page).toHaveURL(/\/workflows\/gstack/);
+          beforePoints:
+            - Fixed 3-second sleeps and positional CSS selectors break on minor DOM or latency shifts
+            - Non-retrying boolean assertions race against async rendering
+          afterPoints:
+            - Accessible role locators and auto-retrying assertions survive styling refactors cleanly
+            - Zero arbitrary sleeps for fast, deterministic smoke runs in CI
+      sourceHash: 92f89c52515fe060
+i18n:
+  en:
+    name: playwright-best-practices
+    summary: Currents' battle-tested Playwright skill for deterministic smoke and E2E suites using role locators, web-first assertions, auth state reuse, and flaky-test debugging.
+    securityNote: Pure testing guidelines; inject test credentials via environment variables and storageState rather than committing secrets.

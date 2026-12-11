@@ -1,0 +1,123 @@
+slug: browser-testing-with-devtools
+kind: skill
+name: browser-testing-with-devtools
+repoKey: addyosmani/agent-skills#browser-testing-with-devtools
+repoUrl: https://github.com/addyosmani/agent-skills
+scenario: 测试与调试
+sourceType: 社区标杆
+summaryZh: Chrome 团队专家 Addy Osmani 出品的 DevTools 浏览器实测 Skill：结合 Chrome DevTools MCP 实时检查 DOM、控制台报错、网络状态码与性能指标，让代理真正用眼睛验收页面。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add addyosmani/agent-skills --skill browser-testing-with-devtools
+  cursor: npx skills add addyosmani/agent-skills --skill browser-testing-with-devtools --agent cursor
+  claude: npx skills add addyosmani/agent-skills --skill browser-testing-with-devtools --agent claude-code
+securityNoteZh: 依赖本地 Chrome DevTools MCP 协议连接测试浏览器实例，避免直接附着到存有个人生产敏感 Cookie 的日常浏览器配置目录。
+reviewScore: 9.2
+seedMetrics:
+  popularityCount: 84692
+  commits30d: 16
+  trend7d: 15.8
+  sparkline7d:
+    - 50
+    - 56
+    - 61
+    - 68
+    - 74
+    - 81
+    - 88
+  updatedLabelZh: 3 天前更新
+status: active
+pairedSlugs:
+  - chrome-devtools-mcp
+  - systematic-debugging
+relatedWorkflowSlugs:
+  - fullstack-nextjs-flow
+detail:
+  verdictZh: 把静态改代码和真实浏览器运行时打通的极佳冒烟与排障 Skill，特别适合排查 4xx/5xx 接口异常、水合告警、白屏与首屏加载缓慢问题。
+  prosZh:
+    - 强制在真实浏览器中同步核查 Console 日志、Network 请求状态与渲染后 DOM，一次抓出静态编译看不见的运行时缺陷
+    - 天然衔接 Chrome DevTools MCP 的性能 Trace 与截屏能力，功能冒烟与首屏性能巡检一步到位
+    - 流程克制清晰，改完样式或接口后几步就能拿到可验证的运行时报告
+  pitfallsZh:
+    - 必须先配置好 chrome-devtools MCP Server 才能发挥完整能力
+    - 涉及真实线上受鉴权保护页面时，建议使用独立测试账号的隔离浏览器上下文
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 轻量 · 约 1.6k tokens
+    triggerMode: 开发 Web 页面、排查前端运行时报错或上线前通过 DevTools 跑真浏览器冒烟时触发
+    rules:
+      - 任何前端修改后必须打开真实页面检查 Console 异常与失败的 Network 请求（4xx/5xx），不只依赖构建退出码。
+      - 排查渲染错位或点击无效时先抓实时 DOM 快照与计算样式，禁止凭印象盲猜 CSS 覆盖规则。
+      - 验证完成后输出网络健康度、零 Console 错误与视觉截图证据。
+    beforeAfter:
+      before: 接口路径改名后仅看本地编译通过就交付，未查浏览器 Network 面板，结果线上页面静默发出 404 请求导致列表空白。
+      after: 通过 DevTools MCP 实跑页面，第一时间捕获 404 接口路径与 hydration 警告并修复，复测全绿零异常。
+      prompt: 用 Chrome DevTools 打开线上页面做一次冒烟检查，核对接口状态码、Console 报错和桌面端布局溢出
+      impactSummary: 真浏览器 Console + Network 联动巡检 · 零盲猜排障
+      visualKind: terminal
+      beforeSnippet: |-
+        $ pnpm build -> ✓ Compiled successfully
+        AI: "页面构建成功，改动已生效。"
+        # 浏览器实际运行时: GET /api/entries -> 404 Not Found
+        # Console: Uncaught SyntaxError: Unexpected token '<'
+      afterSnippet: |-
+        [DevTools] Open https://spec.dshai.net/ -> HTTP 200
+        [DevTools] Network audit: 18 requests, 0 failed (4xx/5xx = 0)
+        [DevTools] Console audit: 0 errors, 0 hydration warnings
+        [DevTools] Viewport 1280x800: scrollWidth 1265 <= clientWidth 1280 (PASS)
+      beforePoints:
+        - 把构建通过误当成运行时可用，漏掉 404 接口与客户端水合报错
+        - 排障靠反复修改猜代码，缺乏真实网络与 DOM 现场证据
+      afterPoints:
+        - 自动巡检 Network 失败请求、Console 报错与视口溢出指标
+        - 拿真实运行时证据定位根因并做二次复验
+  i18n:
+    en:
+      verdict: An indispensable runtime verification skill by Chrome's Addy Osmani that connects your coding agent directly to live browser DOM, console logs, network requests, and performance traces.
+      pros:
+        - Audits Console errors, failed Network requests (4xx/5xx), and rendered DOM together to catch runtime regressions builds miss.
+        - Integrates seamlessly with Chrome DevTools MCP for screenshots and Core Web Vitals checks in one pass.
+        - Fast, focused verification workflow suited to every frontend and full-stack change.
+      pitfalls:
+        - Requires chrome-devtools MCP server to be configured in your client.
+        - Use an isolated test profile rather than attaching to a personal browser containing sensitive production cookies.
+      specPayload:
+        kind: skill
+        tokenFootprint: Light · approx 1.6k tokens
+        triggerMode: Triggered when building web UIs, triaging runtime browser bugs, or running pre-ship DevTools smoke checks.
+        rules:
+          - Inspect live Console logs and Network status codes (4xx/5xx) in a real browser after every frontend change rather than relying on build status alone.
+          - Capture rendered DOM snapshots and computed styles before proposing layout or interaction fixes.
+          - Conclude with concrete runtime evidence covering network health, zero console errors, and visual checks.
+        beforeAfter:
+          before: Ships an API route rename after a green build without checking the Network tab, leaving the live page silently failing with 404 responses.
+          after: Opens the live page via DevTools MCP, flags the 404 endpoint and hydration warning immediately, fixes both, and verifies a clean run.
+          prompt: Run a Chrome DevTools smoke audit on the live page checking network status codes, console errors, and desktop layout overflow
+          impactSummary: Live Console + Network runtime audit · Zero guesswork debugging
+          visualKind: terminal
+          beforeSnippet: |-
+            $ pnpm build -> ✓ Compiled successfully
+            AI: "Build passed, the changes are live and working."
+            # Actual runtime: GET /api/entries -> 404 Not Found
+            # Console: Uncaught SyntaxError: Unexpected token '<'
+          afterSnippet: |-
+            [DevTools] Open https://spec.dshai.net/ -> HTTP 200
+            [DevTools] Network audit: 18 requests, 0 failed (4xx/5xx = 0)
+            [DevTools] Console audit: 0 errors, 0 hydration warnings
+            [DevTools] Viewport 1280x800: scrollWidth 1265 <= clientWidth 1280 (PASS)
+          beforePoints:
+            - Treats compile success as runtime health, missing 404 APIs and hydration errors
+            - Debugs by guesswork without inspecting live browser network or DOM state
+          afterPoints:
+            - Audits failed network responses, console errors, and horizontal overflow automatically
+            - Grounds every fix and completion claim in real browser telemetry
+      sourceHash: 97798c44f5f11ff0
+i18n:
+  en:
+    name: browser-testing-with-devtools
+    summary: Addy Osmani's browser verification skill powered by Chrome DevTools MCP for live DOM inspection, console/network smoke checks, and runtime performance profiling.
+    securityNote: Connects to a local Chrome DevTools MCP instance; isolate test profiles from personal browser sessions holding production credentials.

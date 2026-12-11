@@ -4,10 +4,10 @@ import { loadYamlCatalog } from "@/lib/content-loader";
 describe("content-loader YAML 精选内容完整性校验", () => {
   it("全部精编工作流、MCP 与 Skill 均通过 Zod 与交叉引用校验", () => {
     const { entries } = loadYamlCatalog();
-    expect(entries.length).toBeGreaterThanOrEqual(18);
+    expect(entries.length).toBeGreaterThanOrEqual(24);
     expect(entries.filter((e) => e.kind === "workflow").length).toBe(6);
     expect(entries.filter((e) => e.kind === "mcp").length).toBe(7);
-    expect(entries.filter((e) => e.kind === "skill").length).toBe(5);
+    expect(entries.filter((e) => e.kind === "skill").length).toBeGreaterThanOrEqual(11);
 
     for (const entry of entries) {
       expect(entry.overallScore).toBeGreaterThan(0);

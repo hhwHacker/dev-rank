@@ -1,0 +1,122 @@
+slug: webapp-testing
+kind: skill
+name: webapp-testing
+repoKey: anthropics/skills#webapp-testing
+repoUrl: https://github.com/anthropics/skills
+scenario: 测试与调试
+sourceType: 官方维护
+summaryZh: Anthropic 官方 Web 应用冒烟与交互测试 Skill：基于 Playwright 自动托管本地开发服生命周期，完成页面渲染校验、交互冒烟、日志捕获与截图留证。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add anthropics/skills --skill webapp-testing
+  cursor: npx skills add anthropics/skills --skill webapp-testing --agent cursor
+  claude: npx skills add anthropics/skills --skill webapp-testing --agent claude-code
+securityNoteZh: 仅针对本地开发服务或显式指定的测试环境执行 Playwright 冒烟脚本，切勿对未授权生产库执行写操作测试。
+reviewScore: 9.3
+seedMetrics:
+  popularityCount: 229548
+  commits30d: 22
+  trend7d: 14.6
+  sparkline7d:
+    - 62
+    - 67
+    - 71
+    - 76
+    - 81
+    - 86
+    - 92
+  updatedLabelZh: 2 天前更新
+status: active
+pairedSlugs:
+  - playwright-mcp
+  - verification-before-completion
+relatedWorkflowSlugs:
+  - gstack
+  - fullstack-nextjs-flow
+detail:
+  verdictZh: Anthropic 官方出品的 Web 冒烟测试标杆 Skill，内置多服务启停辅助脚本，能把“口头检查前端代码”直接升级为真实浏览器自动拉起服务并跑完交互验收。
+  prosZh:
+    - 内置 with_server.py 辅助脚本自动管理前后端本地服务启停与端口就绪探测，测试完毕自动回收进程不留僵尸端口
+    - 明确区分静态 HTML 与动态 SPA 冒烟策略，先等待 networkidle 并侦察真实 DOM 再编写断言，大幅减少盲猜选择器失败
+    - 同步捕获控制台错误、页面未捕获异常与视觉截图，提供可复核的冒烟证据
+  pitfallsZh:
+    - 本地首次使用需确保 Python 与 Playwright 浏览器二进制已安装
+    - 默认定位在快速交互冒烟与排障，不替代长期维护的完整回归测试框架配置
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 轻中量 · 约 1.8k tokens
+    triggerMode: 改完前端页面、需要拉起本地服务跑 Web 冒烟测试或排查交互异常时触发
+    rules:
+      - 优先使用内置 scripts/with_server.py 管理前后端本地服务生命周期，不手写易泄漏进程的后台 sleep 启停命令。
+      - 动态 Web 应用必须先等待 networkidle 并执行一次 DOM 侦察（reconnaissance），确认真实按钮与状态后再写交互脚本。
+      - 冒烟结束必须汇总页面状态码、Console 报错与关键交互截图，避免只靠静态读代码断言“页面正常”。
+    beforeAfter:
+      before: 改完登录与列表筛选逻辑后直接口头汇报“前端正常”，未拉起服务实测，上线后才发现点击筛选按钮触发前端空指针白屏。
+      after: 自动托管启动开发服并用 Playwright 走完首屏加载、筛选切换与控制台监控，当场拦截 1 处客户端异常并截图复验通过。
+      prompt: 拉起本地 Next.js 服务，对首页分类切换、搜索筛选与弹窗提交跑一轮 Web 冒烟测试并检查控制台报错
+      impactSummary: 自动拉起服务跑真浏览器冒烟 · 拦截隐性白屏与报错
+      visualKind: terminal
+      beforeSnippet: |-
+        AI: "已检查组件代码，筛选与弹窗逻辑看起来没有问题。"
+        # 未启动服务、未在浏览器中实际点击验证
+        上线后控制台报错: TypeError: Cannot read properties of undefined
+      afterSnippet: |-
+        $ python scripts/with_server.py --server "pnpm dev" --port 3000 -- python smoke.py
+        ✓ GET / -> HTTP 200 (0 console errors, 0 pageerrors)
+        ✓ Switch tab [Skill] -> 20 rows rendered, screenshot saved
+        ✓ Open submit dialog & validate form -> OK (server cleanly stopped)
+      beforePoints:
+        - 只静态阅读 JSX 代码就宣布通过，遗漏真实运行时事件与空值异常
+        - 手动拉起后台 dev server 常留下残留端口进程
+      afterPoints:
+        - 内置服务托管脚本自动启动、等待端口就绪并在冒烟后干净关闭进程
+        - 真实 Playwright 走通首屏与关键交互，输出 0 报错与截图实证
+  i18n:
+    en:
+      verdict: Anthropic's official web smoke-testing skill that upgrades static frontend inspection into real Playwright browser verification with automatic local server lifecycle management.
+      pros:
+        - Bundles with_server.py to start, wait for, and cleanly tear down single or multi-server local stacks without orphan processes.
+        - Enforces a reconnaissance-first workflow (wait for networkidle, inspect live DOM) before writing assertions, eliminating brittle guessed selectors.
+        - Captures console errors, uncaught page exceptions, and visual screenshots as concrete smoke-test evidence.
+      pitfalls:
+        - Requires local Python and Playwright browser binaries installed on first run.
+        - Designed for fast interactive smoke verification rather than replacing full CI regression suites.
+      specPayload:
+        kind: skill
+        tokenFootprint: Light-medium · approx 1.8k tokens
+        triggerMode: Triggered after frontend changes when verifying a local web app, running browser smoke checks, or debugging UI interactions.
+        rules:
+          - Manage local frontend/backend server lifecycles via scripts/with_server.py instead of ad-hoc background processes and fragile sleeps.
+          - For dynamic apps, wait for networkidle and inspect the rendered DOM before authoring click and assertion steps.
+          - Report HTTP status, console/page errors, and key screenshots before declaring the UI healthy.
+        beforeAfter:
+          before: Reads modified JSX statically and claims the filter UI works, leaving a runtime null-reference crash undiscovered until manual testing.
+          after: Boots the dev server automatically, runs a Playwright smoke pass across tabs, search, and modal submit, catches the runtime error, and verifies a clean re-run.
+          prompt: Start the local Next.js server and run a Playwright smoke test covering category tabs, search filtering, modal validation, and console errors
+          impactSummary: Auto-managed server + real browser smoke pass · Catches runtime UI crashes early
+          visualKind: terminal
+          beforeSnippet: |-
+            AI: "Reviewed the component code—tab switching and modal logic look solid."
+            # Server never started, no real browser clicks executed
+            Production Console: TypeError: Cannot read properties of undefined
+          afterSnippet: |-
+            $ python scripts/with_server.py --server "pnpm dev" --port 3000 -- python smoke.py
+            ✓ GET / -> HTTP 200 (0 console errors, 0 pageerrors)
+            ✓ Switch tab [Skills] -> 20 rows rendered, screenshot saved
+            ✓ Open submit dialog & validate form -> OK (server cleanly stopped)
+          beforePoints:
+            - Declares frontend work complete from static code inspection alone
+            - Ad-hoc background dev servers frequently leave dangling port processes
+          afterPoints:
+            - Managed helper starts the server, waits for readiness, and tears it down cleanly
+            - Verifies critical flows in a real browser with zero console errors and screenshot proof
+      sourceHash: 8a40684c9e77b2e6
+i18n:
+  en:
+    name: webapp-testing
+    summary: Anthropic's official Playwright smoke-testing toolkit for booting local web apps, validating critical UI flows, capturing console logs, and taking verification screenshots.
+    securityNote: Run Playwright smoke scripts only against local dev servers or authorized staging targets; avoid destructive mutations on production data.

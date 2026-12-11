@@ -1,0 +1,130 @@
+slug: e2e-testing-patterns
+kind: skill
+name: e2e-testing-patterns
+repoKey: wshobson/agents#e2e-testing-patterns
+repoUrl: https://github.com/wshobson/agents
+scenario: 测试与调试
+sourceType: 社区精选
+summaryZh: 面向 Playwright 与 Cypress 的端到端与冒烟测试架构 Skill：系统化设计核心业务路径冒烟套件、测试数据工厂、跨浏览器矩阵与 CI 快速门禁策略。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add wshobson/agents --skill e2e-testing-patterns
+  cursor: npx skills add wshobson/agents --skill e2e-testing-patterns --agent cursor
+  claude: npx skills add wshobson/agents --skill e2e-testing-patterns --agent claude-code
+securityNoteZh: 遵循生产安全冒烟原则：涉及数据写入的 E2E 用例应使用独立测试租户或清理钩子，禁止污染真实生产业务数据。
+reviewScore: 8.9
+seedMetrics:
+  popularityCount: 26162
+  commits30d: 15
+  trend7d: 12.4
+  sparkline7d:
+    - 48
+    - 52
+    - 55
+    - 60
+    - 65
+    - 70
+    - 76
+  updatedLabelZh: 4 天前更新
+status: active
+pairedSlugs:
+  - playwright-mcp
+  - playwright-best-practices
+relatedWorkflowSlugs:
+  - pstack
+  - gstack
+detail:
+  verdictZh: 从 0 到 1 给团队搭建分层测试金字塔（2 分钟冒烟门禁 + 全量 E2E 回归）时非常顺手的模式库 Skill，帮你避免把所有边缘场景堆进慢吞吞的大而全 E2E。
+  prosZh:
+    - 清晰拆分“发布必跑 2 分钟核心冒烟集（@smoke）”与“夜间全量回归集”，兼顾上线速度与覆盖率
+    - 覆盖 Playwright / Cypress 双框架通用架构模式：测试数据工厂、认证缓存、API 拦截与多浏览器 CI 编排
+    - 对关键用户旅程（登录、搜索、下单/提交）提供可落地的断言粒度建议
+  pitfallsZh:
+    - 偏重套件架构与测试分层设计，日常临时单页排障建议搭配 browser-qa 或 webapp-testing
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 轻量 · 约 2.0k tokens
+    triggerMode: 规划项目 E2E/冒烟测试体系、标记 @smoke 发布门禁或治理超慢测试流水线时触发
+    rules:
+      - 按业务关键度严格区分 @smoke 快速冒烟套件（< 2 分钟、覆盖核心闭环）与完整回归套件，禁止把低频边缘用例塞进 PR 阻塞门禁。
+      - 所有测试数据由独立工厂动态生成并在 teardown 自动清理，保证并发执行互不干扰。
+      - 优先通过 API 准备前置状态、仅在 UI 层验证核心用户路径，大幅压缩冒烟耗时。
+    beforeAfter:
+      before: 把 60 个零散 UI 测试混在一个目录里串行跑 18 分钟，每次发版都要等半天，团队干脆跳过 E2E。
+      after: 抽离出 6 条高价值 @smoke 冒烟路径（90 秒跑完）作为发版必过门禁，其余回归按并发分片放入夜间流水线。
+      prompt: 为 Next.js 榜单站设计分层测试结构：拆出 2 分钟内跑完的 @smoke 冒烟套件并给出 Playwright 配置
+      impactSummary: 分离 @smoke 极速门禁与全量回归 · 发版验证缩至 2 分钟内
+      visualKind: code
+      beforeSnippet: |-
+        // 所有用例混在一起串行执行，每次发版耗时 18 分钟
+        test('check footer copyright year', ...);
+        test('check all 30 filter combinations', ...);
+        test('check homepage loads', ...);
+      afterSnippet: |-
+        // 标记核心发布冒烟集：npx playwright test --grep @smoke（< 90s）
+        test('home & bilingual routes render @smoke', async ({ page }) => {
+          await expect(page.getByRole('table')).toBeVisible();
+        });
+        test('workflow detail & skill roster @smoke', async ({ page }) => {
+          await page.goto('/workflows/gstack/skills');
+          await expect(page.getByRole('row')).toHaveCount(21);
+        });
+      beforePoints:
+        - 把低优先文案检查和核心链路混在一个大套件里，CI 反馈慢到没人愿意等
+        - 用例间共享写死的测试数据，并发一开就互相踩踏失败
+      afterPoints:
+        - 用 @smoke 标签精准圈定发版必跑的核心业务路径，90 秒内给出上线结论
+        - 前置数据隔离与并发分片开箱即用，长期可维护
+  i18n:
+    en:
+      verdict: A pragmatic architecture skill for structuring Playwright and Cypress suites into fast 2-minute @smoke release gates and scalable nightly E2E regressions.
+      pros:
+        - Separates release-blocking @smoke suites from deep regression runs so deployments stay fast without sacrificing core coverage.
+        - Covers cross-framework patterns including test data factories, auth caching, network stubbing, and CI sharding.
+        - Keeps assertions focused on critical user journeys rather than fragile implementation details.
+      pitfalls:
+        - Geared toward suite design and testing standards; pair with browser-qa or webapp-testing for ad-hoc visual triage.
+      specPayload:
+        kind: skill
+        tokenFootprint: Light · approx 2.0k tokens
+        triggerMode: Triggered when architecting E2E/smoke suites, introducing @smoke release gates, or fixing slow test pipelines.
+        rules:
+          - Separate fast release-blocking @smoke suites (under 2 minutes on critical paths) from full nightly regressions.
+          - Generate isolated test data per run and clean it up in teardown so parallel workers never collide.
+          - Seed preconditions via APIs and reserve UI clicks strictly for the user journey under test.
+        beforeAfter:
+          before: Runs 60 mixed UI checks serially for 18 minutes on every deploy until developers start skipping E2E altogether.
+          after: Carves out 6 high-signal @smoke checks completing in under 90 seconds for every deploy while sharding full regressions nightly.
+          prompt: Design a tiered Playwright testing setup for SpecRank with a sub-2-minute @smoke release suite
+          impactSummary: Dedicated @smoke gate vs nightly regression · Sub-2-min deploy confidence
+          visualKind: code
+          beforeSnippet: |-
+            // All specs mixed serially — 18 min per release
+            test('check footer copyright year', ...);
+            test('check all 30 filter combinations', ...);
+            test('check homepage loads', ...);
+          afterSnippet: |-
+            // Fast deploy gate: npx playwright test --grep @smoke (< 90s)
+            test('home & bilingual routes render @smoke', async ({ page }) => {
+              await expect(page.getByRole('table')).toBeVisible();
+            });
+            test('workflow detail & skill roster @smoke', async ({ page }) => {
+              await page.goto('/workflows/gstack/skills');
+              await expect(page.getByRole('row')).toHaveCount(21);
+            });
+          beforePoints:
+            - Mixes low-value UI assertions into release gates, stalling every deployment
+            - Shared hardcoded fixtures break as soon as parallel execution is enabled
+          afterPoints:
+            - "@smoke tags isolate critical release paths for crisp 90-second feedback"
+            - Isolated fixtures and sharding keep suites maintainable as coverage grows
+      sourceHash: 71ad4945ae81a737
+i18n:
+  en:
+    name: e2e-testing-patterns
+    summary: End-to-end and smoke-testing architecture patterns for Playwright and Cypress covering @smoke release gates, fixture isolation, and CI sharding.
+    securityNote: Follow production-safe smoke practices; run mutating E2E tests only against isolated staging tenants with automatic teardown.

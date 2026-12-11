@@ -156,6 +156,7 @@ async function main(): Promise<void> {
               reviewScore:
                 item.reviewScore !== null ? item.reviewScore.toFixed(1) : null,
               popularityCount: item.popularityCount,
+              popularityUnit: item.popularityUnit,
               trend7d: item.trend7d !== null ? item.trend7d.toFixed(2) : null,
               sparkline7d: item.sparkline7d,
               status: item.status,

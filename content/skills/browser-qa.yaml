@@ -1,0 +1,120 @@
+slug: browser-qa
+kind: skill
+name: browser-qa
+repoKey: affaan-m/ecc#browser-qa
+repoUrl: https://github.com/affaan-m/ecc
+scenario: 测试与调试
+sourceType: 社区精选
+summaryZh: 专攻部署后全自动 UI 冒烟与视觉回归的 QA Skill：联动浏览器 MCP 巡检控制台报错、Core Web Vitals、表单交互、三断点截图与无障碍检查，直接给出 SHIP / DO-NOT-SHIP 发布结论。
+clients:
+  - Claude Code
+  - Cursor
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add affaan-m/ecc --skill browser-qa
+  cursor: npx skills add affaan-m/ecc --skill browser-qa --agent cursor
+  claude: npx skills add affaan-m/ecc --skill browser-qa --agent claude-code
+securityNoteZh: 面向预发（Staging）或生产只读页面巡检；测试表单与登录交互时务必使用专用测试账号，不触发真实扣费或外部通知。
+reviewScore: 9
+seedMetrics:
+  popularityCount: 13267
+  commits30d: 18
+  trend7d: 24.5
+  sparkline7d:
+    - 38
+    - 44
+    - 51
+    - 59
+    - 68
+    - 77
+    - 86
+  updatedLabelZh: 2 天前更新
+status: active
+pairedSlugs:
+  - playwright-mcp
+  - chrome-devtools-mcp
+relatedWorkflowSlugs:
+  - gstack
+  - fullstack-nextjs-flow
+detail:
+  verdictZh: 最贴合“代码刚推上 Staging / 线上，立刻自动跑一轮全维度发布冒烟”场景的 Skill，不仅查报错，还把三端响应式截屏和最终能不能发版（SHIP / DO-NOT-SHIP）一次性收口。
+  prosZh:
+    - 一键串起 Console 报错冒烟、Core Web Vitals 基础指标、表单/鉴权关键路径、桌面/平板/手机三断点视觉检查与 axe-core 无障碍审计
+    - 强制产出结构化的 SHIP / DO-NOT-SHIP 发布裁决与问题分级清单，极适合作为发版前最后一道自动化 QA 门禁
+    - 兼容 Playwright MCP、Chrome DevTools MCP 与 Puppeteer 多种浏览器自动化底座
+  pitfallsZh:
+    - 全套三断点 + 无障碍巡检耗时略长于极简 HTTP 探活，建议按改动范围指定受影响页面 URL 列表
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 轻中量 · 约 1.9k tokens
+    triggerMode: 前端 PR 评审、部署到预发/预览环境后或正式发版前需要一站式浏览器 QA 冒烟时触发
+    rules:
+      - 每次发版冒烟必须覆盖目标页面的 Console 报错、未捕获异常、HTTP 失败请求与基础加载指标（LCP/CLS）。
+      - 视觉与布局巡检至少验证桌面与移动端断点是否存在横向溢出、按钮折行错位或遮挡。
+      - 报告结尾必须基于实测证据给出明确的 SHIP 或 DO-NOT-SHIP 裁决及阻塞项清单。
+    beforeAfter:
+      before: 发版后自己随便点一下首页觉得能打开就收工，没发现英文版工作流卡片按钮折行错位与详情页移动端横向溢出。
+      after: 自动巡检关键 URL 的控制台、交互与多断点截图，直接定位按钮换行与溢出缺陷并标出 DO-NOT-SHIP，修完复测全绿再放行。
+      prompt: 对 https://spec.dshai.net/workflows/gstack/skills 跑一轮上线后 browser-qa 冒烟验收，输出 Console、断点布局与 SHIP 结论
+      impactSummary: 发布后多维度 UI 冒烟 · 明确给出 SHIP / DO-NOT-SHIP 裁决
+      visualKind: terminal
+      beforeSnippet: |-
+        开发者手动点开首页 -> "能打开，应该没问题"
+        # 漏检：/en?tab=workflow 英文按钮折行错位、移动端表格撑破视口
+      afterSnippet: |-
+        [browser-qa] Target: https://spec.dshai.net/workflows/gstack/skills
+        ✓ Console & Network smoke: 0 errors, 0 failed requests
+        ✓ Breakpoints (1280px / 768px / 390px): 0 horizontal overflow
+        ✓ Interactions: search filter + pagination + copy button PASS
+        Verdict: SHIP (0 blockers, 0 warnings)
+      beforePoints:
+        - 靠人工随手点首页验收，极易漏掉多语言、移动端与隐性控制台报错
+        - 缺乏统一的上线放行标准，问题经常上线后才被用户截屏反馈
+      afterPoints:
+        - 自动化走完报错冒烟、核心交互与响应式断点截图留证
+        - 给出清晰可追溯的 SHIP / DO-NOT-SHIP 发布裁决
+  i18n:
+    en:
+      verdict: Purpose-built for post-deploy staging and preview QA smoke passes, bundling console-error checks, interactions, multi-breakpoint visual audits, and a crisp SHIP / DO-NOT-SHIP verdict.
+      pros:
+        - Combines console-error and Core Web Vitals smoke checks, form/auth interaction validation, three-breakpoint screenshots, and axe-core accessibility audits.
+        - Ends every run with an explicit SHIP or DO-NOT-SHIP release gate decision backed by severity-ranked findings.
+        - Works cleanly across Playwright MCP, Chrome DevTools MCP, and Puppeteer browser backends.
+      pitfalls:
+        - Running full multi-breakpoint plus accessibility sweeps across dozens of pages takes longer than simple liveness checks; scope to affected routes.
+      specPayload:
+        kind: skill
+        tokenFootprint: Light-medium · approx 1.9k tokens
+        triggerMode: Triggered after staging/preview deployments, during frontend PR reviews, or before releasing UI changes.
+        rules:
+          - Always check console errors, uncaught exceptions, failed network requests, and basic Core Web Vitals on every target route.
+          - Inspect desktop and mobile breakpoints for horizontal overflow, misaligned wrapped buttons, or clipped elements.
+          - Conclude with an evidence-backed SHIP or DO-NOT-SHIP verdict listing any blocking defects.
+        beforeAfter:
+          before: Clicks the homepage briefly after deploy and assumes everything works, missing wrapped English buttons and mobile table overflow.
+          after: Runs automated console, interaction, and multi-breakpoint smoke checks across affected routes, flags blockers as DO-NOT-SHIP, and confirms SHIP after fixes.
+          prompt: Run a post-deploy browser-qa smoke check on https://spec.dshai.net/workflows/gstack/skills covering console errors, breakpoints, and SHIP verdict
+          impactSummary: Automated post-deploy UI smoke pass · Clear SHIP / DO-NOT-SHIP gate
+          visualKind: terminal
+          beforeSnippet: |-
+            Manual glance at homepage -> "Loads fine, looks good!"
+            # Missed: wrapped English CTA buttons on /en?tab=workflow & mobile overflow
+          afterSnippet: |-
+            [browser-qa] Target: https://spec.dshai.net/workflows/gstack/skills
+            ✓ Console & Network smoke: 0 errors, 0 failed requests
+            ✓ Breakpoints (1280px / 768px / 390px): 0 horizontal overflow
+            ✓ Interactions: search filter + pagination + copy button PASS
+            Verdict: SHIP (0 blockers, 0 warnings)
+          beforePoints:
+            - Ad-hoc manual spot checks routinely miss localized views, mobile breakpoints, and silent console errors
+            - No clear go/no-go quality gate before announcing a deployment
+          afterPoints:
+            - Verifies console health, core UI interactions, and responsive breakpoints automatically
+            - Produces an auditable SHIP / DO-NOT-SHIP release verdict
+      sourceHash: 59a1bcba5fad3c84
+i18n:
+  en:
+    name: browser-qa
+    summary: Automated post-deploy UI smoke verification skill checking console errors, Core Web Vitals, interactions, responsive screenshots, and accessibility with a SHIP / DO-NOT-SHIP verdict.
+    securityNote: Intended for staging previews or read-only production sweeps; use isolated test accounts for form/auth flows and avoid destructive writes.

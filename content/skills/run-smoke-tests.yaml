@@ -1,0 +1,122 @@
+slug: run-smoke-tests
+kind: skill
+name: run-smoke-tests
+repoKey: cursor/plugins#run-smoke-tests
+repoUrl: https://github.com/cursor/plugins
+scenario: 测试与调试
+sourceType: 官方维护
+summaryZh: Cursor 官方插件生态的 Playwright 冒烟测试执行 Skill：专注快速跑通现有冒烟套件、精准分析失败堆栈与快照并在代码修复后闭环复验。
+clients:
+  - Cursor
+  - Claude Code
+  - Codex
+  - Antigravity
+commands:
+  cli: npx skills add cursor/plugins --skill run-smoke-tests
+  cursor: npx skills add cursor/plugins --skill run-smoke-tests --agent cursor
+  claude: npx skills add cursor/plugins --skill run-smoke-tests --agent claude-code
+securityNoteZh: 执行本地 Playwright 冒烟命令前请确认 .env 中的测试目标 URL 指向本地或预发环境，避免误写生产数据。
+reviewScore: 8.8
+seedMetrics:
+  popularityCount: 2377
+  commits30d: 19
+  trend7d: 21
+  sparkline7d:
+    - 34
+    - 41
+    - 48
+    - 54
+    - 62
+    - 70
+    - 79
+  updatedLabelZh: 2 天前更新
+status: active
+pairedSlugs:
+  - playwright-best-practices
+  - verification-before-completion
+relatedWorkflowSlugs:
+  - pstack
+  - gstack
+detail:
+  verdictZh: 极其轻量、直奔主题的官方冒烟执行闭环 Skill：不等你手动敲命令、不贴一堆无用日志，直接帮你跑冒烟 → 诊断红灯根因 → 修复并二次跑绿。
+  prosZh:
+    - 规则聚焦“运行 → 失败定位 → 修复复验”闭环，上下文占用极低，适合高频触发
+    - 自动从失败的 Playwright 输出与 Trace 中提炼真实报错点，避免反复盲改测试代码掩盖真 Bug
+    - 与 Cursor / Claude Code 终端无缝配合，和 pstack / playwright-best-practices 互补性极强
+  pitfallsZh:
+    - 假设项目已存在基础 Playwright 冒烟脚本；若项目尚未搭建测试，需先搭配 playwright-best-practices 或 webapp-testing 初始化
+  specPayloadZh:
+    kind: skill
+    tokenFootprint: 极轻 · 约 0.9k tokens
+    triggerMode: 改完核心业务代码后需要一键执行项目冒烟测试、排查失败用例并验证修复时触发
+    rules:
+      - 优先运行定向冒烟套件而非冗长全量回归，快速拿到第一手通过/失败结果。
+      - 冒烟红灯时先区分是应用代码真 Bug 还是测试选择器漂移，禁止通过删除或放宽断言蒙混过关。
+      - 每次修复后必须重跑先前失败的冒烟用例与完整冒烟集，确认退出码为 0 后再交付。
+    beforeAfter:
+      before: 改完路由与中间件后未跑项目冒烟，或看到冒烟报错就随手把断言注释掉让测试变绿。
+      after: 自动执行冒烟套件捕获中间件 307 误跳转问题，精准修补业务代码后重跑全绿（exit 0）。
+      prompt: 执行项目 Playwright 冒烟测试，若存在失败用例则定位根因、修复并重新跑通
+      impactSummary: 跑冒烟 → 定位真根因 → 修复复验全绿闭环
+      visualKind: terminal
+      beforeSnippet: |-
+        $ npx playwright test --grep @smoke
+        FAIL 1 failed: Googlebot / redirected 307 -> /en
+        AI: "我先跳过这条测试，其他都通过了。"
+      afterSnippet: |-
+        $ npx playwright test --grep @smoke
+        FAIL 1 failed: src/proxy.ts redirected crawler with Accept-Language
+        -> Fix crawler bypass in src/proxy.ts (no assertion weakened)
+        $ npx playwright test --grep @smoke
+        ✓ 6 passed (18.4s, exit 0)
+      beforePoints:
+        - 改动后忘记执行冒烟，或遇到失败用例倾向修改/弱化测试掩盖问题
+        - 面对长篇 Playwright 报错日志抓不住真正失败点
+      afterPoints:
+        - 高频自动运行定向冒烟，严格区分产品 Bug 与测试漂移
+        - 修完业务代码后必须重跑原失败用例拿到 exit 0 实证
+  i18n:
+    en:
+      verdict: Cursor's lightweight official smoke-test execution skill focused on the fast run -> diagnose -> fix -> re-verify loop without bloating context.
+      pros:
+        - Ultra-compact rules tailored for frequent post-edit smoke runs and rapid failure triage.
+        - Forces root-cause diagnosis from Playwright error logs and traces instead of weakening assertions to fake green runs.
+        - Pairs naturally with playwright-best-practices and pstack workflows.
+      pitfalls:
+        - Expects an existing Playwright smoke suite in the repo; pair with webapp-testing or playwright-best-practices to bootstrap tests first.
+      specPayload:
+        kind: skill
+        tokenFootprint: Very light · approx 0.9k tokens
+        triggerMode: Triggered after core edits when running Playwright smoke tests, debugging failures, and verifying fixes.
+        rules:
+          - Run the targeted smoke suite first for rapid pass/fail feedback before heavy full regressions.
+          - Separate genuine app regressions from selector drift; never silence a failure by deleting or loosening assertions.
+          - Re-run previously failing specs plus the full smoke suite after fixing and confirm exit code 0.
+        beforeAfter:
+          before: Skips smoke tests after middleware changes, or comments out a failing assertion just to make the run green.
+          after: Runs the smoke suite, isolates a crawler 307 redirect bug in src/proxy.ts, fixes the source, and re-runs to a clean exit 0.
+          prompt: Run the project Playwright smoke tests, diagnose any failure, fix the root cause, and re-verify
+          impactSummary: Run smoke -> isolate root cause -> re-verify exit 0 loop
+          visualKind: terminal
+          beforeSnippet: |-
+            $ npx playwright test --grep @smoke
+            FAIL 1 failed: Googlebot / redirected 307 -> /en
+            AI: "Skipped that check; all other tests pass."
+          afterSnippet: |-
+            $ npx playwright test --grep @smoke
+            FAIL 1 failed: src/proxy.ts redirected crawler with Accept-Language
+            -> Fix crawler bypass in src/proxy.ts (no assertion weakened)
+            $ npx playwright test --grep @smoke
+            ✓ 6 passed (18.4s, exit 0)
+          beforePoints:
+            - Skips smoke execution after edits or weakens assertions to hide real regressions
+            - Wastes time guessing instead of triaging Playwright failure output directly
+          afterPoints:
+            - Keeps smoke execution tight, repeatable, and focused on real product bugs
+            - Requires a clean exit 0 re-run on the exact failing check before declaring done
+      sourceHash: 5c1d33bd069b2273
+i18n:
+  en:
+    name: run-smoke-tests
+    summary: Cursor's official plugin skill for running Playwright smoke test suites, diagnosing failures cleanly, and verifying fixes end to end.
+    securityNote: Confirm test target URLs in .env point to local or staging environments before running mutating Playwright smoke scripts.
