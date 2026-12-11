@@ -161,7 +161,19 @@
       "repoSkillsNoRemark": "点击右侧原链接查看该 Skill 的完整 SKILL.md 说明。",
       "repoSkillsPageSummary": "显示第 {start}–{end} 个，共 {total} 个 Skill",
       "repoSkillsPaginationAria": "本仓库 Skill 清单分页",
-      "copySingleSkill": "复制单装"
+      "copySingleSkill": "复制单装",
+      "viewAllRepoSkillsCta": "查看全部 {count} 个 Skill 清单",
+      "viewAllRepoSkillsHint": "含 {preview} 等 · 附中文作用备注、源码直链与单装命令",
+      "repoSkillsCalloutTitle": "除了上面主链路，本仓库还包含全部 {count} 个可单装 Skill",
+      "repoSkillsCalloutDesc": "进入独立目录页按安装量排序、搜索作用备注、直达上游 SKILL.md 原文件或按需单装。",
+      "backToWorkflow": "← 返回工作流实战指南",
+      "skillsBreadcrumbAria": "工作流 Skill 目录面包屑",
+      "skillsPageBreadcrumbCurrent": "完整 Skill 清单",
+      "skillsPageBadge": "工作流子 Skill 完整目录",
+      "skillsPageCountTag": "共 {count} 个 Skill",
+      "skillsPageHeading": "{name} · 完整 Skill 清单",
+      "skillsPageMetaTitle": "{name} 完整 Skill 清单（{count} 个） · {siteTitle}",
+      "skillsPageMetaDescription": "查看 {name}（{repo}）仓库下全部 {count} 个 Agent Skill 的安装热度、中英作用备注、SKILL.md 源码直链与单步安装命令。"
     },
     "mcp": {
       "badge": "MCP Server 详情",

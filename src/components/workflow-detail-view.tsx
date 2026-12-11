@@ -3,9 +3,9 @@ import { CommandSwitcher } from "@/components/command-switcher";
 import { CopyButton } from "@/components/copy-button";
 import { DetailBreadcrumb } from "@/components/detail-breadcrumb";
 import { Sparkline } from "@/components/sparkline";
-import { WorkflowRepoSkillsCard } from "@/components/workflow-repo-skills-card";
 import {
   buildEntryDetailPath,
+  buildWorkflowSkillsPath,
   formatMessage,
   type Messages,
 } from "@/lib/i18n";
@@ -33,23 +33,19 @@ export function WorkflowDetailView({
 }: WorkflowDetailViewProps) {
   const spec = entry.specPayload as WorkflowSpecPayload;
   const wfMsg = messages.detail.workflow;
+  const hasRepoSkills = entry.repoSkills.length > 0;
+  const skillsPageHref = buildWorkflowSkillsPath(locale, entry.slug);
+  const topSkillPreview = entry.repoSkills
+    .slice(0, 3)
+    .map((item) => item.skillId)
+    .join(" · ");
 
-  // 将本仓库 Skill 清单中已独立收录的 Skill 关联到站内详情页，方便直达深读
-  const detailPathBySkillId: Record<string, string> = {};
-  for (const rs of entry.repoSkills) {
-    const key = rs.skillId.toLowerCase();
-    const matched = lookupBySlug.get(key);
-    if (matched && matched.kind === "skill") {
-      detailPathBySkillId[key] = buildEntryDetailPath(locale, "skill", matched.slug);
-    }
-  }
-  const scaleBadgeText =
-    entry.repoSkills.length > 0
-      ? formatMessage(wfMsg.liveScaleSummary, {
-          phases: spec.phases.length,
-          count: entry.repoSkills.length,
-        })
-      : spec.includedCount;
+  const scaleBadgeText = hasRepoSkills
+    ? formatMessage(wfMsg.liveScaleSummary, {
+        phases: spec.phases.length,
+        count: entry.repoSkills.length,
+      })
+    : spec.includedCount;
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-16">
@@ -111,6 +107,25 @@ export function WorkflowDetailView({
             <p className="mt-3 text-sm text-[var(--foreground)] leading-relaxed max-w-3xl">
               {entry.verdict}
             </p>
+
+            {hasRepoSkills && (
+              <div className="mt-4 pt-3.5 border-t border-[var(--card-border)] flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Link
+                  href={skillsPageHref}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--primary-border)] bg-[var(--primary-soft)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors no-underline"
+                >
+                  {formatMessage(wfMsg.viewAllRepoSkillsCta, {
+                    count: entry.repoSkills.length,
+                  })}{" "}
+                  →
+                </Link>
+                <span className="text-xs text-[var(--muted-foreground)]">
+                  {formatMessage(wfMsg.viewAllRepoSkillsHint, {
+                    preview: topSkillPreview,
+                  })}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="lg:w-72 shrink-0 rounded-xl border border-[var(--border)] bg-[var(--content)] p-4 space-y-3">
@@ -341,8 +356,28 @@ export function WorkflowDetailView({
                 );
               })}
             </div>
-          </section>
 
+            {hasRepoSkills && (
+              <div className="mt-5 surface-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[var(--foreground)]">
+                    {formatMessage(wfMsg.repoSkillsCalloutTitle, {
+                      count: entry.repoSkills.length,
+                    })}
+                  </div>
+                  <p className="mt-0.5 text-xs text-[var(--muted-foreground)] m-0">
+                    {wfMsg.repoSkillsCalloutDesc}
+                  </p>
+                </div>
+                <Link href={skillsPageHref} className="primary-btn shrink-0">
+                  {formatMessage(wfMsg.viewAllRepoSkillsCta, {
+                    count: entry.repoSkills.length,
+                  })}{" "}
+                  →
+                </Link>
+              </div>
+            )}
+          </section>
         </div>
 
         <aside className="lg:col-span-4 space-y-5">
@@ -420,18 +455,6 @@ export function WorkflowDetailView({
           </section>
         </aside>
       </div>
-
-      {entry.repoSkills.length > 0 && (
-        <div className="mt-6">
-          <WorkflowRepoSkillsCard
-            locale={locale}
-            repoUrl={entry.repoUrl}
-            skills={entry.repoSkills}
-            detailPathBySkillId={detailPathBySkillId}
-            messages={messages}
-          />
-        </div>
-      )}
 
       {entry.curationTier === "auto" && (
         <footer className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--content)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

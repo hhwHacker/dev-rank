@@ -161,7 +161,19 @@
       "repoSkillsNoRemark": "Open the upstream link to inspect the full SKILL.md specification.",
       "repoSkillsPageSummary": "Showing {start}–{end} of {total} skills",
       "repoSkillsPaginationAria": "Repository skills pagination",
-      "copySingleSkill": "Copy"
+      "copySingleSkill": "Copy",
+      "viewAllRepoSkillsCta": "Browse all {count} skills",
+      "viewAllRepoSkillsHint": "Includes {preview} & more · notes, SKILL.md links & single-skill commands",
+      "repoSkillsCalloutTitle": "Explore all {count} installable skills in this repository",
+      "repoSkillsCalloutDesc": "Open the dedicated skill directory to search by description, inspect upstream SKILL.md files, or copy single-skill commands.",
+      "backToWorkflow": "← Back to Workflow Guide",
+      "skillsBreadcrumbAria": "Workflow skill directory breadcrumb",
+      "skillsPageBreadcrumbCurrent": "All Skills",
+      "skillsPageBadge": "Complete Workflow Skill Directory",
+      "skillsPageCountTag": "{count} skills total",
+      "skillsPageHeading": "{name} · All Skills",
+      "skillsPageMetaTitle": "{name} Complete Skill Directory ({count}) · {siteTitle}",
+      "skillsPageMetaDescription": "Browse all {count} Agent Skills in {name} ({repo}) with install traction, concise notes, direct SKILL.md links, and copyable install commands."
     },
     "mcp": {
       "badge": "MCP Server Detail",

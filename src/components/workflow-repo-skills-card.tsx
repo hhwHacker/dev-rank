@@ -14,9 +14,10 @@ interface WorkflowRepoSkillsCardProps {
   skills: RepoSkillItem[];
   detailPathBySkillId: Record<string, string>;
   messages: Messages;
+  pageSize?: number;
 }
 
-const PAGE_SIZE = 15;
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * 解析每个子 Skill 的最佳外部原链接及来源标签（优先精确到 GitHub SKILL.md，其次 skills.sh 详情页）
@@ -43,6 +44,7 @@ export function WorkflowRepoSkillsCard({
   skills,
   detailPathBySkillId,
   messages,
+  pageSize = DEFAULT_PAGE_SIZE,
 }: WorkflowRepoSkillsCardProps) {
   const [filterText, setFilterText] = useState("");
   const [page, setPage] = useState(1);
@@ -76,12 +78,12 @@ export function WorkflowRepoSkillsCard({
 
   if (skills.length === 0) return null;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const startIdx = (safePage - 1) * PAGE_SIZE;
-  const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+  const startIdx = (safePage - 1) * pageSize;
+  const pageItems = filtered.slice(startIdx, startIdx + pageSize);
   const rangeStart = filtered.length === 0 ? 0 : startIdx + 1;
-  const rangeEnd = Math.min(startIdx + PAGE_SIZE, filtered.length);
+  const rangeEnd = Math.min(startIdx + pageSize, filtered.length);
 
   const handleFilterChange = (nextValue: string) => {
     setFilterText(nextValue);

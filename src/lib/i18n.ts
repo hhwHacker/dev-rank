@@ -68,3 +68,10 @@ export function buildEntryDetailPath(
     kind === "workflow" ? "workflows" : kind === "mcp" ? "mcps" : "skills";
   return buildLocalePath(locale, `/${segment}/${slug}`);
 }
+
+/**
+ * 构造工作流完整 Skill 清单独立子页面路径（如 /workflows/gstack/skills）
+ */
+export function buildWorkflowSkillsPath(locale: Locale, slug: string): string {
+  return buildLocalePath(locale, `/workflows/${slug}/skills`);
+}
