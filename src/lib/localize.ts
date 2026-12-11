@@ -1,11 +1,51 @@
 import { getMessages } from "@/lib/i18n";
-import { formatPopularityCount } from "@/lib/scoring";
+import { formatPopularityCount, isBreakoutProject } from "@/lib/scoring";
 import type {
   CatalogEntry,
   EntrySpecPayload,
   Locale,
   LocalizedCatalogEntry,
+  PopularityUnit,
 } from "@/lib/types";
+
+/**
+ * 按口径拼接紧凑可读的热度文案（安装量 / npm 周下载 / GitHub Stars）
+ */
+export function formatPopularityDisplay(
+  count: number,
+  unit: PopularityUnit,
+  locale: Locale
+): string {
+  const num = formatPopularityCount(count);
+  if (unit === "installs") {
+    return locale === "en" ? `${num} installs` : `${num} 安装`;
+  }
+  if (unit === "npm_weekly") {
+    return locale === "en" ? `${num}/wk npm` : `${num}/周 npm`;
+  }
+  return `${num} ★`;
+}
+
+/**
+ * 格式化近 7 日正向绝对增量标签（如 +12.4k 安装/7日、+1.8k ★/7日）
+ */
+export function formatDelta7dLabel(
+  delta7d: number | null,
+  unit: PopularityUnit,
+  locale: Locale
+): string | null {
+  if (delta7d === null || !Number.isFinite(delta7d) || delta7d <= 0) {
+    return null;
+  }
+  const num = formatPopularityCount(delta7d);
+  if (unit === "installs") {
+    return locale === "en" ? `+${num} / 7d` : `+${num} 安装/7日`;
+  }
+  if (unit === "npm_weekly") {
+    return locale === "en" ? `+${num} npm/7d` : `+${num} npm/7日`;
+  }
+  return locale === "en" ? `+${num} ★/7d` : `+${num} ★/7日`;
+}
 
 const SOURCE_TYPE_EN_MAP: Record<string, string> = {
   官方维护: "Official",
@@ -154,6 +194,27 @@ export function localizeEntry(
   const scenarioMap = messages.scenarios as Record<string, string>;
   const scenarioLabel = scenarioMap[entry.scenario] ?? entry.scenario;
 
+  const popularityLabel = formatPopularityCount(entry.popularityCount);
+  const popularityDisplay = formatPopularityDisplay(
+    entry.popularityCount,
+    entry.popularityUnit,
+    locale
+  );
+  const githubStarsLabel =
+    entry.githubStars !== null && entry.githubStars > 0
+      ? `${formatPopularityCount(entry.githubStars)} ★`
+      : null;
+  const delta7dLabel = formatDelta7dLabel(
+    entry.delta7d,
+    entry.popularityUnit,
+    locale
+  );
+  const isBreakout = isBreakoutProject(
+    entry.repoCreatedAt,
+    entry.popularityCount,
+    entry.popularityUnit
+  );
+
   if (locale === "zh") {
     return {
       id: entry.id,
@@ -172,7 +233,13 @@ export function localizeEntry(
       overallScore: entry.overallScore,
       reviewScore: entry.reviewScore,
       popularityCount: entry.popularityCount,
-      popularityLabel: formatPopularityCount(entry.popularityCount),
+      popularityUnit: entry.popularityUnit,
+      popularityLabel,
+      popularityDisplay,
+      githubStars: entry.githubStars,
+      githubStarsLabel,
+      delta7d: entry.delta7d,
+      delta7dLabel,
       trend7d: entry.trend7d,
       sparkline7d: entry.sparkline7d,
       status: entry.status,
@@ -180,6 +247,8 @@ export function localizeEntry(
       isOfficial: entry.isOfficial,
       upstreamOrigin: entry.upstreamOrigin,
       isNewListing: entry.isNewListing,
+      isBreakout,
+      repoCreatedAt: entry.repoCreatedAt,
       updatedLabel: entry.updatedLabelZh,
       verdict: entry.detail.verdictZh,
       pros: entry.detail.prosZh,
@@ -233,7 +302,13 @@ export function localizeEntry(
     overallScore: entry.overallScore,
     reviewScore: entry.reviewScore,
     popularityCount: entry.popularityCount,
-    popularityLabel: formatPopularityCount(entry.popularityCount),
+    popularityUnit: entry.popularityUnit,
+    popularityLabel,
+    popularityDisplay,
+    githubStars: entry.githubStars,
+    githubStarsLabel,
+    delta7d: entry.delta7d,
+    delta7dLabel,
     trend7d: entry.trend7d,
     sparkline7d: entry.sparkline7d,
     status: entry.status,
@@ -241,6 +316,8 @@ export function localizeEntry(
     isOfficial: entry.isOfficial,
     upstreamOrigin: entry.upstreamOrigin,
     isNewListing: entry.isNewListing,
+    isBreakout,
+    repoCreatedAt: entry.repoCreatedAt,
     updatedLabel: formatUpdatedLabelEn(entry.repoPushedAt, entry.updatedLabelZh),
     verdict:
       enDetail?.verdict ??

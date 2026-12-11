@@ -61,6 +61,9 @@ describe("多语言完整性与防退化门禁", () => {
       overallScore: 76,
       reviewScore: null,
       popularityCount: 820,
+      popularityUnit: "stars",
+      githubStars: 820,
+      delta7d: null,
       trend7d: null,
       sparkline7d: [70, 76],
       status: "active",
@@ -69,6 +72,7 @@ describe("多语言完整性与防退化门禁", () => {
       upstreamOrigin: "mcp_registry",
       isNewListing: true,
       updatedLabelZh: "9 天前更新",
+      repoCreatedAt: null,
       repoPushedAt: null,
       createdAt: new Date().toISOString(),
       i18n: {

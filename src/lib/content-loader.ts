@@ -147,6 +147,9 @@ export function loadYamlCatalog(): LoadedYamlBundle {
       overallScore,
       reviewScore: item.reviewScore ?? null,
       popularityCount: item.seedMetrics.popularityCount,
+      popularityUnit: item.kind === "skill" ? "installs" : "stars",
+      githubStars: item.kind === "skill" ? null : item.seedMetrics.popularityCount,
+      delta7d: null,
       trend7d: item.seedMetrics.trend7d,
       sparkline7d: item.seedMetrics.sparkline7d,
       status: item.status,
@@ -157,6 +160,7 @@ export function loadYamlCatalog(): LoadedYamlBundle {
       isNewListing: false,
       i18n: item.i18n,
       updatedLabelZh: item.seedMetrics.updatedLabelZh,
+      repoCreatedAt: null,
       repoPushedAt: null,
       createdAt: null,
       detail: {

@@ -61,13 +61,21 @@ export default async function HomePage(props: {
         overallScore: localized.overallScore,
         reviewScore: localized.reviewScore,
         popularityCount: localized.popularityCount,
+        popularityUnit: localized.popularityUnit,
         popularityLabel: localized.popularityLabel,
+        popularityDisplay: localized.popularityDisplay,
+        githubStars: localized.githubStars,
+        githubStarsLabel: localized.githubStarsLabel,
+        delta7d: localized.delta7d,
+        delta7dLabel: localized.delta7dLabel,
         trend7d: localized.trend7d,
         sparkline7d: localized.sparkline7d,
         status: localized.status,
         curationTier: localized.curationTier,
         isOfficial: localized.isOfficial,
         isNewListing: localized.isNewListing,
+        isBreakout: localized.isBreakout,
+        repoCreatedAt: localized.repoCreatedAt,
       };
       if (localized.specPayload.kind === "workflow") {
         base.workflowCard = {

@@ -62,6 +62,11 @@ export function WorkflowDetailView({
                   {messages.detail.officialBadge}
                 </span>
               )}
+              {entry.isBreakout && (
+                <span className="badge-breakout">
+                  {messages.table.breakoutTag}
+                </span>
+              )}
               <span className="text-xs text-[var(--muted-foreground)]">
                 {spec.includedCount} · {entry.sourceType} · {entry.updatedLabel}
               </span>
@@ -117,13 +122,42 @@ export function WorkflowDetailView({
                 <div className="text-xs text-[var(--muted-foreground)]">
                   {messages.detail.trend7dGrowth}
                 </div>
-                <div className="mt-0.5 text-base font-semibold tabular-nums text-[var(--success)]">
+                <div
+                  className={`mt-0.5 text-base font-semibold tabular-nums ${
+                    entry.trend7d !== null && entry.trend7d < 0
+                      ? "text-[var(--muted-foreground)]"
+                      : "text-[var(--success)]"
+                  }`}
+                >
                   {entry.trend7d !== null
-                    ? `+${entry.trend7d.toFixed(1)}%`
+                    ? `${entry.trend7d >= 0 ? "+" : ""}${entry.trend7d.toFixed(1)}%`
                     : messages.table.newListing}
                 </div>
               </div>
             </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[var(--muted-foreground)]">
+                {entry.popularityUnit === "installs"
+                  ? messages.detail.installs
+                  : messages.detail.githubStars}
+              </span>
+              <span className="font-medium tabular-nums text-[var(--foreground)]">
+                {entry.popularityDisplay}
+                {entry.popularityUnit !== "stars" && entry.githubStarsLabel
+                  ? ` · ${entry.githubStarsLabel}`
+                  : ""}
+              </span>
+            </div>
+            {entry.delta7dLabel && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--muted-foreground)]">
+                  {messages.detail.delta7d}
+                </span>
+                <span className="font-medium tabular-nums text-[var(--success)]">
+                  {entry.delta7dLabel}
+                </span>
+              </div>
+            )}
             <div className="text-xs text-[var(--muted-foreground)]">
               {wfMsg.adoptionCost}
               {spec.adoptionCost}

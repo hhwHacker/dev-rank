@@ -9,8 +9,19 @@ import type {
   CatalogEntry,
   CurationTier,
   EntryKind,
+  PopularityUnit,
   UpstreamOrigin,
 } from "@/lib/types";
+
+function parsePopularityUnit(
+  raw: string | null | undefined,
+  kind: EntryKind
+): PopularityUnit {
+  if (raw === "installs" || raw === "npm_weekly" || raw === "stars") {
+    return raw;
+  }
+  return kind === "skill" ? "installs" : "stars";
+}
 
 export { LEADERBOARD_CACHE_TAG, entryCacheTag } from "@/lib/cache-tags";
 
@@ -82,6 +93,9 @@ async function fetchCatalogFromDatabase(): Promise<CatalogEntry[] | null> {
       overallScore: Number(entry.overallScore),
       reviewScore: entry.reviewScore !== null ? Number(entry.reviewScore) : null,
       popularityCount: entry.popularityCount,
+      popularityUnit: parsePopularityUnit(entry.popularityUnit, entry.kind),
+      githubStars: entry.githubStars ?? null,
+      delta7d: entry.delta7d ?? null,
       trend7d: entry.trend7d !== null ? Number(entry.trend7d) : null,
       sparkline7d: entry.sparkline7d ?? [],
       status: entry.status,
@@ -94,6 +108,7 @@ async function fetchCatalogFromDatabase(): Promise<CatalogEntry[] | null> {
         isWithinNewListingWindow(entry.createdAt),
       i18n: entry.i18n ?? {},
       updatedLabelZh: formatRelativeDaysZh(entry.repoPushedAt),
+      repoCreatedAt: entry.repoCreatedAt ? entry.repoCreatedAt.toISOString() : null,
       repoPushedAt: entry.repoPushedAt ? entry.repoPushedAt.toISOString() : null,
       createdAt: entry.createdAt ? entry.createdAt.toISOString() : null,
       detail: {

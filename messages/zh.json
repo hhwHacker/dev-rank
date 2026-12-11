@@ -56,6 +56,7 @@
     "untested": "自动收录",
     "reviewedTag": "实测",
     "officialTag": "官方",
+    "breakoutTag": "新晋黑马",
     "newListing": "新收录",
     "trend7dSuffix": "7日",
     "archivedTag": "已归档",
@@ -67,6 +68,15 @@
     "sortedAnnouncement": "已按{col}{dir}排列",
     "asc": "升序",
     "desc": "降序"
+  },
+  "rising": {
+    "viewAria": "最近最火榜单视角",
+    "viewRising": "7 日飙升",
+    "viewTop": "总热度 Top",
+    "viewBreakout": "新晋黑马 (90天)",
+    "kindAria": "按类型筛选飙升榜",
+    "kindAll": "全部类型",
+    "breakoutHint": "近 90 天内新建且快速起量的新锐开源工具"
   },
   "workflowTab": {
     "heading": "开发者成套工作流榜",
@@ -92,6 +102,9 @@
     "reviewScore": "实测分",
     "popularity": "热度",
     "installs": "安装量",
+    "weeklyDownloads": "周下载",
+    "githubStars": "GitHub Stars",
+    "delta7d": "近 7 日增量",
     "trend7d": "近 7 天趋势",
     "trend7dGrowth": "7 日增速",
     "copyCommand": "复制",

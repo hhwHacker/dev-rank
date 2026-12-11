@@ -27,6 +27,7 @@ export interface DailySnapshotPoint {
 
 export interface TrendResult {
   trend7d: number | null;
+  delta7d: number | null;
   sparkline7d: number[];
 }
 
@@ -110,7 +111,7 @@ export function computeTrendFromSnapshots(
   snapshots: DailySnapshotPoint[]
 ): TrendResult {
   if (snapshots.length === 0) {
-    return { trend7d: null, sparkline7d: [] };
+    return { trend7d: null, delta7d: null, sparkline7d: [] };
   }
 
   const ordered = [...snapshots].sort((a, b) =>
@@ -120,18 +121,20 @@ export function computeTrendFromSnapshots(
   const sparkline7d = recent7.map((item) => Math.max(0, item.rawPopularity));
 
   if (recent7.length < 7) {
-    return { trend7d: null, sparkline7d };
+    return { trend7d: null, delta7d: null, sparkline7d };
   }
 
   const baseline = recent7[0].rawPopularity;
   const latest = recent7[recent7.length - 1].rawPopularity;
   if (baseline <= 0) {
-    return { trend7d: null, sparkline7d };
+    return { trend7d: null, delta7d: null, sparkline7d };
   }
 
-  const pct = ((latest - baseline) / baseline) * 100;
+  const delta7d = Math.round(latest - baseline);
+  const pct = (delta7d / baseline) * 100;
   return {
     trend7d: roundTo(pct, 1),
+    delta7d,
     sparkline7d,
   };
 }
@@ -147,14 +150,41 @@ export function computeCategoryPopularityRef(counts: number[]): number {
 }
 
 /**
- * 将原始热度数字格式化为紧凑可读展示（如 54200 -> 54.2k）
+ * 将原始热度数字格式化为紧凑可读展示（如 1792293 -> 1.79M, 54200 -> 54.2k）
  */
 export function formatPopularityCount(count: number): string {
   const safe = Math.max(0, Math.round(count));
+  if (safe >= 1_000_000) {
+    return `${(safe / 1_000_000).toFixed(2)}M`;
+  }
   if (safe >= 1000) {
     return `${(safe / 1000).toFixed(1)}k`;
   }
   return String(safe);
+}
+
+/**
+ * 判断仓库是否属于「新晋黑马」（近 90 天内新建且达到显著热度门槛）
+ */
+export function isBreakoutProject(
+  repoCreatedAt: string | Date | null | undefined,
+  popularityCount: number,
+  popularityUnit: "installs" | "npm_weekly" | "stars",
+  now: Date = new Date()
+): boolean {
+  if (!repoCreatedAt) return false;
+  const createdMs =
+    repoCreatedAt instanceof Date
+      ? repoCreatedAt.getTime()
+      : Date.parse(repoCreatedAt);
+  if (!Number.isFinite(createdMs)) return false;
+
+  const ageDays = (now.getTime() - createdMs) / (1000 * 60 * 60 * 24);
+  if (ageDays < 0 || ageDays > 90) return false;
+
+  if (popularityUnit === "npm_weekly") return popularityCount >= 2_000;
+  if (popularityUnit === "installs") return popularityCount >= 1_000;
+  return popularityCount >= 300;
 }
 
 /**

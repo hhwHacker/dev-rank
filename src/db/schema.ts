@@ -69,6 +69,12 @@ export const entries = pgTable(
     overallScore: numeric("overall_score", { precision: 5, scale: 2 }).notNull(),
     reviewScore: numeric("review_score", { precision: 3, scale: 1 }),
     popularityCount: integer("popularity_count").notNull().default(0),
+    // 主热度指标口径：skills.sh 累计安装量 / npm 近 7 日下载量 / GitHub Stars
+    popularityUnit: text("popularity_unit").notNull().default("stars"),
+    // 独立存储 GitHub Stars，避免安装量/下载量与 Star 混写覆盖导致增速冻结
+    githubStars: integer("github_stars"),
+    // 近 7 日主热度绝对增量（如周新增安装量、npm 周下载变化量或 7 日新增 Star）
+    delta7d: integer("delta_7d"),
     trend7d: numeric("trend_7d", { precision: 6, scale: 2 }),
     sparkline7d: jsonb("sparkline_7d").$type<number[]>().notNull().default([]),
     status: entryStatusEnum("status").notNull().default("active"),
@@ -81,6 +87,7 @@ export const entries = pgTable(
       .$type<{ en?: EntryI18nFields }>()
       .notNull()
       .default({}),
+    repoCreatedAt: timestamp("repo_created_at", { withTimezone: true }),
     repoPushedAt: timestamp("repo_pushed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

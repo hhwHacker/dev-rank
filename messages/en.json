@@ -56,6 +56,7 @@
     "untested": "Indexed",
     "reviewedTag": "Tested",
     "officialTag": "Official",
+    "breakoutTag": "Breakout",
     "newListing": "New",
     "trend7dSuffix": "7d",
     "archivedTag": "Archived",
@@ -67,6 +68,15 @@
     "sortedAnnouncement": "Sorted by {col}, {dir}",
     "asc": "ascending",
     "desc": "descending"
+  },
+  "rising": {
+    "viewAria": "Trending leaderboard view",
+    "viewRising": "7d Rising",
+    "viewTop": "Top Traction",
+    "viewBreakout": "Breakout (90d)",
+    "kindAria": "Filter rising by category",
+    "kindAll": "All Types",
+    "breakoutHint": "High-traction developer tools created within the last 90 days"
   },
   "workflowTab": {
     "heading": "End-to-End Developer Workflows",
@@ -92,6 +102,9 @@
     "reviewScore": "Tested",
     "popularity": "Traction",
     "installs": "Installs",
+    "weeklyDownloads": "Weekly npm",
+    "githubStars": "GitHub Stars",
+    "delta7d": "7d Gain",
     "trend7d": "7d Trend",
     "trend7dGrowth": "7d Growth",
     "copyCommand": "Copy",

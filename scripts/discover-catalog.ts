@@ -20,6 +20,7 @@ import {
   computeCategoryPopularityRef,
   normalizeRepoKey,
 } from "../src/lib/scoring";
+import { fetchSkillsShIndex } from "../src/lib/telemetry";
 import type { CurationTier, EntryKind, UpstreamOrigin } from "../src/lib/types";
 
 interface GithubSearchItem {
@@ -28,6 +29,7 @@ interface GithubSearchItem {
   html_url?: string;
   description?: string | null;
   stargazers_count?: number;
+  created_at?: string | null;
   pushed_at?: string | null;
   archived?: boolean;
   fork?: boolean;
@@ -328,6 +330,7 @@ async function discoverFromGithubSearch(
           topics: repo.topics ?? [],
           stars: Number(repo.stargazers_count ?? 0),
           commits30d: 12,
+          createdAt: repo.created_at ? new Date(repo.created_at) : null,
           pushedAt: repo.pushed_at ? new Date(repo.pushed_at) : null,
           archived: Boolean(repo.archived),
           fork: Boolean(repo.fork),
@@ -436,6 +439,95 @@ async function discoverFromSeeds(
 }
 
 /**
+ * 源 4：直接从 skills.sh 热门/飙升/总榜拉取真实高安装量开发者 Skill 仓库
+ */
+async function discoverFromSkillsSh(
+  token: string | undefined,
+  existingStarsMap: Map<string, GithubSearchItem>,
+  errors: Array<{ target: string; message: string }>
+): Promise<DiscoveryCandidate[]> {
+  const index = await fetchSkillsShIndex({
+    allTimePages: 2,
+    trendingPages: 2,
+    hotPages: 2,
+  });
+  const headers = buildGithubHeaders(token);
+  const candidates: DiscoveryCandidate[] = [];
+  let rateLimited = false;
+  let ghDetailFetches = 0;
+
+  // 按仓库聚合，每个仓库取安装量最高的代表技能，优先按安装量降序处理前 60 个仓库
+  const repoTopList = Array.from(index.bySource.entries())
+    .map(([source, items]) => ({ source, top: items[0] }))
+    .filter(({ source, top }) => source.includes("/") && top && top.installs >= 1000)
+    .sort((a, b) => b.top.installs - a.top.installs)
+    .slice(0, 60);
+
+  for (const { source, top } of repoTopList) {
+    let stars = 0;
+    let createdAt: Date | null = null;
+    let pushedAt: Date | null = new Date();
+    let description = "";
+    let topics: string[] = [];
+    let archived = false;
+
+    const cached = existingStarsMap.get(source);
+    if (cached) {
+      stars = Number(cached.stargazers_count ?? 0);
+      createdAt = cached.created_at ? new Date(cached.created_at) : null;
+      pushedAt = cached.pushed_at ? new Date(cached.pushed_at) : pushedAt;
+      description = cached.description?.trim() || "";
+      topics = cached.topics ?? [];
+      archived = Boolean(cached.archived);
+    } else if (!rateLimited && ghDetailFetches < 35) {
+      ghDetailFetches += 1;
+      try {
+        const res = await fetchJson<GithubSearchItem>(
+          `https://api.github.com/repos/${source}`,
+          headers
+        );
+        if (res.ok && res.data) {
+          stars = Number(res.data.stargazers_count ?? 0);
+          createdAt = res.data.created_at ? new Date(res.data.created_at) : null;
+          pushedAt = res.data.pushed_at ? new Date(res.data.pushed_at) : pushedAt;
+          description = res.data.description?.trim() || "";
+          topics = res.data.topics ?? [];
+          archived = Boolean(res.data.archived);
+        } else if (res.status === 403 || res.status === 429) {
+          rateLimited = true;
+        }
+      } catch (err) {
+        errors.push({
+          target: `skills_sh_repo:${source}`,
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    candidates.push({
+      kind: "skill",
+      name: formatReadableName(top.name || source.split("/")[1] || source),
+      repoKey: source,
+      repoUrl: `https://github.com/${source}`,
+      description: description || `${top.name} agent skill from ${source}.`,
+      installCmd: `npx skills add ${source}`,
+      topics,
+      stars,
+      installsCount: top.installs,
+      commits30d: 12,
+      createdAt,
+      pushedAt,
+      archived,
+      fork: false,
+      upstreamOrigin: "skills_sh",
+      isOfficialOverride: Boolean(top.isOfficial) || isOfficialOwner(source),
+    });
+  }
+
+  return candidates;
+}
+
+/**
  * 执行完整多源自动发现、去噪过滤与 230 条配额同步（MCP 100 / Skill 100 / Workflow 30）
  */
 export async function runCatalogDiscovery(
@@ -506,6 +598,11 @@ export async function runCatalogDiscovery(
     searchLookup,
     errors
   );
+  const skillsShCandidates = await discoverFromSkillsSh(
+    token,
+    searchLookup,
+    errors
+  );
 
   // 将 Registry 里发现的官方组织 MCP 也纳入候选（即使未在 GitHub Search 前 100 出现）
   const officialRegistryCandidates: DiscoveryCandidate[] = [];
@@ -530,10 +627,11 @@ export async function runCatalogDiscovery(
     });
   }
 
-  // 合并去重：优先级 seed > search > officialRegistry
+  // 合并去重：优先级 seed > skills.sh 真实下载榜 > GitHub Search > officialRegistry
   const mergedMap = new Map<string, DiscoveryCandidate>();
   for (const cand of [
     ...seedCandidates,
+    ...skillsShCandidates,
     ...searchCandidates,
     ...officialRegistryCandidates,
   ]) {
@@ -667,7 +765,10 @@ export async function runCatalogDiscovery(
       usedSlugs.add(slug);
       return {
         ...buildAutoEntryMaterial(cand, slug, popRefByKind.get(cand.kind)),
+        createdAt: cand.createdAt ?? null,
         pushedAt: cand.pushedAt,
+        githubStars: cand.stars,
+        installsCount: cand.installsCount ?? null,
         commits30d: cand.commits30d,
         isSeed: cand.isSeed,
       };
@@ -700,6 +801,8 @@ export async function runCatalogDiscovery(
             overallScore: item.overallScore.toFixed(2),
             reviewScore: null,
             popularityCount: item.popularityCount,
+            popularityUnit: item.installsCount ? "installs" : "stars",
+            githubStars: item.githubStars > 0 ? item.githubStars : null,
             trend7d: null,
             sparkline7d: [item.popularityCount],
             status: "active",
@@ -713,22 +816,23 @@ export async function runCatalogDiscovery(
                 securityNote: item.securityNoteEn,
               },
             },
+            repoCreatedAt: item.createdAt,
             repoPushedAt: item.pushedAt,
             updatedAt: new Date(),
           })
           .onConflictDoUpdate({
             target: entries.repoKey,
             set: {
-              // 仅刷新动态客观元数据，避免覆盖已经通过双语提炼写入的摘要、安装命令与安全说明
+              // 仅刷新动态客观元数据，避免覆盖已经通过双语提炼写入的摘要/命令及 metrics:sync 写入的下载量口径
               name: item.name,
               repoUrl: item.repoUrl,
               scenario: item.scenario,
               sourceType: item.sourceType,
-              overallScore: item.overallScore.toFixed(2),
-              popularityCount: item.popularityCount,
               status: "active",
               isOfficial: item.isOfficial,
               upstreamOrigin: item.upstreamOrigin,
+              ...(item.githubStars > 0 ? { githubStars: item.githubStars } : {}),
+              ...(item.createdAt ? { repoCreatedAt: item.createdAt } : {}),
               repoPushedAt: item.pushedAt,
               updatedAt: new Date(),
             },
@@ -758,7 +862,8 @@ export async function runCatalogDiscovery(
           .values({
             entryId: saved.id,
             snapshotDate: todayUtc,
-            githubStars: item.popularityCount,
+            githubStars: item.githubStars > 0 ? item.githubStars : null,
+            installsCount: item.installsCount,
             commits30d: item.commits30d,
             rawPopularity: item.popularityCount,
           })

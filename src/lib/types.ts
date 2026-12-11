@@ -8,6 +8,8 @@ export type EntryStatus = "active" | "archived" | "draft";
 
 export type CurationTier = "reviewed" | "auto";
 
+export type PopularityUnit = "installs" | "npm_weekly" | "stars";
+
 export type UpstreamOrigin =
   | "yaml"
   | "mcp_registry"
@@ -122,6 +124,9 @@ export interface CatalogEntry {
   overallScore: number;
   reviewScore: number | null;
   popularityCount: number;
+  popularityUnit: PopularityUnit;
+  githubStars: number | null;
+  delta7d: number | null;
   trend7d: number | null;
   sparkline7d: number[];
   status: EntryStatus;
@@ -131,6 +136,7 @@ export interface CatalogEntry {
   isNewListing: boolean;
   i18n: { en?: EntryI18nFields };
   updatedLabelZh: string;
+  repoCreatedAt: string | null;
   repoPushedAt: string | null;
   createdAt: string | null;
   detail: {
@@ -161,7 +167,13 @@ export interface LocalizedCatalogEntry {
   overallScore: number;
   reviewScore: number | null;
   popularityCount: number;
+  popularityUnit: PopularityUnit;
   popularityLabel: string;
+  popularityDisplay: string;
+  githubStars: number | null;
+  githubStarsLabel: string | null;
+  delta7d: number | null;
+  delta7dLabel: string | null;
   trend7d: number | null;
   sparkline7d: number[];
   status: EntryStatus;
@@ -169,6 +181,8 @@ export interface LocalizedCatalogEntry {
   isOfficial: boolean;
   upstreamOrigin: UpstreamOrigin;
   isNewListing: boolean;
+  isBreakout: boolean;
+  repoCreatedAt: string | null;
   updatedLabel: string;
   verdict: string;
   pros: string[];
@@ -201,12 +215,20 @@ export interface LeaderboardEntryItem {
   overallScore: number;
   reviewScore: number | null;
   popularityCount: number;
+  popularityUnit: PopularityUnit;
   popularityLabel: string;
+  popularityDisplay: string;
+  githubStars: number | null;
+  githubStarsLabel: string | null;
+  delta7d: number | null;
+  delta7dLabel: string | null;
   trend7d: number | null;
   sparkline7d: number[];
   status: EntryStatus;
   curationTier: CurationTier;
   isOfficial: boolean;
   isNewListing: boolean;
+  isBreakout: boolean;
+  repoCreatedAt: string | null;
   workflowCard?: WorkflowCardSummary;
 }

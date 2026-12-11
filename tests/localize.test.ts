@@ -19,6 +19,9 @@ const SAMPLE_ENTRY: CatalogEntry = {
   overallScore: 96,
   reviewScore: 9.6,
   popularityCount: 54200,
+  popularityUnit: "stars",
+  githubStars: 54200,
+  delta7d: null,
   trend7d: 18.4,
   sparkline7d: [58, 62, 66, 71, 78, 86, 94],
   status: "active",
@@ -27,6 +30,7 @@ const SAMPLE_ENTRY: CatalogEntry = {
   upstreamOrigin: "yaml",
   isNewListing: false,
   updatedLabelZh: "2 天前更新",
+  repoCreatedAt: null,
   repoPushedAt: null,
   createdAt: null,
   i18n: {

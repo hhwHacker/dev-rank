@@ -100,8 +100,8 @@ const NON_DEV_NOISE_PATTERNS: ReadonlyArray<RegExp> = [
   /\b(weather|forecast|spotify|apple\s*music|playlist|lyrics|recipe|cooking|restaurant|hotel|flight|travel|booking|airbnb|uber)\b/i,
   /\b(horoscope|tarot|astrology|dating|tinder|meme|joke|trivia|minecraft|pokemon|chess|anime|manga|novel)\b/i,
   /\b(crypto\s*trading|forex|binance|coinbase|polymarket|stock\s*pick|portfolio\s*tracker|betting|casino)\b/i,
-  /\b(tiktok|instagram|xiaohongshu|wechat\s*article|copywriting|blog\s*writer|email\s*marketing|cold\s*outreach|resume\s*builder|cv\s*writer)\b/i,
-  /\b(job\s*search|job\s*finder|video\s*editor|speech\s*recognition|public\s*opinion|scan-to-bim|leaked\s*system\s*prompts)\b/i,
+  /\b(tiktok|instagram|twitter|xiaohongshu|wechat\s*article|copywriting|blog\s*writer|email\s*marketing|cold\s*outreach|resume\s*builder|cv\s*writer)\b/i,
+  /\b(job\s*search|job\s*finder|video\s*editor|video[-_\s]*generation|avatar[-_\s]*video|image[-_\s]*generation|speech\s*recognition|public\s*opinion|scan-to-bim|leaked\s*system\s*prompts)\b/i,
   /(小红书|公众号排版|短视频带货|算命|占卜|天气预报|点外卖|股票荐股|炒币|舆情监控)/,
 ];
 
@@ -137,6 +137,7 @@ export interface DiscoveryCandidate {
   npmMonthlyDownloads?: number;
   installsCount?: number;
   commits30d: number;
+  createdAt?: Date | null;
   pushedAt: Date | null;
   archived: boolean;
   fork?: boolean;

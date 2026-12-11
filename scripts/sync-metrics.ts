@@ -8,17 +8,42 @@ import {
   computeTrendFromSnapshots,
   normalizeRepoKey,
 } from "../src/lib/scoring";
-import type { EntryKind } from "../src/lib/types";
+import {
+  extractNpmPackageName,
+  fetchNpmDownloadStats,
+  fetchSkillsShIndex,
+  lookupSkillsShMetric,
+  type NpmDownloadMetrics,
+  type SkillsShItem,
+} from "../src/lib/telemetry";
+import type { PopularityUnit } from "../src/lib/types";
 import { runCatalogDiscovery } from "./discover-catalog";
 import { runAutoEnrichment } from "./enrich-entries";
 
 interface GithubRepoMetrics {
   stars: number;
   archived: boolean;
+  createdAt: Date | null;
   pushedAt: Date | null;
   commits30d: number;
   notFound: boolean;
   rateLimited?: boolean;
+}
+
+interface PendingEntryUpdate {
+  entry: typeof entries.$inferSelect;
+  popularityUnit: PopularityUnit;
+  nextPopularity: number;
+  githubStars: number | null;
+  installsForSnap: number | null;
+  delta7d: number | null;
+  trend7d: number | null;
+  sparkline7d: number[];
+  commits30d: number;
+  createdAt: Date | null;
+  pushedAt: Date | null;
+  isArchived: boolean;
+  autoExpired: boolean;
 }
 
 /**
@@ -52,7 +77,7 @@ async function fetchWithRetry(
 }
 
 /**
- * 拉取单个 GitHub 仓库 Star、归档状态与近 30 天提交活跃度
+ * 拉取单个 GitHub 仓库 Star、创建时间、活跃时间、归档状态与近 30 天提交活跃度
  */
 async function fetchGithubMetrics(
   ownerRepo: string,
@@ -60,7 +85,7 @@ async function fetchGithubMetrics(
 ): Promise<GithubRepoMetrics> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "specrank-metrics-cron/2.0",
+    "User-Agent": "specrank-metrics-cron/2.1",
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -75,6 +100,7 @@ async function fetchGithubMetrics(
     return {
       stars: 0,
       archived: false,
+      createdAt: null,
       pushedAt: null,
       commits30d: 0,
       notFound: false,
@@ -86,6 +112,7 @@ async function fetchGithubMetrics(
     return {
       stars: 0,
       archived: true,
+      createdAt: null,
       pushedAt: null,
       commits30d: 0,
       notFound: true,
@@ -98,6 +125,7 @@ async function fetchGithubMetrics(
   const repoJson = (await repoRes.json()) as {
     stargazers_count?: number;
     archived?: boolean;
+    created_at?: string;
     pushed_at?: string;
   };
 
@@ -127,6 +155,7 @@ async function fetchGithubMetrics(
   return {
     stars: Number(repoJson.stargazers_count ?? 0),
     archived: Boolean(repoJson.archived),
+    createdAt: repoJson.created_at ? new Date(repoJson.created_at) : null,
     pushedAt: repoJson.pushed_at ? new Date(repoJson.pushed_at) : null,
     commits30d,
     notFound: false,
@@ -135,9 +164,12 @@ async function fetchGithubMetrics(
 
 /**
  * Railway Cron 统一入口（每日 02:00 UTC）：
- * 1. 每周一、周四（或传入 --discover）自动先执行一轮新工具增量发现（受 230 条配额与单次 15 条熔断约束）
- * 2. 每日全量刷新存量条目热度快照、7 天趋势与综合评分（严格读写分离，绝不覆盖人工精编文案与 review_score）
- * 3. 自动归档 404 / archived / 超过 365 天无提交的 auto 条目；reviewed 精编条目永不自动淘汰
+ * 1. 每周一、周四（或传入 --discover）自动执行一轮多源增量发现（MCP Registry + GitHub + skills.sh + seeds）
+ * 2. 分轨采集真实下载/安装量与 GitHub Star：
+ *    - Skill / 技能型工作流：优先同步 skills.sh 真实安装量 + 8 周历史曲线 / 今日 Hot 飙升
+ *    - npm MCP：同步 api.npmjs.org 30 天真实下载序列，直接产出近 7 天周下载量、周环比增速与 7 日折线
+ *    - 其余仓库：纯按 GitHub Stars 独立快照追踪，彻底消除 Math.max 导致增速归零的问题
+ * 3. 按口径（installs / npm_weekly / stars）分别计算 95 分位归一化基准，保证跨口径综合评分公平
  */
 async function main(): Promise<void> {
   const db = getDb();
@@ -148,6 +180,7 @@ async function main(): Promise<void> {
   const startedAt = new Date();
   const utcDay = startedAt.getUTCDay();
   const forceDiscover = process.argv.includes("--discover");
+  const skipEnrich = process.argv.includes("--skip-enrich");
   const isDiscoveryDay = utcDay === 1 || utcDay === 4;
 
   try {
@@ -170,16 +203,30 @@ async function main(): Promise<void> {
     const githubToken = process.env.GITHUB_TOKEN?.trim();
     const errors: Array<{ target: string; message: string }> = [];
     const githubCache = new Map<string, GithubRepoMetrics>();
+    const skillsSearchCache = new Map<string, SkillsShItem[]>();
+    const npmCache = new Map<string, NpmDownloadMetrics | null>();
     let updatedCount = 0;
     let archivedStaleCount = 0;
+    let skillsMatchedCount = 0;
+    let npmMatchedCount = 0;
     let rateLimited = false;
+
+    // 1. 一次性预拉取 skills.sh 公开排行榜索引（all-time 600 + trending 400 + hot 400）
+    const skillsShIndex = await fetchSkillsShIndex({
+      allTimePages: 3,
+      trendingPages: 2,
+      hotPages: 2,
+    });
+    process.stdout.write(
+      `[metrics:sync] skills.sh 索引加载完成：唯一技能=${skillsShIndex.byExactKey.size}, 覆盖仓库=${skillsShIndex.bySource.size}, 今日Hot=${skillsShIndex.hotItems.length}\n`
+    );
 
     const allEntries = await db
       .select()
       .from(entries)
       .where(ne(entries.status, "draft"));
 
-    // 优先刷新深度实测与高分条目，确保即便匿名配额耗尽也先更新头部榜单
+    // 优先刷新深度实测与高分条目，确保即便配额受限也优先更新头部榜单
     const sortedEntries = [...allEntries].sort((a, b) => {
       if (a.curationTier !== b.curationTier) {
         return a.curationTier === "reviewed" ? -1 : 1;
@@ -187,69 +234,127 @@ async function main(): Promise<void> {
       return Number(b.overallScore) - Number(a.overallScore);
     });
 
-    const popRefByKind = new Map<EntryKind, number>();
-    for (const kind of ["workflow", "mcp", "skill"] as const) {
-      const counts = sortedEntries
-        .filter((e) => e.kind === kind && e.status === "active")
-        .map((e) => e.popularityCount);
-      popRefByKind.set(kind, computeCategoryPopularityRef(counts));
-    }
+    const pendingUpdates: PendingEntryUpdate[] = [];
 
     for (const entry of sortedEntries) {
       if (rateLimited) break;
       if (entry.curationTier === "auto" && entry.status === "archived") {
         continue;
       }
-      if (!entry.repoUrl.startsWith("https://github.com/")) {
-        continue;
-      }
 
-      const baseRepo = normalizeRepoKey(entry.repoUrl);
-      if (!baseRepo.includes("/")) {
-        continue;
-      }
+      const isGithubRepo = entry.repoUrl.startsWith("https://github.com/");
+      const baseRepo = isGithubRepo ? normalizeRepoKey(entry.repoUrl) : "";
 
       try {
-        let gh = githubCache.get(baseRepo);
-        if (!gh) {
-          gh = await fetchGithubMetrics(baseRepo, githubToken);
-          if (gh.rateLimited) {
-            rateLimited = true;
-            errors.push({
-              target: "github_rate_limit",
-              message:
-                "触发 GitHub API 速率限制，已提前终止本轮剩余请求并保留既有快照",
-            });
-            break;
+        let gh: GithubRepoMetrics = {
+          stars: entry.githubStars ?? 0,
+          archived: entry.status === "archived",
+          createdAt: entry.repoCreatedAt ?? null,
+          pushedAt: entry.repoPushedAt ?? null,
+          commits30d: 8,
+          notFound: false,
+        };
+
+        if (isGithubRepo && baseRepo.includes("/")) {
+          const cached = githubCache.get(baseRepo);
+          if (cached) {
+            gh = cached;
+          } else {
+            gh = await fetchGithubMetrics(baseRepo, githubToken);
+            if (gh.rateLimited) {
+              rateLimited = true;
+              errors.push({
+                target: "github_rate_limit",
+                message:
+                  "触发 GitHub API 速率限制，已提前终止本轮剩余请求并保留既有快照",
+              });
+              break;
+            }
+            githubCache.set(baseRepo, gh);
           }
-          githubCache.set(baseRepo, gh);
         }
 
-        const nextPopularity = gh.notFound
-          ? entry.popularityCount
-          : Math.max(gh.stars, entry.popularityCount);
+        // 2. 按条目类型分轨采集真实下载/安装量
+        const skillsMetric =
+          entry.kind !== "mcp"
+            ? await lookupSkillsShMetric(entry, skillsShIndex, skillsSearchCache)
+            : null;
 
+        let npmMetric: NpmDownloadMetrics | null = null;
+        if (entry.kind === "mcp") {
+          const pkgName = extractNpmPackageName(entry.commands);
+          if (pkgName) {
+            if (npmCache.has(pkgName)) {
+              npmMetric = npmCache.get(pkgName) ?? null;
+            } else {
+              npmMetric = await fetchNpmDownloadStats(pkgName);
+              npmCache.set(pkgName, npmMetric);
+            }
+          }
+        }
+
+        let popularityUnit: PopularityUnit = "stars";
+        let nextPopularity = gh.notFound ? entry.popularityCount : gh.stars;
+        let installsForSnap: number | null = null;
+        let directTrend7d: number | null = null;
+        let directDelta7d: number | null = null;
+        let directSparkline7d: number[] = [];
+
+        if (skillsMetric && skillsMetric.installsCount > 0) {
+          popularityUnit = "installs";
+          nextPopularity = skillsMetric.installsCount;
+          installsForSnap = skillsMetric.installsCount;
+          directTrend7d = skillsMetric.trend7d;
+          directDelta7d = skillsMetric.delta7d;
+          directSparkline7d = skillsMetric.sparkline7d;
+          skillsMatchedCount += 1;
+        } else if (npmMetric && npmMetric.weeklyDownloads >= 50) {
+          popularityUnit = "npm_weekly";
+          nextPopularity = npmMetric.weeklyDownloads;
+          installsForSnap = npmMetric.weeklyDownloads;
+          directTrend7d = npmMetric.trend7d;
+          directDelta7d = npmMetric.delta7d;
+          directSparkline7d = npmMetric.sparkline7d;
+          npmMatchedCount += 1;
+        } else {
+          popularityUnit = "stars";
+          // 纯 GitHub 仓直接跟随真实 Star，绝不用 Math.max 锁死历史高值导致趋势失真
+          nextPopularity = gh.notFound ? entry.popularityCount : gh.stars;
+        }
+
+        const githubStarsVal = gh.notFound
+          ? entry.githubStars
+          : isGithubRepo
+            ? gh.stars
+            : entry.githubStars;
+
+        // 写入当日分轨快照：github_stars 与 installs_count 严格分列
         await db
           .insert(metricSnapshots)
           .values({
             entryId: entry.id,
             snapshotDate: todayUtc,
-            githubStars: gh.stars,
+            githubStars: githubStarsVal,
+            installsCount: installsForSnap,
             commits30d: gh.commits30d,
             rawPopularity: nextPopularity,
           })
           .onConflictDoUpdate({
             target: [metricSnapshots.entryId, metricSnapshots.snapshotDate],
             set: {
-              githubStars: gh.stars,
+              githubStars: githubStarsVal,
+              installsCount: installsForSnap,
               commits30d: gh.commits30d,
               rawPopularity: nextPopularity,
             },
           });
 
+        // 当上游未提供现成周曲线时，严格按对应分轨列（installs_count 或 github_stars）读取近 7 天快照计算真实增速
         const recentSnaps = await db
           .select({
             snapshotDate: metricSnapshots.snapshotDate,
+            githubStars: metricSnapshots.githubStars,
+            installsCount: metricSnapshots.installsCount,
             rawPopularity: metricSnapshots.rawPopularity,
           })
           .from(metricSnapshots)
@@ -257,15 +362,44 @@ async function main(): Promise<void> {
           .orderBy(desc(metricSnapshots.snapshotDate))
           .limit(7);
 
-        const trend = computeTrendFromSnapshots(recentSnaps);
+        const trackPoints = recentSnaps
+          .map((snap) => ({
+            snapshotDate: snap.snapshotDate,
+            rawPopularity:
+              popularityUnit === "stars"
+                ? (snap.githubStars ?? snap.rawPopularity)
+                : (snap.installsCount ?? 0),
+          }))
+          .filter((p) => p.rawPopularity > 0);
+
+        const snapTrend = computeTrendFromSnapshots(trackPoints);
+
+        // 优先级：上游官方实时周期曲线（skills.sh 8周 / npm 30天） > 本地 7 日分轨快照 > reviewed 既有种子趋势
         const effectiveTrend7d =
-          trend.trend7d !== null
-            ? trend.trend7d
-            : entry.trend7d !== null
-              ? Number(entry.trend7d)
+          directTrend7d !== null
+            ? directTrend7d
+            : snapTrend.trend7d !== null
+              ? snapTrend.trend7d
+              : entry.curationTier === "reviewed" && entry.trend7d !== null
+                ? Number(entry.trend7d)
+                : null;
+
+        const effectiveDelta7d =
+          directDelta7d !== null
+            ? directDelta7d
+            : snapTrend.delta7d !== null
+              ? snapTrend.delta7d
               : null;
 
-        const pushedAt = gh.pushedAt ?? entry.repoPushedAt;
+        const effectiveSparkline7d =
+          directSparkline7d.length >= 2
+            ? directSparkline7d
+            : snapTrend.sparkline7d.length >= 2
+              ? snapTrend.sparkline7d
+              : entry.sparkline7d;
+
+        const createdAt = gh.createdAt ?? entry.repoCreatedAt ?? null;
+        const pushedAt = gh.pushedAt ?? entry.repoPushedAt ?? null;
         const inactiveDays = pushedAt
           ? Math.floor(
               (startedAt.getTime() - pushedAt.getTime()) / (1000 * 60 * 60 * 24)
@@ -278,45 +412,72 @@ async function main(): Promise<void> {
             inactiveDays > ADMISSION_RULES.AUTO_EVICT_INACTIVE_DAYS);
         const isArchived = gh.archived || gh.notFound || autoExpired;
 
-        const overallScore = calculateOverallScore({
-          reviewScore:
-            entry.curationTier === "reviewed" && entry.reviewScore !== null
-              ? Number(entry.reviewScore)
-              : null,
-          popularityCount: nextPopularity,
-          popularityReference: popRefByKind.get(entry.kind),
-          commits30d: gh.commits30d,
+        pendingUpdates.push({
+          entry,
+          popularityUnit,
+          nextPopularity,
+          githubStars: githubStarsVal,
+          installsForSnap,
+          delta7d: effectiveDelta7d,
           trend7d: effectiveTrend7d,
-          archived: isArchived,
+          sparkline7d: effectiveSparkline7d,
+          commits30d: gh.commits30d,
+          createdAt,
+          pushedAt,
+          isArchived,
+          autoExpired,
         });
-
-        await db
-          .update(entries)
-          .set({
-            popularityCount: nextPopularity,
-            trend7d:
-              effectiveTrend7d !== null ? effectiveTrend7d.toFixed(2) : null,
-            sparkline7d:
-              trend.sparkline7d.length >= 2
-                ? trend.sparkline7d
-                : entry.sparkline7d,
-            overallScore: overallScore.toFixed(2),
-            status: isArchived ? "archived" : entry.status,
-            repoPushedAt: pushedAt,
-            updatedAt: new Date(),
-          })
-          .where(eq(entries.id, entry.id));
-
-        if (autoExpired) {
-          archivedStaleCount += 1;
-        }
-        updatedCount += 1;
       } catch (err) {
         errors.push({
           target: entry.slug,
           message: err instanceof Error ? err.message : String(err),
         });
       }
+    }
+
+    // 3. 按热度口径（installs / npm_weekly / stars）分别计算 95 分位归一化参考值，避免百万级 npm 周下载压低非 npm Star 仓得分
+    const popRefByUnit = new Map<PopularityUnit, number>();
+    for (const unit of ["installs", "npm_weekly", "stars"] as const) {
+      const counts = pendingUpdates
+        .filter((u) => !u.isArchived && u.popularityUnit === unit)
+        .map((u) => u.nextPopularity);
+      popRefByUnit.set(unit, computeCategoryPopularityRef(counts));
+    }
+
+    for (const item of pendingUpdates) {
+      const overallScore = calculateOverallScore({
+        reviewScore:
+          item.entry.curationTier === "reviewed" && item.entry.reviewScore !== null
+            ? Number(item.entry.reviewScore)
+            : null,
+        popularityCount: item.nextPopularity,
+        popularityReference: popRefByUnit.get(item.popularityUnit),
+        commits30d: item.commits30d,
+        trend7d: item.trend7d,
+        archived: item.isArchived,
+      });
+
+      await db
+        .update(entries)
+        .set({
+          popularityCount: item.nextPopularity,
+          popularityUnit: item.popularityUnit,
+          githubStars: item.githubStars,
+          delta7d: item.delta7d,
+          trend7d: item.trend7d !== null ? item.trend7d.toFixed(2) : null,
+          sparkline7d: item.sparkline7d,
+          overallScore: overallScore.toFixed(2),
+          status: item.isArchived ? "archived" : item.entry.status,
+          repoCreatedAt: item.createdAt,
+          repoPushedAt: item.pushedAt,
+          updatedAt: new Date(),
+        })
+        .where(eq(entries.id, item.entry.id));
+
+      if (item.autoExpired) {
+        archivedStaleCount += 1;
+      }
+      updatedCount += 1;
     }
 
     const status =
@@ -327,7 +488,7 @@ async function main(): Promise<void> {
           : "failed";
 
     await db.insert(syncRuns).values({
-      source: "github",
+      source: "github+skills+npm",
       status,
       updatedCount,
       errorSummary: errors,
@@ -349,23 +510,25 @@ async function main(): Promise<void> {
     }
 
     process.stdout.write(
-      `[metrics:sync] 状态=${status}, 更新=${updatedCount}, 失活归档=${archivedStaleCount}, 异常=${errors.length}\n`
+      `[metrics:sync] 状态=${status}, 更新=${updatedCount} (skills.sh=${skillsMatchedCount}, npm=${npmMatchedCount}), 失活归档=${archivedStaleCount}, 异常=${errors.length}\n`
     );
 
-    // 指标同步完成后，自动为尚未双语提炼的 auto 条目补齐上游文档与中英双语结构化详情（幂等，已提炼条目自动跳过）
-    const enrichLimit = Number.parseInt(
-      process.env.ENRICH_BATCH_LIMIT ?? "200",
-      10
-    );
-    await runAutoEnrichment({
-      limit: Number.isFinite(enrichLimit) && enrichLimit > 0 ? enrichLimit : 200,
-      dryRun: false,
-      closePoolWhenDone: false,
-    }).catch((err) => {
-      process.stderr.write(
-        `[metrics:sync] 双语文档提炼异常（不影响已完成的热度同步）: ${String(err)}\n`
+    if (!skipEnrich) {
+      // 指标同步完成后，自动为尚未双语提炼的 auto 条目补齐上游文档与中英双语结构化详情（幂等，已提炼条目自动跳过）
+      const enrichLimit = Number.parseInt(
+        process.env.ENRICH_BATCH_LIMIT ?? "200",
+        10
       );
-    });
+      await runAutoEnrichment({
+        limit: Number.isFinite(enrichLimit) && enrichLimit > 0 ? enrichLimit : 200,
+        dryRun: false,
+        closePoolWhenDone: false,
+      }).catch((err) => {
+        process.stderr.write(
+          `[metrics:sync] 双语文档提炼异常（不影响已完成的热度同步）: ${String(err)}\n`
+        );
+      });
+    }
   } finally {
     await closeDbPool();
   }
