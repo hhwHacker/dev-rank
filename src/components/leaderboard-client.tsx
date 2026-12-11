@@ -921,9 +921,9 @@ export function LeaderboardClient({
 
               return (
                 <article key={wf.slug} className="surface-card p-5">
-                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                  <div className="flex flex-col md:flex-row md:items-stretch justify-between gap-5">
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="step-badge tabular-nums">
                           #{rank}
                         </span>
@@ -953,19 +953,39 @@ export function LeaderboardClient({
                             {messages.table.breakoutTag}
                           </span>
                         )}
-                        <span className="text-xs font-medium text-[var(--muted-foreground)]">
-                          {card?.includedCount ?? ""} · {wf.sourceType}
+                      </div>
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--muted-foreground)]">
+                        <span className="font-mono text-[var(--subtle-foreground)]">
+                          {wf.repoKey}
                         </span>
+                        {card?.includedCount && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-medium text-[var(--foreground)]">
+                              {card.includedCount}
+                            </span>
+                          </>
+                        )}
+                        <span aria-hidden="true">·</span>
+                        <span>{wf.sourceType}</span>
+                        {wf.popularityUnit !== "stars" && wf.githubStarsLabel && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">
+                              {wf.githubStarsLabel}
+                            </span>
+                          </>
+                        )}
                       </div>
-                      <div className="mt-1 font-mono text-xs text-[var(--subtle-foreground)]">
-                        {wf.repoKey}
-                        {wf.popularityUnit !== "stars" && wf.githubStarsLabel
-                          ? ` · ${wf.githubStarsLabel}`
-                          : ""}
-                        {card?.audience
-                          ? ` · ${messages.workflowTab.audiencePrefix}${card.audience}`
-                          : ""}
-                      </div>
+
+                      {card?.audience && (
+                        <div className="mt-1 text-xs text-[var(--subtle-foreground)] leading-relaxed">
+                          {messages.workflowTab.audiencePrefix}
+                          {card.audience}
+                        </div>
+                      )}
+
                       <p className="mt-2.5 text-sm text-[var(--foreground)] leading-relaxed">
                         {wf.summary}
                       </p>
@@ -994,9 +1014,9 @@ export function LeaderboardClient({
                       )}
                     </div>
 
-                    <div className="md:w-56 shrink-0 flex flex-row md:flex-col justify-between md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--border)]">
+                    <div className="shrink-0 flex flex-row md:flex-col justify-between md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--border)]">
                       <div className="flex md:flex-col md:items-end gap-4 md:gap-1">
-                        <div className="text-right">
+                        <div className="text-right whitespace-nowrap">
                           <span className="text-2xl font-semibold tabular-nums text-[var(--primary)]">
                             {Math.round(wf.overallScore)}
                           </span>
@@ -1005,10 +1025,10 @@ export function LeaderboardClient({
                             {messages.workflowTab.scoreLabel}
                           </span>
                         </div>
-                        <div className="text-[13px] font-semibold tabular-nums text-[var(--foreground)]">
+                        <div className="text-[13px] font-semibold tabular-nums text-[var(--foreground)] whitespace-nowrap">
                           {wf.popularityDisplay}
                         </div>
-                        <div className="text-xs tabular-nums">
+                        <div className="text-xs tabular-nums whitespace-nowrap">
                           {wf.trend7d !== null ? (
                             <span
                               className={`font-medium ${
@@ -1035,7 +1055,7 @@ export function LeaderboardClient({
                           )}
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
                         {card?.cliCommand && (
                           <CopyButton
                             text={card.cliCommand}

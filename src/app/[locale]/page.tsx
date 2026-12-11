@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { HomePageView } from "@/components/home-page-view";
-import { getMessages, resolveLocale } from "@/lib/i18n";
+import { formatMessage, getMessages, resolveLocale } from "@/lib/i18n";
 import { localizeEntry } from "@/lib/localize";
 import { listCatalogEntries } from "@/lib/repository";
 import type { CatalogEntry, LeaderboardEntryItem, Locale } from "@/lib/types";
@@ -13,6 +13,8 @@ function buildLeaderboardItems(
   rawEntries: CatalogEntry[],
   locale: Locale
 ): LeaderboardEntryItem[] {
+  const messages = getMessages(locale);
+
   return rawEntries.map((item) => {
     const localized = localizeEntry(item, locale);
     const base: LeaderboardEntryItem = {
@@ -44,8 +46,16 @@ function buildLeaderboardItems(
       repoCreatedAt: localized.repoCreatedAt,
     };
     if (localized.specPayload.kind === "workflow") {
+      // 有实时同步仓库子 Skill 清单时，卡片规模标签与详情页保持一致，避免展示过期手工文案
+      const liveIncludedCount =
+        item.repoSkills.length > 0
+          ? formatMessage(messages.detail.workflow.liveScaleSummary, {
+              phases: localized.specPayload.phases.length,
+              count: item.repoSkills.length,
+            })
+          : localized.specPayload.includedCount;
       base.workflowCard = {
-        includedCount: localized.specPayload.includedCount,
+        includedCount: liveIncludedCount,
         audience: localized.specPayload.audience,
         stepChain: localized.specPayload.stepChain,
         cliCommand: localized.commands.cli,
