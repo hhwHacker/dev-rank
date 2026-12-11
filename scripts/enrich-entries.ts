@@ -3,8 +3,15 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { closeDbPool, getDb } from "../src/db";
 import { entries, entryDetails, syncRuns } from "../src/db/schema";
+import { findCjkPaths } from "../src/lib/i18n-integrity";
 import { normalizeRepoKey } from "../src/lib/scoring";
-import type { EntryCommands, EntryKind, EntrySpecPayload } from "../src/lib/types";
+import type {
+  EntryCommands,
+  EntryKind,
+  EntrySpecPayload,
+  SkillBeforeAfter,
+  SkillSpecPayload,
+} from "../src/lib/types";
 import {
   mcpSpecPayloadSchema,
   skillSpecPayloadSchema,
@@ -633,6 +640,12 @@ export async function runAutoEnrichment(
     );
 
     if (targets.length === 0) {
+      await upgradeAutoSkillBeforeAfter({
+        limit,
+        dryRun,
+        onlySlugs: options.onlySlugs,
+        closePoolWhenDone: false,
+      });
       return {
         status: "success",
         queuedCount: 0,
@@ -783,11 +796,415 @@ export async function runAutoEnrichment(
       `[catalog:enrich] 完成：状态=${status}, 队列=${targets.length}, 成功=${enrichedCount}, 跳过=${skippedCount}, 异常=${errors.length}\n`
     );
 
+    if (!rateLimitedAbort) {
+      await upgradeAutoSkillBeforeAfter({
+        limit,
+        dryRun,
+        onlySlugs: options.onlySlugs,
+        closePoolWhenDone: false,
+      });
+    }
+
     return {
       status,
       queuedCount: targets.length,
       enrichedCount,
       skippedCount,
+      errors,
+    };
+  } finally {
+    if (closePoolWhenDone) {
+      await closeDbPool();
+    }
+  }
+}
+
+const skillBeforeAfterUpgradeItemSchema = z.object({
+  prompt: z.string().min(6).max(220),
+  impactSummary: z.string().min(4).max(80),
+  visualKind: z.enum(["code", "terminal", "ui-layout"]),
+  beforeSnippet: z.string().max(480).optional().default(""),
+  afterSnippet: z.string().max(480).optional().default(""),
+  beforePoints: z.array(z.string().min(4).max(160)).min(2).max(3),
+  afterPoints: z.array(z.string().min(4).max(160)).min(2).max(3),
+});
+
+const skillBeforeAfterUpgradeSchema = z.object({
+  zh: skillBeforeAfterUpgradeItemSchema,
+  en: skillBeforeAfterUpgradeItemSchema,
+});
+
+const SKILL_UPGRADE_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    zh: {
+      type: "object",
+      properties: {
+        prompt: { type: "string" },
+        impactSummary: { type: "string" },
+        visualKind: { type: "string", enum: ["code", "terminal", "ui-layout"] },
+        beforeSnippet: { type: "string" },
+        afterSnippet: { type: "string" },
+        beforePoints: { type: "array", items: { type: "string" } },
+        afterPoints: { type: "array", items: { type: "string" } },
+      },
+      required: [
+        "prompt",
+        "impactSummary",
+        "visualKind",
+        "beforeSnippet",
+        "afterSnippet",
+        "beforePoints",
+        "afterPoints",
+      ],
+    },
+    en: {
+      type: "object",
+      properties: {
+        prompt: { type: "string" },
+        impactSummary: { type: "string" },
+        visualKind: { type: "string", enum: ["code", "terminal", "ui-layout"] },
+        beforeSnippet: { type: "string" },
+        afterSnippet: { type: "string" },
+        beforePoints: { type: "array", items: { type: "string" } },
+        afterPoints: { type: "array", items: { type: "string" } },
+      },
+      required: [
+        "prompt",
+        "impactSummary",
+        "visualKind",
+        "beforeSnippet",
+        "afterSnippet",
+        "beforePoints",
+        "afterPoints",
+      ],
+    },
+  },
+  required: ["zh", "en"],
+};
+
+async function generateSkillBeforeAfterUpgrade(
+  ai: GoogleGenAI,
+  skill: {
+    name: string;
+    repoKey: string;
+    scenario: string;
+    summaryZh: string;
+    verdictZh: string;
+    cli: string;
+    rulesZh: string[];
+    beforeZh: string;
+    afterZh: string;
+  }
+): Promise<{
+  data?: z.infer<typeof skillBeforeAfterUpgradeSchema>;
+  rateLimited?: boolean;
+  error?: string;
+}> {
+  const prompt = `You are a senior software engineer upgrading the "Before vs After" showcase on SpecRank for a developer Agent Skill.
+Generate a concrete, grounded BILINGUAL (Simplified Chinese \`zh\` + pure English \`en\`) contrast based STRICTLY on the skill's real rules and description below.
+
+Rules:
+1. \`prompt\`: One concrete developer task prompt (1 sentence) where this skill makes an immediate difference.
+2. \`impactSummary\`: Ultra-concise core value badge (Chinese 10-22 chars like "一次定位根因 · 零拍脑袋兜底"; English 20-55 chars like "Eliminates stale APIs · Renders cleanly first try").
+3. \`visualKind\`:
+   - Use "ui-layout" ONLY if this skill is specifically about page visual design / UI layout / anti-slop frontend aesthetics. When "ui-layout", return empty strings "" for beforeSnippet and afterSnippet.
+   - Use "code" for framework/library/coding/refactoring/API skills (provide 3-5 line concise realistic code contrast in beforeSnippet & afterSnippet).
+   - Use "terminal" for CLI/testing/debugging/planning/git/deployment/review workflow skills (provide 3-5 line realistic terminal/agent command contrast using prefixes like "$ ", "FAIL:", "✓ ", "- ", "+ ").
+   - Keep \`zh.visualKind\` and \`en.visualKind\` identical.
+4. \`beforePoints\` & \`afterPoints\`: Exactly 2 sharp, concrete bullet points each.
+5. \`en\` MUST contain ZERO Chinese (CJK) characters anywhere (including comments inside snippets).
+
+Skill context:
+- Name: ${skill.name}
+- Repo: ${skill.repoKey}
+- Scenario: ${skill.scenario}
+- CLI: ${skill.cli}
+- Summary: ${skill.summaryZh}
+- Verdict: ${skill.verdictZh}
+- Rules:
+${skill.rulesZh.map((r, i) => `  ${i + 1}. ${r}`).join("\n")}
+- Existing before: ${skill.beforeZh}
+- Existing after: ${skill.afterZh}`;
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await ai.interactions.create({
+        model: ENRICH_MODEL,
+        input: prompt,
+        store: false,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: SKILL_UPGRADE_JSON_SCHEMA,
+        },
+      });
+      const rawText = response.output_text?.trim();
+      if (!rawText) throw new Error("empty_model_output");
+
+      const parsed = skillBeforeAfterUpgradeSchema.parse(JSON.parse(rawText));
+      // 强制对齐 visualKind 并确保英文块零中文残留
+      parsed.en.visualKind = parsed.zh.visualKind;
+      const cjkLeaks = findCjkPaths(parsed.en);
+      if (cjkLeaks.length > 0) {
+        throw new Error(`en_cjk_leak: ${cjkLeaks.join(",")}`);
+      }
+      return { data: parsed };
+    } catch (err) {
+      if (isRateLimitError(err)) {
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, (attempt + 1) * 12_000));
+          continue;
+        }
+        return { rateLimited: true, error: String(err).slice(0, 220) };
+      }
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  return { error: "retries_exhausted" };
+}
+
+/**
+ * 轻量存量 Skill 实测对照回刷通道：
+ * 扫描所有缺少 prompt / 代码视觉对照的自动收录 Skill，基于库内已有规则与结论直接补齐中英双语对照（零 GitHub 配额消耗，幂等跳过已完成项）
+ */
+export async function upgradeAutoSkillBeforeAfter(
+  options: {
+    limit?: number;
+    dryRun?: boolean;
+    onlySlugs?: string[];
+    closePoolWhenDone?: boolean;
+  } = {}
+): Promise<EnrichRunSummary> {
+  const limit = options.limit ?? 120;
+  const dryRun = Boolean(options.dryRun);
+  const closePoolWhenDone = options.closePoolWhenDone ?? true;
+  const startedAt = new Date();
+  const errors: Array<{ target: string; message: string }> = [];
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      status: "success",
+      queuedCount: 0,
+      enrichedCount: 0,
+      skippedCount: 0,
+      errors: [],
+    };
+  }
+
+  const db = getDb();
+  if (!db) {
+    throw new Error("未配置 DATABASE_URL，无法执行存量 Skill 对照升级");
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+  let upgradedCount = 0;
+  let rateLimitedAbort = false;
+
+  try {
+    const conditions = [
+      eq(entries.curationTier, "auto"),
+      eq(entries.status, "active"),
+      eq(entries.kind, "skill"),
+    ];
+    if (options.onlySlugs && options.onlySlugs.length > 0) {
+      conditions.push(inArray(entries.slug, options.onlySlugs));
+    }
+
+    const candidates = await db
+      .select({
+        id: entries.id,
+        slug: entries.slug,
+        name: entries.name,
+        repoKey: entries.repoKey,
+        scenario: entries.scenario,
+        summaryZh: entries.summaryZh,
+        commands: entries.commands,
+        verdictZh: entryDetails.verdictZh,
+        specPayloadZh: entryDetails.specPayloadZh,
+        detailI18n: entryDetails.i18n,
+      })
+      .from(entries)
+      .innerJoin(entryDetails, eq(entries.id, entryDetails.entryId))
+      .where(and(...conditions))
+      .orderBy(desc(entries.popularityCount), desc(entries.overallScore));
+
+    const targets = candidates
+      .filter((row) => {
+        if (row.specPayloadZh.kind !== "skill") return false;
+        const zhPrompt = row.specPayloadZh.beforeAfter?.prompt?.trim();
+        const enSpec = row.detailI18n?.en?.specPayload;
+        const enPrompt =
+          enSpec?.kind === "skill" ? enSpec.beforeAfter?.prompt?.trim() : "";
+        return !zhPrompt || !enPrompt;
+      })
+      .slice(0, limit);
+
+    process.stdout.write(
+      `[skill:demo-upgrade] 待补齐实测对照卡的自动收录 Skill：${targets.length} 条（dryRun=${dryRun}）\n`
+    );
+
+    if (targets.length === 0) {
+      return {
+        status: "success",
+        queuedCount: 0,
+        enrichedCount: 0,
+        skippedCount: 0,
+        errors: [],
+      };
+    }
+
+    const batchSize = 3;
+    for (let i = 0; i < targets.length; i += batchSize) {
+      if (rateLimitedAbort) break;
+      const chunk = targets.slice(i, i + batchSize);
+
+      await Promise.all(
+        chunk.map(async (row) => {
+          if (rateLimitedAbort) return;
+          const zhSpec = row.specPayloadZh as SkillSpecPayload;
+
+          const res = await generateSkillBeforeAfterUpgrade(ai, {
+            name: row.name,
+            repoKey: row.repoKey,
+            scenario: row.scenario,
+            summaryZh: row.summaryZh,
+            verdictZh: row.verdictZh,
+            cli: row.commands.cli,
+            rulesZh: zhSpec.rules,
+            beforeZh: zhSpec.beforeAfter.before,
+            afterZh: zhSpec.beforeAfter.after,
+          });
+
+          if (res.rateLimited) {
+            rateLimitedAbort = true;
+            errors.push({
+              target: row.slug,
+              message: `rate_limited: ${res.error ?? "429"}`,
+            });
+            return;
+          }
+          if (!res.data) {
+            errors.push({
+              target: row.slug,
+              message: res.error ?? "upgrade_failed",
+            });
+            return;
+          }
+
+          const { zh, en } = res.data;
+          const mergeBeforeAfter = (
+            existing: SkillBeforeAfter,
+            patch: z.infer<typeof skillBeforeAfterUpgradeItemSchema>
+          ): SkillBeforeAfter => ({
+            ...existing,
+            prompt: patch.prompt,
+            impactSummary: patch.impactSummary,
+            visualKind: patch.visualKind,
+            ...(patch.visualKind !== "ui-layout" && patch.beforeSnippet.trim()
+              ? { beforeSnippet: patch.beforeSnippet.trim() }
+              : {}),
+            ...(patch.visualKind !== "ui-layout" && patch.afterSnippet.trim()
+              ? { afterSnippet: patch.afterSnippet.trim() }
+              : {}),
+            beforePoints: patch.beforePoints,
+            afterPoints: patch.afterPoints,
+          });
+
+          if (dryRun) {
+            process.stdout.write(
+              `[dry-run] ${row.slug}: kind=${zh.visualKind} | impact="${zh.impactSummary}"\n`
+            );
+            upgradedCount += 1;
+            return;
+          }
+
+          const nextZhSpec: SkillSpecPayload = {
+            ...zhSpec,
+            beforeAfter: mergeBeforeAfter(zhSpec.beforeAfter, zh),
+          };
+
+          const prevEnDetail = row.detailI18n?.en;
+          const prevEnSpec =
+            prevEnDetail?.specPayload?.kind === "skill"
+              ? prevEnDetail.specPayload
+              : null;
+
+          const nextEnDetail = prevEnDetail
+            ? {
+                ...prevEnDetail,
+                ...(prevEnSpec
+                  ? {
+                      specPayload: {
+                        ...prevEnSpec,
+                        beforeAfter: mergeBeforeAfter(prevEnSpec.beforeAfter, en),
+                      } as EntrySpecPayload,
+                    }
+                  : {}),
+              }
+            : undefined;
+
+          await db
+            .update(entryDetails)
+            .set({
+              specPayloadZh: nextZhSpec,
+              ...(nextEnDetail ? { i18n: { en: nextEnDetail } } : {}),
+              updatedAt: new Date(),
+            })
+            .where(eq(entryDetails.entryId, row.id));
+
+          upgradedCount += 1;
+        })
+      );
+
+      if (!dryRun && upgradedCount > 0 && upgradedCount % 20 < batchSize) {
+        process.stdout.write(
+          `[skill:demo-upgrade] 进度 ${Math.min(i + batchSize, targets.length)}/${targets.length}（已升级 ${upgradedCount} 条，异常 ${errors.length} 条）\n`
+        );
+        await triggerRevalidate();
+      }
+
+      if (i + batchSize < targets.length && !rateLimitedAbort) {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    }
+
+    const status: "success" | "partial" | "failed" =
+      errors.length === 0
+        ? "success"
+        : upgradedCount > 0
+          ? "partial"
+          : "failed";
+
+    if (!dryRun) {
+      await db.insert(syncRuns).values({
+        source: "skill_demo_upgrade",
+        status,
+        updatedCount: upgradedCount,
+        errorSummary: errors.slice(0, 50),
+        startedAt,
+        finishedAt: new Date(),
+      });
+      if (upgradedCount > 0) {
+        await triggerRevalidate();
+      }
+    }
+
+    process.stdout.write(
+      `[skill:demo-upgrade] 完成：状态=${status}, 队列=${targets.length}, 已升级=${upgradedCount}, 异常=${errors.length}\n`
+    );
+
+    return {
+      status,
+      queuedCount: targets.length,
+      enrichedCount: upgradedCount,
+      skippedCount: 0,
       errors,
     };
   } finally {
@@ -803,6 +1220,7 @@ const isDirectEntry =
 
 if (isDirectEntry) {
   const dryRun = process.argv.includes("--dry-run");
+  const upgradeSkillDemosOnly = process.argv.includes("--upgrade-skill-demos");
   const limitIdx = process.argv.indexOf("--limit");
   const limitArg =
     limitIdx !== -1 ? Number.parseInt(process.argv[limitIdx + 1] ?? "", 10) : NaN;
@@ -812,7 +1230,11 @@ if (isDirectEntry) {
       ? process.argv[slugIdx + 1].split(",").map((s) => s.trim()).filter(Boolean)
       : undefined;
 
-  runAutoEnrichment({
+  const runner = upgradeSkillDemosOnly
+    ? upgradeAutoSkillBeforeAfter
+    : runAutoEnrichment;
+
+  runner({
     limit: Number.isFinite(limitArg) && limitArg > 0 ? limitArg : 200,
     dryRun,
     onlySlugs,
