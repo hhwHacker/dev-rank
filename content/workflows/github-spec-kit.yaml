@@ -20,7 +20,14 @@ seedMetrics:
   popularityCount: 36500
   commits30d: 14
   trend7d: 14.9
-  sparkline7d: [55, 58, 62, 66, 70, 74, 80]
+  sparkline7d:
+    - 55
+    - 58
+    - 62
+    - 66
+    - 70
+    - 74
+    - 80
   updatedLabelZh: 6 天前更新
 status: active
 pairedSlugs:
@@ -109,6 +116,74 @@ detail:
         - Clean separation between business specs and technical plans.
       pitfalls:
         - Document overhead can feel heavy for quick solo weekend projects.
+      specPayload:
+        kind: workflow
+        includedCount: 5-phase standard workflow
+        audience: Mid-to-large R&D teams and projects requiring long-term architectural archival
+        adoptionCost: 30 minutes to initialize the charter and directory standards
+        stepChain:
+          - constitution
+          - specify
+          - plan
+          - tasks
+          - implement
+        philosophy: "Elevates specification documents to a first-class citizen upstream of code: humans oversee direction and contracts during the spec and plan phases, while AI reliably generates implementations along well-defined task trees."
+        whenToUse:
+          - Teams of 5+ developers working concurrently on the same repository using different AI coding tools
+          - Enterprise system refactoring that requires retaining requirement change histories and technical review audit trails
+        whenNotToUse:
+          - Lightweight tools or rapid early-stage prototyping completed by a single person in a couple of days
+        phases:
+          - step: "01"
+            name: constitution · Establish Project Charter
+            trigger: Configured once during repository initialization and revised as needed thereafter
+            goal: Establish language standards, security baselines, database migration disciplines, and testing benchmarks to serve as the supreme constraint for all subsequent phases.
+            promptExample: "`/speckit.constitution: Record that this project uses Next.js + Drizzle + PG, Simplified Chinese UI copy, and read-only credential baselines.`"
+            branchNote: Keep the charter concise within a single page, focusing exclusively on hard rules that frequently cause failures.
+            installCmd: uvx --from git+https://github.com/github/spec-kit.git specify init .
+            linkedSlugs:
+              - github-official-mcp
+            pitfall: Making the charter too long causes every conversation to be flooded with low-value constraints.
+          - step: "02"
+            name: specify · Focus on Business Behavior for Specifications
+            trigger: When proposing new feature requirements
+            goal: Describe only 'who it serves, what problem it solves, and the acceptance criteria,' intentionally stripping away low-level implementation details.
+            promptExample: "`/speckit.specify: Define user browsing, filtering, and detail review requirements for the workflow independent categorization page.`"
+            branchNote: Once finalized, the specification can be reviewed by product managers or colleagues before proceeding to technical design.
+            installCmd: /speckit.specify
+            linkedSlugs:
+              - brainstorming
+            pitfall: Explicitly list out-of-scope items in a separate section to prevent scope creep during implementation.
+          - step: "03"
+            name: plan · Map to Technical Solutions and Data Contracts
+            trigger: After business specifications pass review
+            goal: Output table schemas, API protocols, error handling strategies, and testing plans while verifying third-party library version compatibility.
+            promptExample: "`/speckit.plan: Design PostgreSQL table models and Railway Cron daily synchronization pipelines based on current specifications.`"
+            branchNote: Use Context7 and PG MCP in this step to verify critical technical points.
+            installCmd: /speckit.plan
+            linkedSlugs:
+              - context7-mcp
+              - postgres-mcp
+            pitfall: Verify uncertain external dependencies on a small scale first; do not write unverified guesses into the plan.
+          - step: "04"
+            name: tasks & implement · Execution and Verification via Dependency Order
+            trigger: After technical plans are frozen
+            goal: Generate a task list with predecessor-successor dependencies, completing coding, self-testing, and PR submission item by item.
+            promptExample: "`/speckit.tasks Generate the task checklist, then execute the first 3 data-layer tasks and pass migration tests.`"
+            branchNote: Submit an independent commit for each completed milestone.
+            installCmd: /speckit.implement
+            linkedSlugs:
+              - serena-mcp
+              - verification-before-completion
+            pitfall: If specification omissions are discovered midway, update spec.md first before continuing with code implementation.
+        glossary:
+          - term: Constitution
+            desc: Project-wide shared engineering principles charter ensuring consistent behavior across multiple humans and agents.
+          - term: Spec-First
+            desc: Reviewing clear business and technical specification documents before batch generating implementation code.
+          - term: Task Graph
+            desc: An implementation task tree annotated with dependency orders and parallelizable nodes.
+      sourceHash: bd9eeb6eb189b1b3
 i18n:
   en:
     name: GitHub Spec-Kit Workflow

@@ -21,7 +21,14 @@ seedMetrics:
   popularityCount: 39100
   commits30d: 18
   trend7d: 26.8
-  sparkline7d: [42, 49, 55, 64, 73, 83, 96]
+  sparkline7d:
+    - 42
+    - 49
+    - 55
+    - 64
+    - 73
+    - 83
+    - 96
   updatedLabelZh: 4 天前更新
 status: active
 pairedSlugs:
@@ -66,6 +73,7 @@ detail:
         beforeAfter:
           before: Sees a 500 error and sprinkles defensive null checks across three files, hiding the crash while silently dropping writes.
           after: Reproduces the exact stack trace, isolates a concurrent unique-constraint conflict in the cron sync, switches to idempotent upsert, and adds a regression test.
+      sourceHash: 87b8f0a48db6fe32
 i18n:
   en:
     summary: Enforces reproduce-investigate-hypothesize discipline before touching code, preventing blind trial-and-error patches.

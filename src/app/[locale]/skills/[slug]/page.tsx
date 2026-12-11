@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { setRequestLocale } from "next-intl/server";
 import { SkillDetailView } from "@/components/skill-detail-view";
 import {
   buildEntryDetailPath,
@@ -12,6 +13,9 @@ import {
   getCatalogEntryByKindAndSlug,
   listCatalogEntries,
 } from "@/lib/repository";
+
+// 每小时增量重验证，避免部署后构建期静态 HTML 长期滞后于数据库实时双语与关联数据
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const entries = await listCatalogEntries();
@@ -51,6 +55,7 @@ export default async function SkillDetailPage(props: {
 }) {
   const { locale: rawLocale, slug } = await props.params;
   const locale = resolveLocale(rawLocale);
+  setRequestLocale(locale);
   const allEntries = await listCatalogEntries();
   const localizedAll = allEntries.map((item) => localizeEntry(item, locale));
   const lookupBySlug = new Map(localizedAll.map((item) => [item.slug, item]));

@@ -98,15 +98,12 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
 
             <Suspense
               fallback={
-                <span className="seg-group text-xs px-2 py-1 text-[var(--muted-foreground)]">
-                  {locale === "zh" ? "中 / EN" : "EN / 中"}
+                <span className="seg-group items-center text-xs px-2 py-1 text-[var(--muted-foreground)]">
+                  {locale === "zh" ? "中文 / EN" : "EN / 中文"}
                 </span>
               }
             >
-              <LocaleSwitcher
-                locale={locale}
-                ariaLabel={messages.nav.switchLanguageLabel}
-              />
+              <LocaleSwitcher />
             </Suspense>
 
             <button

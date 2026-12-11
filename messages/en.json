@@ -6,7 +6,8 @@
     "homeHeading": "Developer Workflow Leaderboard",
     "homeSubtitle": "Strictly scoped to software engineering workflows, Skills, and MCP servers. Combining daily telemetry with real-world developer verdicts and pitfalls.",
     "syncMeta": "Daily sync · {count} curated picks · skills.sh / GitHub / MCP Registry",
-    "submitButton": "Submit Pick"
+    "submitButton": "Submit Pick",
+    "loading": "Loading leaderboard..."
   },
   "nav": {
     "all": "All Picks",
@@ -15,6 +16,9 @@
     "mcp": "MCPs",
     "workflow": "Workflows",
     "switchLanguageLabel": "Switch language",
+    "langZh": "中文",
+    "langEn": "EN",
+    "switchingLang": "Switching language...",
     "switchToDark": "Switch to dark theme",
     "switchToLight": "Switch to light theme"
   },
@@ -166,6 +170,7 @@
     "title": "Suggest a Workflow, Skill, or MCP",
     "subtitle": "No login required: share the upstream repo and your hands-on notes to enter the editorial review queue.",
     "kindLabel": "Category",
+    "kindFix": "Correction / Fix",
     "scenarioLabel": "Developer Scenario",
     "repoLabel": "GitHub or skills.sh URL (https:// only)",
     "reasonLabel": "Real-World Impact & Pitfalls",
@@ -191,5 +196,10 @@
     "架构重构": "Architecture & Refactoring",
     "数据库": "Database & SQL",
     "文档查询": "Docs & Context"
+  },
+  "notFound": {
+    "title": "Listing Not Found",
+    "description": "This workflow, MCP, or Skill link may have moved or is not yet indexed.",
+    "backHome": "Back to Leaderboard"
   }
 }

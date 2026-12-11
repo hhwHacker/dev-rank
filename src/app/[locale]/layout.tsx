@@ -1,14 +1,24 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
+import "../globals.css";
 import { SiteHeader } from "@/components/site-header";
-import {
-  getMessages,
-  isValidLocale,
-  SUPPORTED_LOCALES,
-} from "@/lib/i18n";
+import { routing } from "@/i18n/routing";
+import { getMessages } from "@/lib/i18n";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  ),
+};
+
+// NOTE: 仅用于首屏渲染前同步已保存的主题偏好，避免明暗切换闪烁（FOUC）
+const THEME_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}}catch(e){}`;
 
 export function generateStaticParams() {
-  return SUPPORTED_LOCALES.map((locale) => ({ locale }));
+  return routing.locales.map((locale) => ({ locale }));
 }
 
 export default async function LocaleLayout({
@@ -19,16 +29,28 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  if (!isValidLocale(locale)) {
+  if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
 
+  // 向 next-intl 注册当前请求语言，确保静态预渲染与服务端组件共享同一 locale
+  setRequestLocale(locale);
   const messages = getMessages(locale);
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-      <SiteHeader locale={locale} messages={messages} />
-      {children}
-    </div>
+    <html lang={locale === "en" ? "en" : "zh-CN"} suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="antialiased">
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+            <SiteHeader locale={locale} messages={messages} />
+            {children}
+          </div>
+        </NextIntlClientProvider>
+      </body>
+    </html>
   );
 }

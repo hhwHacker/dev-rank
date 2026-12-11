@@ -27,7 +27,14 @@ seedMetrics:
   popularityCount: 44300
   commits30d: 25
   trend7d: 9.4
-  sparkline7d: [75, 76, 78, 80, 81, 83, 85]
+  sparkline7d:
+    - 75
+    - 76
+    - 78
+    - 80
+    - 81
+    - 83
+    - 85
   updatedLabelZh: 1 天前更新
 status: active
 pairedSlugs:
@@ -67,7 +74,24 @@ detail:
         - Supports hosted HTTP endpoint as well as local Docker execution.
       pitfalls:
         - Restrict enabled toolsets (such as pull_requests and actions) to avoid bloating system prompts.
+      specPayload:
+        kind: mcp
+        transport: Remote HTTP / Local Docker stdio
+        authType: GitHub OAuth or Fine-grained PAT
+        permissionLevel: Restricted by Token Scope (repository-scoped narrowing recommended)
+        capabilities:
+          - tool: get_pull_request_diff / list_pull_request_comments
+            desc: Read PR diffs and peer review comments to address modifications line by line.
+          - tool: get_workflow_run_logs
+            desc: Directly fetch failed GitHub Actions build logs to diagnose CI failures.
+          - tool: list_issues / create_issue
+            desc: Link requirement tickets or summarize release changes.
+        usageExamples:
+          - "Fetch the failed Actions build logs for PR #42, find why type checking failed, and fix it locally."
+          - "Read all review comments in PR #38, list the pending change items one by one, and help me fix them."
+      sourceHash: 00a78baa7fd57e2d
 i18n:
   en:
+    name: GitHub Official MCP
     summary: Official GitHub MCP server for reading PR diffs, review threads, Issues, and failing CI Actions logs.
     securityNote: Scope credentials via Fine-grained PATs limited strictly to target repositories.

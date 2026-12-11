@@ -28,7 +28,14 @@ seedMetrics:
   popularityCount: 48600
   commits30d: 21
   trend7d: 14.2
-  sparkline7d: [64, 67, 70, 74, 79, 84, 90]
+  sparkline7d:
+    - 64
+    - 67
+    - 70
+    - 74
+    - 79
+    - 84
+    - 90
   updatedLabelZh: 1 天前更新
 status: active
 pairedSlugs:
@@ -70,7 +77,24 @@ detail:
         - Captures browser console errors and failed network responses automatically.
       pitfalls:
         - First run downloads Chromium binaries, which can time out on restricted networks.
+      specPayload:
+        kind: mcp
+        transport: stdio (local npx)
+        authType: none
+        permissionLevel: Local browser automation control
+        capabilities:
+          - tool: browser_snapshot
+            desc: Retrieves the structured accessibility node tree of the current page to precisely identify interactive controls.
+          - tool: browser_click / browser_fill_form
+            desc: Simulates real user clicks, form inputs, and multi-step interaction workflows.
+          - tool: browser_console_messages / browser_network_requests
+            desc: Collects frontend error logs and abnormal HTTP responses in real time.
+        usageExamples:
+          - Open localhost:3000, test switching workflow categories, searching keywords, and clicking through to detail pages, verifying zero console errors.
+          - Reproduce the sorting glitch after filtering, and extract the console stack trace at the moment of failure to locate the root cause.
+      sourceHash: e83939e162194f36
 i18n:
   en:
+    name: Playwright MCP
     summary: Accessibility-snapshot browser automation for E2E regression testing and real UI bug reproduction.
     securityNote: Launches local browser instances; keep isolated from personal browser profiles containing production cookies.

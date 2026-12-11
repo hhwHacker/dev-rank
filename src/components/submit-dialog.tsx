@@ -151,7 +151,7 @@ export function SubmitDialog({ messages, openSignal }: SubmitDialogProps) {
                 <option value="Workflow">{messages.kinds.workflow}</option>
                 <option value="Skill">{messages.kinds.skill}</option>
                 <option value="MCP">{messages.kinds.mcp}</option>
-                <option value="纠错">纠错 / Fix</option>
+                <option value="纠错">{messages.submit.kindFix}</option>
               </select>
             </label>
 

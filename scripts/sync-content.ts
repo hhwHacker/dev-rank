@@ -12,6 +12,7 @@ import {
   loadSeedConfigs,
   loadYamlCatalog,
 } from "../src/lib/content-loader";
+import { auditEntryEnglishCompleteness } from "../src/lib/i18n-integrity";
 import { inferScenario } from "../src/lib/catalog-rules";
 import { calculateOverallScore, normalizeRepoKey } from "../src/lib/scoring";
 
@@ -35,7 +36,19 @@ async function main(): Promise<void> {
   );
 
   if (isDryRun) {
-    process.stdout.write("[content:sync] dry-run 校验全部通过。\n");
+    const i18nFailures: string[] = [];
+    for (const raw of rawItems) {
+      if (raw.status === "draft") continue;
+      for (const issue of auditEntryEnglishCompleteness(raw)) {
+        i18nFailures.push(`[${raw.slug}] ${issue}`);
+      }
+    }
+    if (i18nFailures.length > 0) {
+      throw new Error(
+        `英文翻译完整度校验未通过（请先执行 pnpm content:translate 补全）:\n- ${i18nFailures.join("\n- ")}`
+      );
+    }
+    process.stdout.write("[content:sync] dry-run 校验与双语完整度门禁全部通过。\n");
     return;
   }
 

@@ -21,7 +21,14 @@ seedMetrics:
   popularityCount: 143226
   commits30d: 30
   trend7d: 38.6
-  sparkline7d: [54, 62, 71, 80, 88, 94, 100]
+  sparkline7d:
+    - 54
+    - 62
+    - 71
+    - 80
+    - 88
+    - 94
+    - 100
   updatedLabelZh: 1 天前更新
 status: active
 pairedSlugs:
@@ -145,6 +152,103 @@ detail:
       pitfalls:
         - Start with the default Core-10 pack rather than --pack full to keep context lean and predictable.
         - Review the default ~/.claude/settings.json hooks installed by ./setup when onboarding a shared team or custom CI container.
+      specPayload:
+        kind: workflow
+        includedCount: Core-10 default core (expandable to 65+ skill packs)
+        audience: Independent founders · startup small teams · high-frequency PR-submitting Claude Code / Codex developers
+        adoptionCost: 10-minute installation · recommended to start with the /review + /gstack-ship + /qa + /office-hours four-piece suite
+        stepChain:
+          - /office-hours
+          - /autoplan
+          - /careful
+          - /qa
+          - /review
+          - /gstack-ship
+          - /land-and-deploy
+        philosophy: "Equipping a single person with the discipline of an entire high-efficiency startup R&D team: using role-playing (CEO / architect / designer) before writing code to gate 'doing the right thing' and 'doing things right', relying on hooks to secure production and local safety baselines during coding, and depending on real QA reproduction and dual-model cross-reviews prior to release to produce high-trust PRs you dare to merge directly."
+        whenToUse:
+          - Want to rapidly iterate products, merge multiple PRs daily, and avoid frequent production slip-ups caused by AI writing code too fast
+          - Already using both Claude Code and Codex CLI simultaneously and want one-click activation of dual-model automated cross-code reviews
+          - Need to wrap AI coding agents with anti-deletion/anti-destructive shell command guardrails and require clear verification evidence for every PR
+        whenNotToUse:
+          - Just want to pick a single lightweight prompt rule (such as purely tuning CSS or checking documentation), where installing an individual skill directly suffices
+        phases:
+          - step: "01"
+            name: /office-hours · Requirement Questioning and Design Document Finalization
+            trigger: When you have a new feature or product idea in mind and are preparing to write code
+            goal: First question and refactor your initial idea, pick out truly high-value product entry points, and produce structured design documents that all subsequent skills can read directly.
+            promptExample: '"/office-hours I want to add community voting and bookmarking features to the leaderboard, help me poke holes and converge on a minimally verifiable design scheme first."'
+            branchNote: If you are simply fixing bugs on an existing code branch, you can skip this step and enter /review or /qa directly.
+            installCmd: git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup
+            linkedSlugs:
+              - brainstorming
+              - context7-mcp
+            pitfall: State problem backgrounds and business constraints clearly at once to avoid spinning in circular discussions without real user pain points.
+          - step: "02"
+            name: /autoplan · One-Click Chaining of CEO and Engineering Architecture Reviews
+            trigger: When the design scheme takes shape and you are about to make large-scale code changes
+            goal: Automatically orchestrate applicable review perspectives (/plan-ceo-review product value re-evaluation + /plan-eng-review locking down architecture, data flows, boundaries, and test plans), and finally summarize the scope and taste trade-offs requiring human sign-off into a single confirmation.
+            promptExample: '"/autoplan Run product and architecture reviews against the freshly outputted design document, listing 3 key trade-off items that require my sign-off."'
+            branchNote: If frontend visual redesigns are involved, you can optionally install the design pack to enable /plan-design-review for itemized scoring and design plan optimization.
+            installCmd: ~/.claude/skills/gstack/setup --add-include plan-design-review
+            linkedSlugs:
+              - postgres-mcp
+              - serena-mcp
+            pitfall: Immediately enter implementation once the plan is locked down; do not continuously bloat the scope of requirements (scope creep) across multiple rounds of reviews.
+          - step: "03"
+            name: /careful & /freeze · High-Efficiency Coding with Safety Guardrails
+            trigger: Throughout coding, debugging, and executing local terminal commands
+            goal: Relying on the default registered destructive command guardrail hook to automatically intercept and warn before executing dangerous deletions, force pushes, or destructive database operations; use /freeze to restrict modification scope or install /guard edit locks when necessary.
+            promptExample: '"Implement module by module following the approved plan, keeping the /careful guardrail enabled throughout and restricting changes within the current feature directory."'
+            branchNote: If multi-task parallel progress is required, coordinate multiple agent threads developing different PRs simultaneously via local worktrees (gstack-crew) or Capy /captain.
+            installCmd: ~/.claude/skills/gstack/setup --add-include guard
+            linkedSlugs:
+              - react-best-practices
+              - systematic-debugging
+            pitfall: Never globally disable destructive command guardrails just for convenience, especially when connecting to cloud environment CLIs or database migration scripts.
+          - step: "04"
+            name: /qa · Real Site, API, and CLI End-to-End Verification and Repair
+            trigger: After functions run smoothly and before submitting a PR
+            goal: "Perform end-to-end testing on truly running websites, interfaces, CLIs, or webhooks: proactively reproduce defects, trace and fix root causes, add automated regression tests where possible, and finally re-verify through live testing."
+            promptExample: '"/qa Test filter, pagination, and submission full chains against the local running service, reproduce and fix any exceptions directly, and add regression tests."'
+            branchNote: When deep browser inspection is required, run setup --add-include browse to enable the built-in browser extension pack.
+            installCmd: ~/.claude/skills/gstack/setup --add-include browse
+            linkedSlugs:
+              - playwright-mcp
+              - chrome-devtools-mcp
+            pitfall: Require QA to run live empirical tests against real running environments; do not accept verbal sign-offs asserting 'code logic should be fine'.
+          - step: "05"
+            name: /review · Catching Subtle Bugs That Pass CI But Break Production
+            trigger: When local diffs are ready and before pushing (the most recommended zero-cost trial entry point)
+            goal: Scrutinize current branch changes line by line, specifically checking for boundary issues where unit tests and CI are green lights but production environments break; fix obvious defects directly and list ambiguous business trade-offs for your decision.
+            promptExample: '"/review Review all changes in the current branch relative to main, focusing on potential null values, concurrency, and state drift issues in production."'
+            branchNote: If Codex CLI and Claude Code are logged in locally at the same time, heterogeneous dual-model cross-review is automatically activated, otherwise smoothly falling back to single-model review.
+            installCmd: /plugin install gstack@gstack
+            linkedSlugs:
+              - github-official-mcp
+              - verification-before-completion
+            pitfall: The official recommendation is for beginners to run /review once directly on any existing branch to experience inspection quality before deciding whether to roll it out team-wide.
+          - step: "06"
+            name: /gstack-ship & /land-and-deploy · PRs with Check Receipts and Deployment
+            trigger: When reviews and QA are fully passed and you are ready to merge and release
+            goal: Automatically run test suites, multi-panel audits, and documentation consistency checks, creating a PR whose body clearly lists all verification items (including optional commit-bound PR receipt records); optionally install release/ops packs to monitor deployment health with /land-and-deploy and conduct weekly reviews with /retro.
+            promptExample: '"/gstack-ship Create a PR after running build tests and dual-model re-verification, attaching a complete verification checklist in the body."'
+            branchNote: Enabling pr_receipt_footer automatically appends verification record lines bound to the current commit SHA at the bottom of the PR for team auditing convenience.
+            installCmd: ~/.claude/skills/gstack/setup --add-include build-check,land-and-deploy,retro
+            linkedSlugs:
+              - github-official-mcp
+              - verification-before-completion
+            pitfall: Initial team onboarding should retain the default 'manual confirmation before merging' strategy, considering automated merges only after test coverage and guardrail rules are thoroughly and stably ironed out.
+        glossary:
+          - term: Core-10
+            desc: The 10 high-frequency skills installed by default (including /office-hours, /autoplan, /review, /qa, /gstack-ship, /careful, etc.), occupying only about 2.2k passive context tokens.
+          - term: PR Receipt
+            desc: An automated check summary line bound to specific commit SHAs, recording which tests, QA, and secondary review models verified that commit.
+          - term: Destructive-Command Guard
+            desc: A PreToolUse hook registered by default during installation, used to intercept and warn agents before executing high-risk shell, deletion, or force push commands.
+          - term: gstack-crew / /captain
+            desc: An advanced workflow mode coordinating multiple coding agents in parallel via local Git worktrees or Capy coordinators to produce outputs, batch-verify, and merge PRs in stages.
+      sourceHash: 86dbcc6f33bf8e17
 i18n:
   en:
     name: gstack Engineering Team Workflow

@@ -28,7 +28,14 @@ seedMetrics:
   popularityCount: 24900
   commits30d: 18
   trend7d: 31.2
-  sparkline7d: [36, 44, 52, 61, 71, 84, 98]
+  sparkline7d:
+    - 36
+    - 44
+    - 52
+    - 61
+    - 71
+    - 84
+    - 98
   updatedLabelZh: 3 天前更新
 status: active
 pairedSlugs:
@@ -68,7 +75,24 @@ detail:
         - Finds semantic references accurately across TypeScript, Go, Python, Java, and Rust.
       pitfalls:
         - Initial language server warmup adds latency on huge monorepos; unnecessary for small scripts.
+      specPayload:
+        kind: mcp
+        transport: stdio (local uvx startup)
+        authType: No authentication (purely local execution)
+        permissionLevel: Workspace code read-only search + optional symbol-level editing
+        capabilities:
+          - tool: find_symbol / get_symbols_overview
+            desc: Quickly lists class, function, and type definition structures without reading the entire file.
+          - tool: find_referencing_symbols
+            desc: Accurately finds all semantic reference points of an interface or function across the entire repository.
+          - tool: replace_symbol_body
+            desc: Replaces only the target function body, avoiding accidental modifications to unrelated code within the file.
+        usageExamples:
+          - Use Serena to find all callers of calculateOverallScore across the entire repository in preparation for adding a new weight parameter.
+          - List the exported function structure of scripts/sync-metrics.ts and refactor the retry logic without reading the entire large file.
+      sourceHash: 62947387b68e25fb
 i18n:
   en:
+    name: Serena MCP
     summary: LSP and AST-powered semantic symbol search and targeted editing for large-codebase refactoring.
     securityNote: Supports symbol-level source edits; always run on a clean Git branch for straightforward diffs.

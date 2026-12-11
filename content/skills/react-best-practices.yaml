@@ -21,7 +21,14 @@ seedMetrics:
   popularityCount: 61500
   commits30d: 17
   trend7d: 11.6
-  sparkline7d: [72, 74, 76, 79, 82, 85, 88]
+  sparkline7d:
+    - 72
+    - 74
+    - 76
+    - 79
+    - 82
+    - 85
+    - 88
   updatedLabelZh: 5 天前更新
 status: active
 pairedSlugs:
@@ -56,7 +63,20 @@ detail:
         - Works both during feature generation and automated PR performance review.
       pitfalls:
         - Opinionated toward React 19 and Next.js; disable globally in non-React repositories.
+      specPayload:
+        kind: skill
+        tokenFootprint: Moderate - approx. 2.8k tokens (sub-rules retrieved on demand)
+        triggerMode: Triggered when writing or reviewing React and Next.js components and data-fetching logic
+        rules:
+          - Fetch read-only initial page data in Server Components in parallel; never mark an entire page with use client.
+          - Execute independent async requests with Promise.all to eliminate sequential request waterfalls.
+          - Avoid maintaining values in useEffect that can be directly derived from props or state.
+        beforeAfter:
+          before: Placing use client at the top of the page, followed by three sequential useEffect hooks on mount to fetch lists, categories, and statistics, resulting in white-screen flashes and broken SEO.
+          after: Fetching data concurrently on the server to render the initial HTML directly, down-shifting only the search and filter controls to lightweight client components for instant rendering and SEO indexing.
+      sourceHash: 3e1c295739ddf546
 i18n:
   en:
+    name: react-best-practices
     summary: React 19 and Next.js App Router performance guidelines covering RSC boundaries, parallel fetches, and hydration pitfalls.
     securityNote: Official open-source documentation skill maintained by Vercel Labs.

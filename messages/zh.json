@@ -6,7 +6,8 @@
     "homeHeading": "开发者工作流实用榜单",
     "homeSubtitle": "只收录软件研发高频工具与成套开发工作流。结合每日同步热度与真实编程实测结论，帮你按开发场景选出真正好用的方案。",
     "syncMeta": "每日同步 · {count} 条精选 · skills.sh / GitHub / MCP Registry",
-    "submitButton": "推荐收录"
+    "submitButton": "推荐收录",
+    "loading": "正在加载榜单..."
   },
   "nav": {
     "all": "综合榜",
@@ -15,6 +16,9 @@
     "mcp": "MCP",
     "workflow": "工作流",
     "switchLanguageLabel": "切换界面语言",
+    "langZh": "中文",
+    "langEn": "EN",
+    "switchingLang": "正在切换语言...",
     "switchToDark": "切换深色模式",
     "switchToLight": "切换浅色模式"
   },
@@ -166,6 +170,7 @@
     "title": "推荐 Skill / MCP / 工作流或反馈纠错",
     "subtitle": "第一期免登录投稿：提交仓库与实测体验后写入待审核队列。",
     "kindLabel": "分类",
+    "kindFix": "纠错反馈",
     "scenarioLabel": "适用研发场景",
     "repoLabel": "GitHub 或 skills.sh 链接（仅限 https://）",
     "reasonLabel": "真实使用效果与踩坑说明",
@@ -191,5 +196,10 @@
     "架构重构": "架构重构",
     "数据库": "数据库",
     "文档查询": "文档查询"
+  },
+  "notFound": {
+    "title": "未找到对应榜单条目",
+    "description": "该工作流、MCP 或 Skill 链接可能已迁移或尚未收录。",
+    "backHome": "返回榜单首页"
   }
 }

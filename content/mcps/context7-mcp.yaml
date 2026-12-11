@@ -29,7 +29,14 @@ seedMetrics:
   popularityCount: 54200
   commits30d: 19
   trend7d: 18.4
-  sparkline7d: [58, 62, 66, 71, 78, 86, 94]
+  sparkline7d:
+    - 58
+    - 62
+    - 66
+    - 71
+    - 78
+    - 86
+    - 94
   updatedLabelZh: 2 天前更新
 status: active
 pairedSlugs:
@@ -79,8 +86,9 @@ detail:
           - tool: query-docs
             desc: Fetches version-matched official snippets and API guides for a focused topic.
         usageExamples:
-          - "Use Context7 to check Next.js 16 revalidateTag signature before updating the route handler."
-          - "Query Drizzle ORM PostgreSQL jsonb and uniqueIndex syntax to build schema.ts."
+          - Use Context7 to check Next.js 16 revalidateTag signature before updating the route handler.
+          - Query Drizzle ORM PostgreSQL jsonb and uniqueIndex syntax to build schema.ts.
+      sourceHash: 4cd2e72d03026523
 i18n:
   en:
     summary: Fetch version-exact framework and SDK docs directly into coding agent context, eliminating stale API hallucinations.

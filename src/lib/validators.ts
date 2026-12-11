@@ -97,6 +97,8 @@ const entryDetailI18nEnSchema = z
     pros: z.array(z.string().min(1)).optional(),
     pitfalls: z.array(z.string().min(1)).optional(),
     specPayload: entrySpecPayloadSchema.optional(),
+    sourceHash: z.string().min(6).max(64).optional(),
+    manualLocked: z.boolean().optional(),
   })
   .optional();
 

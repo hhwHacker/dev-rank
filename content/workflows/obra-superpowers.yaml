@@ -21,7 +21,14 @@ seedMetrics:
   popularityCount: 51200
   commits30d: 20
   trend7d: 27.6
-  sparkline7d: [40, 49, 58, 66, 75, 85, 96]
+  sparkline7d:
+    - 40
+    - 49
+    - 58
+    - 66
+    - 75
+    - 85
+    - 96
   updatedLabelZh: 3 天前更新
 status: active
 pairedSlugs:
@@ -124,6 +131,86 @@ detail:
         - Standalone skills like systematic-debugging and verification-before-completion rank top in class individually.
       pitfalls:
         - Can feel heavyweight for throwaway scripts or quick visual copy tweaks.
+      specPayload:
+        kind: workflow
+        includedCount: 5 Core Skills
+        audience: Backend Engineers · Infrastructure & Medium-to-Large Codebase Maintainers
+        adoptionCost: 20-minute setup · Ideal for repositories with high testing and stability requirements
+        stepChain:
+          - brainstorming
+          - writing-plans
+          - TDD / Parallel Implementation
+          - systematic-debugging
+          - verification
+        philosophy: "Superpowers operationalizes the daily self-discipline of senior engineers: strictly preventing AI from guessing when requirements are vague, blindly guessing fixes when errors occur, or verbally declaring 'fixed' without running builds and tests."
+        whenToUse:
+          - Production-grade development involving funds, permissions, data consistency, or shared core modules.
+          - Maintenance projects requiring the handoff of complex legacy bugs and reducing the risk of 'fixing one bug introduces two'.
+        whenNotToUse:
+          - Pure visual exploration, temporary demos, or disposable data scripts not intended for long-term retention.
+        phases:
+          - step: "01"
+            name: brainstorming · Issue Clarification & Design Lock
+            trigger: Before starting any non-trivial feature development
+            goal: Ask one multiple-choice question at a time to clarify constraints and non-goals, locking in understanding before presenting 2-3 technical trade-off options for approval.
+            promptExample: Use brainstorming to help me lock down the scheduled polling and retry fallback design before touching any code.
+            branchNote: Explicit developer confirmation is required before proceeding to the planning phase.
+            installCmd: npx skills add obra/superpowers --skill brainstorming
+            linkedSlugs:
+              - brainstorming
+              - context7-mcp
+            pitfall: If you already have a definite technology stack in mind, stating your constraints in the first sentence saves two rounds of Q&A.
+          - step: "02"
+            name: writing-plans · File-Precise Atomic Implementation Plans
+            trigger: After the design proposal is confirmed
+            goal: Translate the final design into an ordered step-by-step checklist with precise file paths, interface signatures, and verification commands, saved to documentation.
+            promptExample: Output an implementation plan based on the confirmed design, breaking down each step into 15-minute verifiable granules.
+            branchNote: Task modules without mutual dependencies can be marked as parallel execution units.
+            installCmd: npx skills add obra/superpowers --skill writing-plans
+            linkedSlugs:
+              - linear-mcp
+            pitfall: Plans should state 'what behavior to verify' rather than pasting entire blocks of implementation code into the plan document and wasting tokens.
+          - step: "03"
+            name: TDD & Implementation · Red -> Green -> Refactor
+            trigger: When advancing implementation step-by-step according to the plan
+            goal: Write a failing test case that reproduces the expected behavior first (red), write the minimum implementation to pass it (green), and finally polish the structure.
+            promptExample: Add boundary test cases for the score normalization function, produce a red light, and then add the implementation.
+            branchNote: When encountering test failures or unexpected errors, forcibly switch to the next systematic-debugging step.
+            installCmd: npx skills add obra/superpowers --skill test-driven-development
+            linkedSlugs:
+              - serena-mcp
+              - postgres-mcp
+            pitfall: Do not mock everything just to chase coverage; prioritize testing real inputs and outputs for core queries and boundary logic.
+          - step: "04"
+            name: systematic-debugging · Evidence-Driven Root Cause Localization
+            trigger: When any bug, unit test failure, or anomaly occurs
+            goal: Forcibly proceed through 'stable reproduction -> collect log evidence -> verify single hypothesis -> root cause fix', prohibiting blind defensive patching.
+            promptExample: Scheduled synchronization tasks occasionally cause duplicate inserts; use systematic-debugging to find the root cause before modifying code.
+            branchNote: If two consecutive fix attempts fail, forcibly stop and re-examine the overall design assumptions.
+            installCmd: npx skills add obra/superpowers --skill systematic-debugging
+            linkedSlugs:
+              - systematic-debugging
+              - playwright-mcp
+            pitfall: Be sure to provide the model with the actual terminal stack trace and database environment, rather than letting it hallucinate the error cause out of thin air.
+          - step: "05"
+            name: verification-before-completion · Pre-Completion Empirical Verification
+            trigger: Before claiming 'completed', committing code, or creating a PR
+            goal: Forcibly run build, type check, lint, and test commands, making pass declarations based solely on the latest terminal output.
+            promptExample: Verify all changes using verification-before-completion, and report back only when build and tests are all green.
+            branchNote: Any check that has not actually been run must be honestly marked as unverified and cannot be glossed over.
+            installCmd: npx skills add obra/superpowers --skill verification-before-completion
+            linkedSlugs:
+              - verification-before-completion
+              - github-official-mcp
+            pitfall: When running full unit tests on ultra-large repositories takes too long, agree to run affected module unit tests and full type checking first.
+        glossary:
+          - term: Hard Gate
+            desc: Rule constraints that forcibly block entry into the next phase until prior confirmations are met or verification commands pass.
+          - term: Root Cause
+            desc: The underlying source of a defect rather than superficial error symptoms, avoiding patches that mask the problem.
+          - term: Evidence First
+            desc: Any 'fixed/passed' conclusion must be accompanied by the latest command execution output.
+      sourceHash: 9dcdd64ad53c9392
 i18n:
   en:
     name: Obra Superpowers Engineering Flow

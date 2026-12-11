@@ -15,12 +15,19 @@ commands:
   cursor: npx skills add anthropics/skills --skill frontend-design --agent cursor
   claude: npx skills add anthropics/skills --skill frontend-design --agent claude-code
 securityNoteZh: 纯界面视觉与交互设计规则，无外部脚本依赖。
-reviewScore: 9.0
+reviewScore: 9
 seedMetrics:
   popularityCount: 52400
   commits30d: 15
   trend7d: 15.1
-  sparkline7d: [60, 63, 67, 72, 76, 82, 87]
+  sparkline7d:
+    - 60
+    - 63
+    - 67
+    - 72
+    - 76
+    - 82
+    - 87
   updatedLabelZh: 6 天前更新
 status: active
 pairedSlugs:
@@ -55,7 +62,20 @@ detail:
         - Enforces disciplined typographic scale and high-contrast color choices.
       pitfalls:
         - Specify existing enterprise design tokens explicitly when working inside an established UI library.
+      specPayload:
+        kind: skill
+        tokenFootprint: Lightweight, approx. 1.8k tokens
+        triggerMode: Triggers when creating new pages, high-fidelity prototypes, or performing UI visual redesigns.
+        rules:
+          - Tool sites and directory leaderboards must surface core content immediately upon load, prohibiting marketing banners that fill the above-the-fold view.
+          - Strictly limit body font hierarchy (no more than 3 tiers) and use high-contrast semantic colors.
+          - Use whitespace and fine lines to group information, avoiding meaningless multi-layered card nesting.
+        beforeAfter:
+          before: Dark gray background with bright purple gradient buttons, a massive tagline above the fold, and 4 fake KPI stat cards, forcing users to scroll twice to see actual leaderboard content.
+          after: Clean warm paper background with crisp black lines and vibrant orange accent, placing filterable and sortable real-time leaderboards directly beneath a single-row top navigation.
+      sourceHash: 479dca6570b7bc1d
 i18n:
   en:
+    name: frontend-design
     summary: Eliminates generic AI UI templates by enforcing typographic hierarchy, deliberate color palettes, and content-first layouts.
     securityNote: Pure frontend design guidance file with zero executable scripts.

@@ -21,7 +21,14 @@ seedMetrics:
   popularityCount: 28700
   commits30d: 18
   trend7d: 19.3
-  sparkline7d: [46, 51, 56, 62, 68, 76, 84]
+  sparkline7d:
+    - 46
+    - 51
+    - 56
+    - 62
+    - 68
+    - 76
+    - 84
   updatedLabelZh: 4 天前更新
 status: active
 pairedSlugs:
@@ -57,7 +64,20 @@ detail:
         - Costs minimal context tokens while preventing broken builds.
       pitfalls:
         - Scope test commands to affected packages in huge monorepos to keep feedback fast.
+      specPayload:
+        kind: skill
+        tokenFootprint: Very light · Approx 0.8k tokens
+        triggerMode: Triggered at the end of every task, before declaring fixes complete, or prior to code submission
+        rules:
+          - Must truly execute verification commands in the final step after any modification; do not reuse old passing results from before the change.
+          - Read and verify actual exit codes and error output before replying with conclusions.
+          - Projects without run verification can only be stated as 'modified, pending verification' and must not be declared as passed.
+        beforeAfter:
+          before: Confidently announce 'all fixes completed' after modifying TypeScript interface fields, only for next build to immediately throw 4 type errors.
+          after: Automatically execute tsc --noEmit and corresponding unit tests, spot and fix 2 missed calls on the spot, and report only after confirming all green.
+      sourceHash: 0fb09d6d3713781b
 i18n:
   en:
+    name: verification-before-completion
     summary: Enforces fresh build, typecheck, and test evidence before any agent can claim a fix or feature is complete.
     securityNote: Pure engineering discipline rules with zero external dependencies.

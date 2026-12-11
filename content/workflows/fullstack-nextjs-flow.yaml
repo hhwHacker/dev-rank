@@ -23,7 +23,14 @@ seedMetrics:
   popularityCount: 29400
   commits30d: 16
   trend7d: 22.1
-  sparkline7d: [45, 51, 58, 65, 73, 81, 90]
+  sparkline7d:
+    - 45
+    - 51
+    - 58
+    - 65
+    - 73
+    - 81
+    - 90
   updatedLabelZh: 1 天前更新
 status: active
 pairedSlugs:
@@ -111,6 +118,73 @@ detail:
         - Covers live docs, design craft, RSC performance, and real-browser verification.
       pitfalls:
         - Enable either Chrome DevTools MCP or Playwright MCP per task instead of loading both simultaneously.
+      specPayload:
+        kind: workflow
+        includedCount: 2 Skill + 2 MCP
+        audience: Independent Full-Stack Developers · Next.js / React / Tailwind Engineers
+        adoptionCost: Configure in 5 minutes · Zero keys and zero friction
+        stepChain:
+          - Context7 pulls docs
+          - frontend-design finalizes design
+          - react-best-practices codes
+          - Browser live verification
+        philosophy: The biggest taboo when building Web products is enabling a dozen MCPs, leading to bloated system prompts and dumber models. This combination picks only the four highest-ROI items in the frontend delivery chain, covering 90% of real pitfalls with minimal tools.
+        whenToUse:
+          - Building utility sites, SaaS dashboards, landing pages, or indie product MVPs using Next.js / React / Tailwind
+          - Individual development requiring real-time rendering inspection while writing pages and rapid UI iteration
+        whenNotToUse:
+          - Pure backend microservices or CLI/algorithmic engineering without web interfaces
+        phases:
+          - step: "01"
+            name: Context7 · Check new framework docs before coding
+            trigger: When integrating rapidly evolving libraries like Next.js, Drizzle, or Tailwind
+            goal: Directly fetch official API usage for the currently installed version, bypassing outdated model memory from two years ago.
+            promptExample: '"Use Context7 first to check the latest syntax for defining composite indexes and upserts in Drizzle ORM with PostgreSQL."'
+            branchNote: Only query crucial new features without pulling the entire manual into context.
+            installCmd: claude mcp add context7 -- npx -y @upstash/context7-mcp
+            linkedSlugs:
+              - context7-mcp
+            pitfall: Do not force documentation lookups on every casual chat; only query for new libraries, errors, or upgrades.
+          - step: "02"
+            name: frontend-design · Establish visual direction and typographic scale
+            trigger: When creating core new pages or doing visual redesigns
+            goal: Define color systems, font hierarchy, and above-the-fold layout, eliminating purple-blue gradients, meaningless tag walls, and nested cards.
+            promptExample: '"Create a high-fidelity prototype with a warm paper and black line style following frontend-design guidelines, with the leaderboard direct on the homepage."'
+            branchNote: Determine static or prototype interactions first, confirm visual direction, and then integrate real APIs.
+            installCmd: npx skills add anthropics/skills --skill frontend-design
+            linkedSlugs:
+              - frontend-design
+            pitfall: If an enterprise design system already exists, explicitly state to prioritize existing tokens and component libraries.
+          - step: "03"
+            name: react-best-practices · Server-first coding implementation
+            trigger: When formally splitting components and writing data fetching logic
+            goal: Maintain RSC and Client Component boundaries, eliminating unnecessary useEffect request waterfalls and client-side hydration mismatches.
+            promptExample: '"Implement leaderboard SSR initial load following react-best-practices, placing filter states in URL parameters with proper caching."'
+            branchNote: When database aggregation is involved, you can temporarily mount a read-only PostgreSQL MCP to verify fields and indexes.
+            installCmd: npx skills add vercel-labs/agent-skills --skill react-best-practices
+            linkedSlugs:
+              - react-best-practices
+              - postgres-mcp
+            pitfall: Do not over-fragment simple interactive components into dozens of files; balance performance and readability.
+          - step: "04"
+            name: Chrome DevTools / Playwright · Live viewport acceptance
+            trigger: When page coding is complete and ready for delivery
+            goal: Open local dev service, check for zero console errors, verify normal network request status, and check desktop and 390px mobile layouts for overflow.
+            promptExample: '"Use Chrome DevTools MCP to check homepage LCP and console errors, then switch to 390px width to confirm table responsive collapse works properly."'
+            branchNote: Fix layout misalignment or API anomalies on the spot during acceptance before secondary re-inspection.
+            installCmd: claude mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest
+            linkedSlugs:
+              - chrome-devtools-mcp
+              - playwright-mcp
+            pitfall: Remember to close temporarily opened remote debugging ports after local debugging to avoid security risks.
+        glossary:
+          - term: RSC Boundary
+            desc: The dividing line between React Server Components and client interactive components, which directly dictates initial bundle size and SEO.
+          - term: LCP Metric
+            desc: Largest Contentful Paint time, used to measure the actual speed at which main leaderboard content appears on screen.
+          - term: Minimal Toolset
+            desc: Enabling only necessary MCPs/Skills per task, preventing model attention dilution from excessive tool descriptions.
+      sourceHash: e7af884d850c7f7f
 i18n:
   en:
     name: Full-Stack Frontend Fast Delivery (Skill + MCP)

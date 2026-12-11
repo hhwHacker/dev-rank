@@ -27,7 +27,14 @@ seedMetrics:
   popularityCount: 21800
   commits30d: 15
   trend7d: 11.8
-  sparkline7d: [55, 58, 62, 65, 69, 74, 79]
+  sparkline7d:
+    - 55
+    - 58
+    - 62
+    - 65
+    - 69
+    - 74
+    - 79
   updatedLabelZh: 3 天前更新
 status: active
 pairedSlugs:
@@ -64,7 +71,22 @@ detail:
         - Keeps implementation context synced with milestones and sub-issues.
       pitfalls:
         - Ask the agent to preview bulk issue drafts before writing to shared team backlogs.
+      specPayload:
+        kind: mcp
+        transport: Remote HTTP (Officially Hosted)
+        authType: Linear OAuth
+        permissionLevel: Read and write authorized issues and projects
+        capabilities:
+          - tool: list_issues / get_issue
+            desc: Directly fetch issue descriptions, linked sub-issues, and comment context prior to starting work.
+          - tool: save_issue / list_milestones
+            desc: Convert finalized specs into standardized tickets and transition their states.
+        usageExamples:
+          - Read the acceptance criteria for DEV-18 and cross-check the current codebase to see which requirements remain uncovered.
+          - List the 5 newly finalized development subtasks as a draft for my review, and once confirmed, batch-create them under the MVP milestone in Linear.
+      sourceHash: cc7201bd29acb1ce
 i18n:
   en:
+    name: Linear Official MCP
     summary: Official Linear MCP server to turn specs into tracked tickets, pull issue context, and update delivery status.
     securityNote: Authenticated via official Linear OAuth; restrict workspace permissions to the relevant team.

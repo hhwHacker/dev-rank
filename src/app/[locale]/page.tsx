@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
 import { LeaderboardClient } from "@/components/leaderboard-client";
 import {
   formatMessage,
@@ -18,6 +19,7 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const { locale: rawLocale } = await props.params;
   const locale = resolveLocale(rawLocale);
+  setRequestLocale(locale);
   const messages = getMessages(locale);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -39,6 +41,7 @@ export default async function HomePage(props: {
 }) {
   const { locale: rawLocale } = await props.params;
   const locale = resolveLocale(rawLocale);
+  setRequestLocale(locale);
   const messages = getMessages(locale);
   const rawEntries = await listCatalogEntries();
   // 主榜仅展示有效条目（以及保留带警示标记的人工精编已归档条目），并裁掉详情长文以瘦身首页 RSC 载荷
@@ -96,7 +99,7 @@ export default async function HomePage(props: {
       <Suspense
         fallback={
           <div className="surface-panel p-8 text-sm text-[var(--muted-foreground)]">
-            {locale === "zh" ? "正在加载榜单..." : "Loading leaderboard..."}
+            {messages.site.loading}
           </div>
         }
       >

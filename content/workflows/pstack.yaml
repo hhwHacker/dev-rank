@@ -21,7 +21,14 @@ seedMetrics:
   popularityCount: 22914
   commits30d: 26
   trend7d: 42.5
-  sparkline7d: [48, 56, 65, 74, 83, 91, 100]
+  sparkline7d:
+    - 48
+    - 56
+    - 65
+    - 74
+    - 83
+    - 91
+    - 100
   updatedLabelZh: 1 天前更新
 status: active
 pairedSlugs:
@@ -143,6 +150,101 @@ detail:
       pitfalls:
         - "Built natively for Cursor plugins; Claude Code users install via cursor/plugins (/pstack: prefix), while Codex/Antigravity users can use community ports like backnotprop/pstack."
         - Avoid stacking pstack simultaneously with other full-takeover workflow suites to prevent conflicting slash commands and hooks.
+      specPayload:
+        kind: workflow
+        includedCount: 1 master mode + 22 engineering playbooks + 20+ specialized skills
+        audience: Mid-to-senior engineers · teams maintaining large legacy codebases · Cursor / Claude Code users seeking low rework rates
+        adoptionCost: "10-minute setup · only need to remember two entry points: /setup-pstack and /poteto-mode"
+        stepChain:
+          - /setup-pstack
+          - /poteto-mode playbook routing
+          - how / why / blast-radius forensics
+          - architect / tdd minimal implementation
+          - interrogate multi-model adversarial review
+          - unslop & shipping delivery
+        philosophy: "The real bottleneck of AI programming is not code generation speed, but rather 'slop'—code that looks functional on the surface but is packed with redundant abstractions and hidden flaws—and the resulting human review debt. pstack's core principle is: 'If you want to go fast, go deep first.' Only when a single agent can strictly reproduce issues, make minimal changes, and prove itself with execution evidence should you fearlessly spin up multiple agents in parallel."
+        whenToUse:
+          - Troubleshooting intermittent bugs, performance bottlenecks, memory leaks, and other tricky issues that require empirical evidence rather than guesswork.
+          - Performing cross-module refactoring or new feature development in large legacy repositories while keeping diffs as minimal and clean as possible.
+          - Needing to spin up multi-model adversarial reviews (interrogate) or parallel agents to run through an entire PR stack (babysit / shipping).
+        whenNotToUse:
+          - A few lines of static text edits, one-off demos, or tiny scripts where a normal standard chat is sufficient.
+        phases:
+          - step: "01"
+            name: /setup-pstack · Role Model and Reasoning Budget Initialization
+            trigger: When first installing the plugin or adjusting the models used by each role
+            goal: Automatically detect available models in the host environment and assign the most suitable models and reasoning budgets for coding implementation, architectural decisions, and multi-model review panels (written to local rule files).
+            promptExample: '"/setup-pstack help me configure the primary coding model and the three-model review panel based currently available models, and set the reasoning budget to medium-high."'
+            branchNote: Only needs to be configured once. When unsure which skill or playbook to use, you can type /poteto-help at any time to have it reverse-engineer the startup prompt based on your goal.
+            installCmd: /add-plugin pstack
+            linkedSlugs:
+              - context7-mcp
+            pitfall: Claude Code disables auto-updates for third-party marketplaces by default; after installation, it is recommended to enable cursor-plugins auto-updates in the marketplaces tab of /plugin.
+          - step: "02"
+            name: /poteto-mode · 22 Engineering Playbook Auto-Matching Routing
+            trigger: Before starting any non-trivial development task (as the default master entry point)
+            goal: Read your requirements and precisely match one of 22 standard playbooks (such as bug-fix, perf, hillclimb, feature, refactoring, multi-phase-plan, babysit, shipping), writing the playbook steps verbatim into a todo list for strict execution.
+            promptExample: '"/poteto-mode this PR has a hidden bug causing a scroll drift every 750ms when idle; reproduce and investigate first, then provide a minimal fix and end-to-end verification."'
+            branchNote: In Cursor, use Option+Enter (Mac) or Alt+Enter (Windows) to lock /poteto-mode into a multi-turn continuous mode, which can drive long-running rigorous autonomy when combined with /loop.
+            installCmd: /plugin install pstack@cursor-plugins
+            linkedSlugs:
+              - systematic-debugging
+              - brainstorming
+            pitfall: Do not manually invoke 20+ scattered skills all at once; the vast majority of specialized skills will be automatically scheduled by /poteto-mode when triggered during corresponding playbook steps.
+          - step: "03"
+            name: how / why / blast-radius · Deep Forensics Before Touching Code
+            trigger: Before taking over unfamiliar modules, modifying core paths, or troubleshooting historical tricky behavior
+            goal: Use /how to map subsystem execution flows, use /why to trace historical commit/PR decisions rather than guessing from code, and use /blast-radius to run real code proofs ensuring small changes won't affect hidden callers.
+            promptExample: '"First use /why to find out why this retry backoff strategy was written this way, then use /blast-radius to evaluate the impact scope of changing the default value."'
+            branchNote: If assumptions do not match runtime facts, immediately rollback exploratory changes and re-investigate. Never stack patches on top of incorrect premises.
+            installCmd: /plugin marketplace add cursor/plugins
+            linkedSlugs:
+              - serena-mcp
+              - github-official-mcp
+            pitfall: Never skip /why and refactor complex historical logic directly; many seemingly 'redundant' checks often handle real production compatibility pitfalls.
+          - step: "04"
+            name: architect / tdd / arena · Minimal Diff Implementation and Parallel Racing
+            trigger: Entering the coding phase after root causes or data shapes are confirmed
+            goal: Across function boundaries, use /architect to lock down caller interfaces and types first, then implement code with minimal diffs and TDD; when struggling between multiple implementation routes, launch /arena to run parallel options for fusion selection, or use /swarm for parallelized sharded research.
+            promptExample: '"Following the feature playbook, use /architect to define core data types and call boundaries first, modify only necessary files, and lock boundary behaviors with unit tests."'
+            branchNote: "When dealing with continuous metric optimization (e.g., latency, frame rate, bundle size), automatically switch to the hillclimb playbook: measure baselines before and after each hypothesis, keeping only changes with positive gains."
+            installCmd: npx skills add backnotprop/pstack
+            linkedSlugs:
+              - react-best-practices
+              - postgres-mcp
+            pitfall: Do not casually format or refactor unrelated code outside the task scope. Keep every commit single-purpose, small, and independently reversible.
+          - step: "05"
+            name: interrogate · Multi-Model Adversarial Review
+            trigger: Before code modifications are complete, and preparing to submit a PR or merge into main
+            goal: Deploy different models to conduct adversarial attack-and-defense reviews on the current diff, deliberately attempting to break boundaries and concurrency logic, keeping only true defects proven by runtime or reasoning while filtering out meaningless stylistic nitpicks.
+            promptExample: '"/interrogate review the current branch diff, focusing attacks and defenses on empty states, race conditions, and exception rollback paths, and report only verifiable true risks."'
+            branchNote: If true blocking defects are found, immediately route back for fixes and re-run verification. Once all empirical proofs pass, proceed to wrap-up and delivery.
+            installCmd: /plugin install pstack@cursor-plugins
+            linkedSlugs:
+              - playwright-mcp
+              - verification-before-completion
+            pitfall: Do not treat a single model 'checking its own work and claiming it's fine' as a review. Heterogeneous multi-model cross-reviews have a significantly higher detection rate for hidden logic blind spots.
+          - step: "06"
+            name: unslop / shipping & correct · AI-Free Delivery and Systematic Correction
+            trigger: When reviews pass and you are preparing to open a PR, merge stacks, or conduct post-mortem reviews
+            goal: Clean up redundant fluff comments and AI traces (unslop), open PRs in order of small commits, and use babysit/shipping to monitor CI until green and merge the stack; if the same type of error recurs, use /correct to permanently eradicate it via architecture, types, linter, or tests before writing documentation rules.
+            promptExample: '"Run the opening-a-pr playbook to organize commits and open a PR; meanwhile, use /correct to review recurrent pitfalls from this week, directly solidifying anything that can be turned into a linter rule or unit test."'
+            branchNote: Periodically run /no-prose to clean up bloated agent Markdown rules, migrating content back into the code itself wherever it can be enforced by compilers and tests.
+            installCmd: /pstack:poteto-mode
+            linkedSlugs:
+              - github-official-mcp
+              - verification-before-completion
+            pitfall: Do not continuously pile hundreds of lines of prose prompts into global rule files. The longer the rules, the more easily models ignore them. Never rely on words for things that can be locked down by types and CI.
+        glossary:
+          - term: /poteto-mode (Master Control Mode)
+            desc: The core entry-level skill of pstack, which automatically identifies task types, loads corresponding playbooks, schedules specialized skills, and outputs concise, fluff-free engineering conclusions.
+          - term: Playbook (22 Engineering Playbooks)
+            desc: Standardized step templates covering bug fixing, profiling, hillclimbing, visual alignment, multi-phase refactoring, and automated stack shipping.
+          - term: /interrogate (Multi-Model Adversarial Review)
+            desc: Invokes multiple distinct models to review diffs from an attacker's perspective, retaining only empirically proven real hazards while eliminating subjective style noise.
+          - term: /correct and /no-prose (High-Leverage Correction)
+            desc: Advocates eradicating agent repetition errors prioritized by 'architecture -> types/lint/ci -> tests -> docs,' while continuously trimming redundant prompt text.
+      sourceHash: 9dd47c022f58d275
 i18n:
   en:
     name: pstack Engineering Workflow

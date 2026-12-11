@@ -100,6 +100,10 @@ export interface EntryDetailI18nFields {
   pros?: string[];
   pitfalls?: string[];
   specPayload?: EntrySpecPayload;
+  // 中文源内容指纹，用于 content:translate 增量检测是否需要重译
+  sourceHash?: string;
+  // 人工精校锁：设为 true 后增量翻译脚本将跳过覆盖本条目英文内容
+  manualLocked?: boolean;
 }
 
 export interface CatalogEntry {

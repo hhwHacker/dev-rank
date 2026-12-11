@@ -16,12 +16,19 @@ commands:
   cursor: npx skills add obra/superpowers --skill brainstorming --agent cursor
   claude: npx skills add obra/superpowers --skill brainstorming --agent claude-code
 securityNoteZh: 纯需求澄清与方案评审规范，无外部执行逻辑。
-reviewScore: 9.0
+reviewScore: 9
 seedMetrics:
   popularityCount: 35600
   commits30d: 18
   trend7d: 17.8
-  sparkline7d: [48, 52, 57, 63, 69, 75, 83]
+  sparkline7d:
+    - 48
+    - 52
+    - 57
+    - 63
+    - 69
+    - 75
+    - 83
   updatedLabelZh: 4 天前更新
 status: active
 pairedSlugs:
@@ -57,7 +64,20 @@ detail:
         - Enforces YAGNI and maintains an explicit decision log.
       pitfalls:
         - Skip on straightforward bugfixes or single-line refactors.
+      specPayload:
+        kind: skill
+        tokenFootprint: Lightweight / ~1.5k tokens
+        triggerMode: Triggered during new feature ideation, architectural selection, or when requirements remain ambiguous.
+        rules:
+          - Strictly prohibit writing code during the clarification phase, and ask only one high-discrimination question per round.
+          - Summarize understanding and lock in assumptions before outputting specific architectures.
+          - Provide 2 to 3 viable options and explicitly compare complexity, risk, and maintenance overhead.
+        beforeAfter:
+          before: Saying 'I want to build a developer leaderboard,' and the AI immediately acts on its own to generate a massive template codebase with complex user authentication and microservice architectures.
+          after: Four rounds of multiple-choice questions quickly nail down the positioning, zero-auth read-only MVP boundaries, and a Railway + PG stack, making every design step watertight.
+      sourceHash: f8793496333dd45f
 i18n:
   en:
+    name: brainstorming
     summary: Structured pre-coding facilitator that clarifies scope, non-goals, and architecture trade-offs one question at a time.
     securityNote: Pure Markdown planning discipline with no external execution risk.

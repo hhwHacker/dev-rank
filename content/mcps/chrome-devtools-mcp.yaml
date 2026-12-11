@@ -29,7 +29,14 @@ seedMetrics:
   popularityCount: 31800
   commits30d: 18
   trend7d: 21.5
-  sparkline7d: [50, 54, 60, 68, 74, 82, 91]
+  sparkline7d:
+    - 50
+    - 54
+    - 60
+    - 68
+    - 74
+    - 82
+    - 91
   updatedLabelZh: 3 天前更新
 status: active
 pairedSlugs:
@@ -67,7 +74,24 @@ detail:
         - Pinpoints CORS, auth cookies, and render-blocking assets immediately.
       pitfalls:
         - Overlaps with Playwright on simple UI clicks; enable only the one matching your current task.
+      specPayload:
+        kind: mcp
+        transport: stdio (connects to local Chrome DevTools Protocol)
+        authType: No authentication required (local CDP)
+        permissionLevel: Local browser debugging and performance collection
+        capabilities:
+          - tool: performance_start_trace / analyze_insight
+            desc: Record page load traces to directly locate blocking scripts or images slowing down LCP.
+          - tool: list_network_requests / get_network_request
+            desc: Inspect complete request headers, response bodies, status codes, and Set-Cookie details.
+          - tool: take_screenshot / evaluate_script
+            desc: Capture screenshots at specified viewports for sign-off and inspect computed styles.
+        usageExamples:
+          - Record a Performance Trace of the homepage load, tell me where LCP is bottlenecked, and provide specific optimization points.
+          - Check the request returning 401 after login and compare the Cookie and SameSite attributes in the request headers.
+      sourceHash: 1cdc0b7e9a506738
 i18n:
   en:
+    name: Chrome DevTools MCP
     summary: Direct Chrome DevTools protocol integration for network waterfalls, cookie auth debugging, LCP traces, and heap profiling.
     securityNote: Connects to local Chrome debugging ports; never expose CDP endpoints publicly.

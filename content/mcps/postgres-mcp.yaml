@@ -32,7 +32,14 @@ seedMetrics:
   popularityCount: 19400
   commits30d: 14
   trend7d: 12.7
-  sparkline7d: [55, 58, 61, 64, 69, 73, 78]
+  sparkline7d:
+    - 55
+    - 58
+    - 61
+    - 64
+    - 69
+    - 73
+    - 78
   updatedLabelZh: 5 天前更新
 status: active
 pairedSlugs:
@@ -73,7 +80,24 @@ detail:
         - Identifies sequential scans and missing composite indexes directly.
       pitfalls:
         - Never supply writable production superuser credentials in local agent configs.
+      specPayload:
+        kind: mcp
+        transport: stdio (local uvx)
+        authType: DATABASE_URI environment variable (read-only role recommended)
+        permissionLevel: Supports restricted mandatory read-only mode
+        capabilities:
+          - tool: list_objects / get_object_details
+            desc: Inspect tables, column types, foreign key constraints, and existing index definitions.
+          - tool: explain_query
+            desc: Analyze execution plans and scan costs for leaderboard aggregation SQL.
+          - tool: analyze_workload_indexes
+            desc: Provide high-yield composite index suggestions for slow queries.
+        usageExamples:
+          - Inspect the schema of entries and metric_snapshots tables in the Railway test database, and check whether the SQL sorted by 7-day trends uses indexes.
+          - Run EXPLAIN on this multi-condition filtered query and tell me which composite index to build.
+      sourceHash: d42ac2085600d04d
 i18n:
   en:
+    name: PostgreSQL MCP
     summary: PostgreSQL schema inspection, EXPLAIN ANALYZE query tuning, and index tuning with restricted read-only mode.
     securityNote: Always pair --access-mode=restricted with a read-only database role on staging or production databases.

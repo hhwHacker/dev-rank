@@ -1,67 +1,96 @@
 "use client";
 
-import { useEffect } from "react";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { LOCALE_COOKIE_NAME } from "@/lib/i18n";
-import type { Locale } from "@/lib/types";
-
-interface LocaleSwitcherProps {
-  locale: Locale;
-  ariaLabel: string;
-}
+import { useTransition } from "react";
+import { useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import type { AppLocale } from "@/i18n/routing";
 
 /**
- * 顶部中/英双语切换组件：
- * - 切换时保留当前详情页路径与筛选查询参数
- * - 同步更新 <html lang> 与偏好 Cookie，确保无障碍与语言记忆一致
+ * 基于 next-intl 的顶部双语切换组件：
+ * - 使用按钮触发 router.replace(..., { locale })，避免隐藏 _rsc 预取请求干扰首页零请求切 Tab
+ * - 切换时保留当前路径与全部筛选查询参数（tab / scenario / q / page）
+ * - 由 next-intl 自动同步 NEXT_LOCALE Cookie，刷新或下次访问持久记住语言偏好
  */
-export function LocaleSwitcher({ locale, ariaLabel }: LocaleSwitcherProps) {
-  const pathname = usePathname() || "/";
+export function LocaleSwitcher() {
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations("nav");
+  const pathname = usePathname();
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    document.documentElement.lang = locale === "en" ? "en" : "zh-CN";
-  }, [locale]);
+  function handleSelect(nextLocale: AppLocale) {
+    if (nextLocale === locale || isPending) return;
 
-  const stripLocalePrefix = (path: string): string => {
-    if (path === "/en" || path === "/zh") return "/";
-    if (path.startsWith("/en/")) return path.slice(3);
-    if (path.startsWith("/zh/")) return path.slice(3);
-    return path;
-  };
+    // 优先读取 window.location.search，确保通过 history.replaceState 写入的筛选参数也完整带入新语言页
+    const liveSearch =
+      typeof window !== "undefined"
+        ? window.location.search
+        : searchParams.toString()
+          ? `?${searchParams.toString()}`
+          : "";
+    const targetHref = liveSearch ? `${pathname}${liveSearch}` : pathname;
 
-  const basePath = stripLocalePrefix(pathname);
-  const query = searchParams.toString();
-  const suffix = query ? `?${query}` : "";
-
-  const zhHref = `${basePath}${suffix}`;
-  const enHref = `${basePath === "/" ? "/en" : `/en${basePath}`}${suffix}`;
-
-  const persistPreference = (nextLocale: Locale) => {
-    document.cookie = `${LOCALE_COOKIE_NAME}=${nextLocale}; path=/; max-age=31536000; SameSite=Lax`;
-  };
+    startTransition(() => {
+      router.replace(targetHref, { locale: nextLocale });
+    });
+  }
 
   return (
-    <div className="seg-group shrink-0" role="group" aria-label={ariaLabel}>
-      <Link
-        href={zhHref}
-        prefetch={false}
-        aria-current={locale === "zh" ? "true" : undefined}
-        onClick={() => persistPreference("zh")}
+    <div
+      className={`seg-group items-center shrink-0 transition-opacity ${
+        isPending ? "opacity-65" : ""
+      }`}
+      role="group"
+      aria-label={t("switchLanguageLabel")}
+      aria-busy={isPending}
+    >
+      <span
+        className="inline-flex items-center justify-center pl-1.5 pr-1 text-[var(--muted-foreground)]"
+        aria-hidden="true"
+      >
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 16 16"
+          fill="none"
+          className={isPending ? "animate-spin" : undefined}
+        >
+          <circle
+            cx="8"
+            cy="8"
+            r="6.25"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          />
+          <path
+            d="M1.95 8H14.05M8 1.75C9.65 3.45 10.5 5.6 10.5 8C10.5 10.4 9.65 12.55 8 14.25C6.35 12.55 5.5 10.4 5.5 8C5.5 5.6 6.35 3.45 8 1.75Z"
+            stroke="currentColor"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+      <button
+        type="button"
+        disabled={isPending}
+        aria-pressed={locale === "zh"}
+        onClick={() => handleSelect("zh")}
         className="seg-btn"
       >
-        中
-      </Link>
-      <Link
-        href={enHref}
-        prefetch={false}
-        aria-current={locale === "en" ? "true" : undefined}
-        onClick={() => persistPreference("en")}
+        {t("langZh")}
+      </button>
+      <button
+        type="button"
+        disabled={isPending}
+        aria-pressed={locale === "en"}
+        onClick={() => handleSelect("en")}
         className="seg-btn"
       >
-        EN
-      </Link>
+        {t("langEn")}
+      </button>
     </div>
   );
 }

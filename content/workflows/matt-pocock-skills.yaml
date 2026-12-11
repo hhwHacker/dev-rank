@@ -21,7 +21,14 @@ seedMetrics:
   popularityCount: 41800
   commits30d: 22
   trend7d: 34.2
-  sparkline7d: [32, 41, 52, 63, 74, 86, 98]
+  sparkline7d:
+    - 32
+    - 41
+    - 52
+    - 63
+    - 74
+    - 86
+    - 98
   updatedLabelZh: 2 天前更新
 status: active
 pairedSlugs:
@@ -145,6 +152,104 @@ detail:
       pitfalls:
         - Start with grill-with-docs, to-spec, and code-review first rather than enabling all 7 skills on day one.
         - Run code-review in a fresh session so the agent does not inherit authoring blind spots.
+      specPayload:
+        kind: workflow
+        includedCount: 7 core skills
+        audience: Solo developers · Full-stack engineers · 2-10 person agile teams
+        adoptionCost: 15 minutes to start · Recommended to install 3 core skills before the full set
+        stepChain:
+          - idea
+          - grill-with-docs
+          - prototype (on-demand)
+          - scale-routing
+          - to-spec / to-tickets
+          - implement
+          - code-review
+          - retro
+        philosophy: "Traditional AI coding usually fails at two extremes: either generating code immediately from a single sentence causing massive rework, or dragging down efficiency by writing ten pages of specs for minor tweaks. The core idea of this workflow is front-end strict requirement convergence plus mid-end dynamic session volume routing plus back-end mandatory review and retrospective."
+        whenToUse:
+          - Building new feature modules from 0 to 1, remaking core pages, or medium-to-large tasks requiring 2 to 5 sessions to deliver
+          - Daily development for individuals or small teams frequently experiencing the issue where AI writes a lot of code but misses specific details
+        whenNotToUse:
+          - Modifying a single string of text, fixing obvious typos, or emergency hotfix rollbacks where you can jump straight into implement
+        phases:
+          - step: "01"
+            name: grill-with-docs · Discuss requirements and verify documentation
+            trigger: Initiated when an idea is still vague, before writing any code
+            goal: Have the AI interrogate questions like a senior tech lead to force out hidden assumptions, edge conditions, and clear non-goals, while verifying technical feasibility against latest framework docs.
+            promptExample: I want to add a leaderboard page filtered by development scenarios to the project. Use grill-with-docs first to help clarify requirements and boundaries, and do not rush to write code.
+            branchNote: "If UI or interaction is uncertain, enter the verification branch: use prototype to produce a minimal clickable mock to validate experience before returning to lock down requirements."
+            installCmd: npx skills add mattpocock/skills --skill grill-with-docs
+            linkedSlugs:
+              - context7-mcp
+              - frontend-design
+              - brainstorming
+            pitfall: Remember to set an upper limit on question rounds (e.g., 4 to 6 rounds) to prevent endless detail discussions.
+          - step: "02"
+            name: Scale Decision Routing · Can this be done in a single session?
+            trigger: Requirement boundaries confirmed, ready to enter implementation
+            goal: "Evaluate modified files count, data structure changes, and testing complexity: if single-context can finish reliably, go straight to implement; for cross-module big tasks, enter specification and ticket splitting channels."
+            promptExample: Based on the locked requirements, evaluate whether this change can be fully delivered in a single session. If not, take the to-spec path.
+            branchNote: "Branch A (yes): Jump directly to implement coding; Branch B (no): Execute to-spec -> to-tickets -> itemized or parallel implementation sequentially."
+            installCmd: npx skills add mattpocock/skills --skill to-spec
+            linkedSlugs:
+              - postgres-mcp
+              - context7-mcp
+            pitfall: It is better to split borderline complex tasks into 2 small sessions than to cram them into an over-inflated context window.
+          - step: "03"
+            name: to-spec & to-tickets · Document specs and split task tickets
+            trigger: Determined to be a multi-session complex requirement
+            goal: Solidify table schemas, interface contracts, state flows, and decision logs into a Spec document, then split into decoupled atomic tickets with verification commands for task systems.
+            promptExample: Persist the confirmed design into docs/spec.md, and split it into 5 decoupled tickets with verification methods specified for each.
+            branchNote: After splitting tickets, support sequential progression or hand over non-overlapping frontend/backend/script modules to parallel sessions for simultaneous development.
+            installCmd: npx skills add mattpocock/skills --skill to-tickets
+            linkedSlugs:
+              - linear-mcp
+              - github-official-mcp
+            pitfall: Granularity of ticket splitting should follow whether a single PR can compile independently and be verified. Avoid vague tickets like improve backend logic.
+          - step: "04"
+            name: implement / Itemized or Parallel Implementation
+            trigger: Specification or single-session requirement is ready
+            goal: Focus on the current ticket to finish writing code, styling, and data integration, leveraging AST search and read-only database probing when necessary to reduce error rates.
+            promptExample: "Implement only Ticket #2 (leaderboard aggregation query and sorting interface). After modification, run type checking and corresponding unit tests."
+            branchNote: Both branches converge into the code-review stage after implementation is complete.
+            installCmd: npx skills add vercel-labs/agent-skills --skill react-best-practices
+            linkedSlugs:
+              - react-best-practices
+              - serena-mcp
+              - postgres-mcp
+            pitfall: Prohibit refactoring unrelated historical code during the same implementation round to keep diffs clean and revertible.
+          - step: "05"
+            name: code-review · Independent review and end-to-end regression
+            trigger: After feature implementation is complete, before merging or deployment
+            goal: Open a new session to pull the complete diff for security, boundary, and performance reviews, coordinated with real browser interaction regression and mandatory command verification.
+            promptExample: Use code-review to examine all changes in the current branch relative to main, focusing on null boundaries, SQL performance, and mobile overflow.
+            branchNote: If blocking defects are found, send back directly for fixes and rerun verification. Skipping orally is strictly forbidden.
+            installCmd: npx skills add mattpocock/skills --skill code-review
+            linkedSlugs:
+              - github-official-mcp
+              - playwright-mcp
+              - verification-before-completion
+            pitfall: Do not self-review at the end of a long code-writing session. Opening a new window yields a much higher detection rate.
+          - step: "06"
+            name: retro · Delivery retrospective and rule feedback
+            trigger: After feature is merged and deployed (takes about 3 minutes)
+            goal: Review traps repeatedly corrected during the conversation (e.g., specific directory conventions, build flags, buggy APIs) and distill them into long-term project rules or new skills.
+            promptExample: "Run a retro retrospective: summarize the top 2 rework points in this delivery and distill them into 3 short rules to update project guidelines."
+            branchNote: Only distill engineering principles that recur repeatedly, and regularly clean up outdated items.
+            installCmd: npx skills add mattpocock/skills --skill retro
+            linkedSlugs:
+              - linear-mcp
+              - github-official-mcp
+            pitfall: Avoid stuffing one-time business requirements into global rule files, which causes subsequent unrelated tasks to suffer from noise interference.
+        glossary:
+          - term: Spec (Specification Document)
+            desc: A single source of truth spanning multiple AI sessions, recording architecture, table schemas, boundaries, and decision reasoning.
+          - term: Ticket (Atomic Task Unit)
+            desc: The smallest deliverable unit that can be independently completed within a single context and comes with explicit verification commands.
+          - term: Issue Tracker
+            desc: Task tracking systems like Linear or GitHub Issues used to link progress and retrospectives across sessions.
+      sourceHash: 5361ac0f5d884656
 i18n:
   en:
     name: Matt Pocock Skills Workflow
