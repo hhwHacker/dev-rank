@@ -639,7 +639,7 @@ export function LeaderboardClient({
                             ? sortDir
                             : undefined
                         }
-                        className="w-[210px]"
+                        className="w-[148px]"
                       >
                         <button
                           type="button"
@@ -667,6 +667,9 @@ export function LeaderboardClient({
                             </svg>
                           </span>
                         </button>
+                      </th>
+                      <th scope="col" className="w-[84px] text-center">
+                        {messages.table.sparkline}
                       </th>
                       <th scope="col" className="w-[104px] text-right">
                         {messages.table.action}
@@ -788,36 +791,41 @@ export function LeaderboardClient({
                             )}
                           </td>
                           <td data-label={messages.table.trend}>
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="min-w-0">
-                                <div className="text-[13px] font-semibold tabular-nums text-[var(--foreground)] whitespace-nowrap">
-                                  {item.popularityDisplay}
-                                </div>
-                                {item.trend7d !== null ? (
-                                  <div
-                                    className={`text-xs font-medium tabular-nums whitespace-nowrap ${
-                                      item.trend7d >= 0
-                                        ? "text-[var(--success)]"
-                                        : "text-[var(--muted-foreground)]"
-                                    }`}
-                                  >
-                                    {item.trend7d >= 0 ? "+" : ""}
-                                    {item.trend7d.toFixed(1)}%{" "}
-                                    {messages.table.trend7dSuffix}
-                                    {item.delta7d !== null && item.delta7d > 0
-                                      ? ` · +${formatPopularityCount(item.delta7d)}`
-                                      : ""}
-                                  </div>
-                                ) : item.delta7dLabel ? (
-                                  <div className="text-xs font-medium tabular-nums text-[var(--success)] whitespace-nowrap">
-                                    {item.delta7dLabel}
-                                  </div>
-                                ) : (
-                                  <div className="text-xs text-[var(--muted-foreground)]">
-                                    {messages.table.newListing}
-                                  </div>
-                                )}
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-semibold tabular-nums text-[var(--foreground)] whitespace-nowrap">
+                                {item.popularityDisplay}
                               </div>
+                              {item.trend7d !== null ? (
+                                <div
+                                  className={`text-xs font-medium tabular-nums whitespace-nowrap ${
+                                    item.trend7d >= 0
+                                      ? "text-[var(--success)]"
+                                      : "text-[var(--muted-foreground)]"
+                                  }`}
+                                >
+                                  {item.trend7d >= 0 ? "+" : ""}
+                                  {item.trend7d.toFixed(1)}%{" "}
+                                  {messages.table.trend7dSuffix}
+                                  {item.delta7d !== null && item.delta7d > 0
+                                    ? ` · +${formatPopularityCount(item.delta7d)}`
+                                    : ""}
+                                </div>
+                              ) : item.delta7dLabel ? (
+                                <div className="text-xs font-medium tabular-nums text-[var(--success)] whitespace-nowrap">
+                                  {item.delta7dLabel}
+                                </div>
+                              ) : (
+                                <div className="text-xs text-[var(--muted-foreground)]">
+                                  {messages.table.newListing}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td
+                            data-label={messages.table.sparkline}
+                            className="text-center"
+                          >
+                            <div className="inline-flex items-center justify-center">
                               <Sparkline points={item.sparkline7d} />
                             </div>
                           </td>

@@ -16,7 +16,7 @@ interface SiteHeaderProps {
 }
 
 /**
- * 第一版单行毛玻璃顶栏：趋势徽标 + 品牌名 + 五大分类导航 + 主题切换 + 中英切换 + 推荐收录
+ * 极简单行毛玻璃顶栏：品牌徽标 + 主题切换 + 双语切换 + 推荐收录（分类切换统一收口至页面主体 Tab，避免重复导航）
  */
 export function SiteHeader({ locale, messages }: SiteHeaderProps) {
   const [openSignal, setOpenSignal] = useState(0);
@@ -24,11 +24,8 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
   const homePath = buildLocalePath(locale, "/");
   const isOnHome = pathname === homePath || (locale === "zh" && pathname === "/zh");
 
-  // 已在首页时拦截顶栏分类链接，改用 history.pushState 零网络请求切 Tab，避免触发 force-dynamic 服务端往返
-  function handleHomeNavClick(
-    event: React.MouseEvent<HTMLAnchorElement>,
-    href: string
-  ) {
+  // 已在首页时点击品牌标用 history.pushState 零网络请求回到综合榜顶部，避免触发 force-dynamic 服务端往返
+  function handleLogoClick(event: React.MouseEvent<HTMLAnchorElement>) {
     if (
       !isOnHome ||
       event.metaKey ||
@@ -40,54 +37,25 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
       return;
     }
     event.preventDefault();
-    window.history.pushState(null, "", href);
-    document.getElementById("board")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    window.history.pushState(null, "", homePath);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
-
-  const navItems = [
-    { href: homePath, label: messages.nav.all },
-    { href: `${homePath}?tab=skill`, label: messages.nav.skill },
-    { href: `${homePath}?tab=mcp`, label: messages.nav.mcp },
-    { href: `${homePath}?tab=workflow`, label: messages.nav.workflow },
-  ];
 
   return (
     <>
       <header className="site-header">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-6 min-w-0">
-            <Link
-              href={homePath}
-              prefetch={false}
-              onClick={(e) => handleHomeNavClick(e, homePath)}
-              className="flex items-center gap-2.5 text-[var(--foreground)] no-underline shrink-0"
-            >
-              <BrandMark size={24} />
-              <span className="text-base font-semibold tracking-tight">
-                SpecRank
-              </span>
-            </Link>
-
-            <nav
-              className="hidden md:flex items-center gap-5 text-[13px] font-medium text-[var(--muted-foreground)] shrink-0"
-              aria-label={messages.tabs.ariaLabel}
-            >
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  prefetch={false}
-                  onClick={(e) => handleHomeNavClick(e, item.href)}
-                  className="hover:text-[var(--foreground)] transition-colors no-underline text-inherit"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
+          <Link
+            href={homePath}
+            prefetch={false}
+            onClick={handleLogoClick}
+            className="flex items-center gap-2.5 text-[var(--foreground)] no-underline shrink-0"
+          >
+            <BrandMark size={24} />
+            <span className="text-base font-semibold tracking-tight">
+              SpecRank
+            </span>
+          </Link>
 
           <div className="flex items-center gap-2 shrink-0">
             <ThemeToggle

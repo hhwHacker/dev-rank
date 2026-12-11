@@ -10,10 +10,6 @@
     "loading": "正在加载榜单..."
   },
   "nav": {
-    "all": "综合榜",
-    "skill": "Skill",
-    "mcp": "MCP",
-    "workflow": "工作流",
     "switchLanguageLabel": "切换界面语言",
     "langZh": "中文",
     "langEn": "EN",
@@ -55,6 +51,7 @@
     "overallScore": "综合评分",
     "reviewScore": "实测分",
     "trend": "下载 / 安装量",
+    "sparkline": "7 日趋势",
     "clients": "兼容客户端",
     "action": "操作",
     "viewDetail": "查看详情",

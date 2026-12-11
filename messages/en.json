@@ -10,10 +10,6 @@
     "loading": "Loading leaderboard..."
   },
   "nav": {
-    "all": "All Picks",
-    "skill": "Skills",
-    "mcp": "MCPs",
-    "workflow": "Workflows",
     "switchLanguageLabel": "Switch language",
     "langZh": "中文",
     "langEn": "EN",
@@ -55,6 +51,7 @@
     "overallScore": "Score",
     "reviewScore": "Tested",
     "trend": "Downloads / Installs",
+    "sparkline": "7d Trend",
     "clients": "Clients",
     "action": "Action",
     "viewDetail": "Details",
