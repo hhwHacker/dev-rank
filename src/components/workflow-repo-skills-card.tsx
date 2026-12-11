@@ -1,58 +1,111 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
+import { PaginationBar } from "@/components/pagination-bar";
 import { formatMessage, type Messages } from "@/lib/i18n";
 import { formatPopularityCount } from "@/lib/scoring";
-import type { RepoSkillItem } from "@/lib/types";
+import type { Locale, RepoSkillItem } from "@/lib/types";
 
 interface WorkflowRepoSkillsCardProps {
+  locale: Locale;
+  repoUrl: string;
   skills: RepoSkillItem[];
   detailPathBySkillId: Record<string, string>;
   messages: Messages;
 }
 
-const DEFAULT_VISIBLE_COUNT = 10;
+const PAGE_SIZE = 15;
 
 /**
- * 工作流完整 Skill 清单卡片：
- * - 数据由 metrics:sync 自动从 skills.sh 同步，彻底避免手工列表过时
- * - 默认展示 Top 10 最高安装量 Skill，支持按名搜索与一键展开全部 / 复制单步安装命令
+ * 解析每个子 Skill 的最佳外部原链接及来源标签（优先精确到 GitHub SKILL.md，其次 skills.sh 详情页）
+ */
+function resolveSourceLink(
+  skill: RepoSkillItem,
+  repoUrl: string
+): { href: string; isGithub: boolean } {
+  const candidate =
+    skill.sourceUrl?.trim() || skill.skillsShUrl?.trim() || repoUrl;
+  const isGithub = /^https:\/\/github\.com\//i.test(candidate);
+  return { href: candidate, isGithub };
+}
+
+/**
+ * 工作流完整 Skill 清单（全宽响应式分页目录表）：
+ * - 独立铺满工作流详情页底部整宽，避免挤占左侧双栏并消除右侧留白
+ * - 每行展示排名、Skill 名称（站内详情/原文件直达）、中英双语一句备注、安装量、原链接与一键复制单装命令
+ * - 支持按名称或作用备注即时检索与无障碍数字分页（每页 15 条）
  */
 export function WorkflowRepoSkillsCard({
+  locale,
+  repoUrl,
   skills,
   detailPathBySkillId,
   messages,
 }: WorkflowRepoSkillsCardProps) {
-  const [expanded, setExpanded] = useState(false);
   const [filterText, setFilterText] = useState("");
+  const [page, setPage] = useState(1);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const wfMsg = messages.detail.workflow;
+
+  const indexedSkills = useMemo(
+    () =>
+      skills.map((skill, idx) => ({
+        skill,
+        rankNum: idx + 1,
+      })),
+    [skills]
+  );
 
   const filtered = useMemo(() => {
     const needle = filterText.trim().toLowerCase();
-    if (!needle) return skills;
-    return skills.filter(
-      (s) =>
-        s.skillId.toLowerCase().includes(needle) ||
-        s.name.toLowerCase().includes(needle)
-    );
-  }, [skills, filterText]);
+    if (!needle) return indexedSkills;
+    return indexedSkills.filter(({ skill }) => {
+      const remark =
+        locale === "en"
+          ? skill.descriptionEn ?? ""
+          : `${skill.descriptionZh ?? ""} ${skill.descriptionEn ?? ""}`;
+      return (
+        skill.skillId.toLowerCase().includes(needle) ||
+        skill.name.toLowerCase().includes(needle) ||
+        remark.toLowerCase().includes(needle)
+      );
+    });
+  }, [indexedSkills, filterText, locale]);
 
   if (skills.length === 0) return null;
 
-  const isFiltering = filterText.trim().length > 0;
-  const visible =
-    expanded || isFiltering
-      ? filtered
-      : filtered.slice(0, DEFAULT_VISIBLE_COUNT);
-  const canToggle = !isFiltering && filtered.length > DEFAULT_VISIBLE_COUNT;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+  const rangeStart = filtered.length === 0 ? 0 : startIdx + 1;
+  const rangeEnd = Math.min(startIdx + PAGE_SIZE, filtered.length);
+
+  const handleFilterChange = (nextValue: string) => {
+    setFilterText(nextValue);
+    setPage(1);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.min(Math.max(1, nextPage), totalPages);
+    setPage(clamped);
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
 
   return (
-    <section className="surface-panel p-5 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+    <section
+      ref={sectionRef}
+      className="surface-panel p-5 sm:p-6"
+      aria-labelledby="workflow-repo-skills-heading"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-[var(--foreground)] m-0">
+          <h2
+            id="workflow-repo-skills-heading"
+            className="text-base font-semibold text-[var(--foreground)] m-0"
+          >
             {formatMessage(wfMsg.repoSkillsHeading, { count: skills.length })}
           </h2>
           <p className="mt-1 text-xs text-[var(--muted-foreground)] m-0">
@@ -60,94 +113,174 @@ export function WorkflowRepoSkillsCard({
           </p>
         </div>
 
-        {skills.length > DEFAULT_VISIBLE_COUNT && (
+        <div className="flex items-center gap-2 shrink-0">
           <input
             type="search"
             value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
+            onChange={(e) => handleFilterChange(e.target.value)}
             placeholder={wfMsg.repoSkillsFilterPlaceholder}
             aria-label={wfMsg.repoSkillsFilterAria}
-            className="control-input px-2.5 py-1 text-xs sm:w-52 shrink-0"
+            className="control-input px-3 py-1.5 text-xs w-full sm:w-64"
           />
-        )}
+        </div>
       </div>
 
-      {visible.length > 0 ? (
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {visible.map((skill, idx) => {
-            const detailHref = detailPathBySkillId[skill.skillId.toLowerCase()];
-            const rankNum = isFiltering
-              ? skills.findIndex((s) => s.skillId === skill.skillId) + 1
-              : idx + 1;
+      {pageItems.length > 0 ? (
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="workflow-repo-skills-heading"
+          className="table-region mt-4"
+        >
+          <table className="rank-table">
+            <caption className="sr-only">
+              {formatMessage(wfMsg.repoSkillsHeading, { count: skills.length })}
+            </caption>
+            <colgroup>
+              <col className="w-14" />
+              <col className="w-[24%]" />
+              <col />
+              <col className="w-24" />
+              <col className="w-48" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" className="text-center">
+                  {wfMsg.repoColRank}
+                </th>
+                <th scope="col">{wfMsg.repoColSkill}</th>
+                <th scope="col">{wfMsg.repoColRemark}</th>
+                <th scope="col" className="text-right">
+                  {wfMsg.repoColInstalls}
+                </th>
+                <th scope="col" className="text-right">
+                  {wfMsg.repoColActions}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageItems.map(({ skill, rankNum }) => {
+                const detailHref =
+                  detailPathBySkillId[skill.skillId.toLowerCase()];
+                const source = resolveSourceLink(skill, repoUrl);
+                const remarkText =
+                  locale === "en"
+                    ? skill.descriptionEn?.trim() || wfMsg.repoSkillsNoRemark
+                    : skill.descriptionZh?.trim() ||
+                      skill.descriptionEn?.trim() ||
+                      wfMsg.repoSkillsNoRemark;
 
-            return (
-              <div
-                key={skill.skillId}
-                className="rounded-xl border border-[var(--card-border)] bg-[var(--content)] px-3 py-2.5 flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[11px] font-medium tabular-nums text-[var(--subtle-foreground)] shrink-0">
-                      #{rankNum}
-                    </span>
-                    {detailHref ? (
-                      <Link
-                        href={detailHref}
-                        prefetch={false}
-                        className="font-mono text-[13px] font-semibold text-[var(--link)] hover:underline truncate"
-                      >
-                        {skill.skillId} ↗
-                      </Link>
-                    ) : (
+                return (
+                  <tr key={skill.skillId} className="!cursor-default">
+                    <td className="cell-rank text-center tabular-nums">
                       <span
-                        className="font-mono text-[13px] font-medium text-[var(--foreground)] truncate"
-                        title={skill.skillId}
+                        className={
+                          rankNum <= 3
+                            ? "text-xs font-semibold text-[var(--primary)]"
+                            : "text-xs font-medium text-[var(--subtle-foreground)]"
+                        }
                       >
-                        {skill.skillId}
+                        #{rankNum}
                       </span>
-                    )}
-                  </div>
-                  {skill.installs > 0 && (
-                    <div className="mt-0.5 text-[11px] text-[var(--muted-foreground)] tabular-nums">
-                      {formatPopularityCount(skill.installs)}{" "}
-                      {wfMsg.installsSuffix}
-                    </div>
-                  )}
-                </div>
+                    </td>
 
-                <CopyButton
-                  text={skill.installCmd}
-                  label={wfMsg.copySingleSkill}
-                  copiedLabel={messages.submit.copiedToast}
-                  className="shrink-0 !py-1 !px-2.5 !text-xs"
-                />
-              </div>
-            );
-          })}
+                    <th scope="row" className="text-left">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="mobile-rank-prefix text-xs font-semibold tabular-nums text-[var(--primary)]">
+                          #{rankNum}
+                        </span>
+                        {detailHref ? (
+                          <Link
+                            href={detailHref}
+                            prefetch={false}
+                            className="font-mono text-[13px] font-semibold text-[var(--link)] hover:underline break-all"
+                          >
+                            {skill.skillId}
+                          </Link>
+                        ) : (
+                          <a
+                            href={source.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono text-[13px] font-semibold text-[var(--foreground)] hover:text-[var(--link)] hover:underline break-all"
+                          >
+                            {skill.skillId}
+                          </a>
+                        )}
+                        {detailHref && (
+                          <span className="badge-reviewed !text-[11px] !py-0 !px-1.5">
+                            {wfMsg.repoInSpecRankBadge}
+                          </span>
+                        )}
+                      </div>
+                    </th>
+
+                    <td
+                      data-label={wfMsg.repoColRemark}
+                      className="text-[13px] text-[var(--muted-foreground)] leading-relaxed"
+                    >
+                      <span className="block max-w-prose">{remarkText}</span>
+                    </td>
+
+                    <td
+                      data-label={wfMsg.repoColInstalls}
+                      className="text-right tabular-nums text-[13px] font-medium text-[var(--foreground)] whitespace-nowrap"
+                    >
+                      {skill.installs > 0
+                        ? formatPopularityCount(skill.installs)
+                        : "—"}
+                    </td>
+
+                    <td
+                      data-label={wfMsg.repoColActions}
+                      className="text-right whitespace-nowrap"
+                    >
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <a
+                          href={source.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={source.href}
+                          className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs font-medium text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors no-underline"
+                        >
+                          {source.isGithub
+                            ? wfMsg.repoOpenGithub
+                            : wfMsg.repoOpenSkillsSh}{" "}
+                          ↗
+                        </a>
+                        <CopyButton
+                          text={skill.installCmd}
+                          label={wfMsg.copySingleSkill}
+                          copiedLabel={messages.submit.copiedToast}
+                          className="!py-1 !px-2.5 !text-xs"
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : (
-        <div className="mt-4 py-6 text-center text-xs text-[var(--muted-foreground)] rounded-xl border border-dashed border-[var(--border)]">
+        <div className="mt-4 py-8 text-center text-xs text-[var(--muted-foreground)] rounded-xl border border-dashed border-[var(--border)]">
           {wfMsg.repoSkillsEmpty}
         </div>
       )}
 
-      {canToggle && (
-        <div className="mt-4 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="secondary-btn"
-          >
-            {expanded
-              ? `${formatMessage(wfMsg.collapseSkills, {
-                  count: DEFAULT_VISIBLE_COUNT,
-                })} ▴`
-              : `${formatMessage(wfMsg.expandAllSkills, {
-                  count: filtered.length,
-                })} ▾`}
-          </button>
-        </div>
-      )}
+      <PaginationBar
+        currentPage={safePage}
+        totalPages={totalPages}
+        summaryText={formatMessage(wfMsg.repoSkillsPageSummary, {
+          start: rangeStart,
+          end: rangeEnd,
+          total: filtered.length,
+        })}
+        ariaLabel={wfMsg.repoSkillsPaginationAria}
+        prevLabel={messages.table.prevPage}
+        nextLabel={messages.table.nextPage}
+        onPageChange={handlePageChange}
+      />
     </section>
   );
 }

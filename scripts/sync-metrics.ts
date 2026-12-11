@@ -15,6 +15,7 @@ import {
   fetchWorkflowRepoSkills,
   lookupSkillsShMetric,
   type NpmDownloadMetrics,
+  type RepoSkillSourceMeta,
   type SkillsShItem,
 } from "../src/lib/telemetry";
 import type { PopularityUnit, RepoSkillItem } from "../src/lib/types";
@@ -206,6 +207,7 @@ async function main(): Promise<void> {
     const errors: Array<{ target: string; message: string }> = [];
     const githubCache = new Map<string, GithubRepoMetrics>();
     const skillsSearchCache = new Map<string, SkillsShItem[]>();
+    const repoMetaCache = new Map<string, Map<string, RepoSkillSourceMeta>>();
     const npmCache = new Map<string, NpmDownloadMetrics | null>();
     let updatedCount = 0;
     let archivedStaleCount = 0;
@@ -283,7 +285,10 @@ async function main(): Promise<void> {
             : null;
         const repoSkills =
           entry.kind === "workflow"
-            ? await fetchWorkflowRepoSkills(entry, skillsSearchCache)
+            ? await fetchWorkflowRepoSkills(entry, skillsSearchCache, {
+                githubToken,
+                repoMetaCache,
+              })
             : undefined;
 
         let npmMetric: NpmDownloadMetrics | null = null;

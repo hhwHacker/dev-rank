@@ -343,13 +343,6 @@ export function WorkflowDetailView({
             </div>
           </section>
 
-          {entry.repoSkills.length > 0 && (
-            <WorkflowRepoSkillsCard
-              skills={entry.repoSkills}
-              detailPathBySkillId={detailPathBySkillId}
-              messages={messages}
-            />
-          )}
         </div>
 
         <aside className="lg:col-span-4 space-y-5">
@@ -427,6 +420,18 @@ export function WorkflowDetailView({
           </section>
         </aside>
       </div>
+
+      {entry.repoSkills.length > 0 && (
+        <div className="mt-6">
+          <WorkflowRepoSkillsCard
+            locale={locale}
+            repoUrl={entry.repoUrl}
+            skills={entry.repoSkills}
+            detailPathBySkillId={detailPathBySkillId}
+            messages={messages}
+          />
+        </div>
+      )}
 
       {entry.curationTier === "auto" && (
         <footer className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--content)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -35,6 +35,14 @@ export interface RepoSkillItem {
   name: string;
   installs: number;
   installCmd: string;
+  // 原文件直链（优先精确到 GitHub 对应 SKILL.md，若已更名归档则回退至 skills.sh 详情页）
+  sourceUrl?: string;
+  // skills.sh 专属详情页直链（始终可用）
+  skillsShUrl?: string;
+  // 中文一句作用备注（简体中文）
+  descriptionZh?: string;
+  // 英文一句作用备注（纯英文）
+  descriptionEn?: string;
 }
 
 export interface WorkflowPhase {

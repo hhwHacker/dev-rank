@@ -9,6 +9,7 @@ import type {
   EntryCommands,
   EntryKind,
   EntrySpecPayload,
+  RepoSkillItem,
   SkillBeforeAfter,
   SkillSpecPayload,
 } from "../src/lib/types";
@@ -640,6 +641,11 @@ export async function runAutoEnrichment(
     );
 
     if (targets.length === 0) {
+      await enrichWorkflowRepoSkillDescriptions({
+        dryRun,
+        onlySlugs: options.onlySlugs,
+        closePoolWhenDone: false,
+      });
       await upgradeAutoSkillBeforeAfter({
         limit,
         dryRun,
@@ -797,6 +803,11 @@ export async function runAutoEnrichment(
     );
 
     if (!rateLimitedAbort) {
+      await enrichWorkflowRepoSkillDescriptions({
+        dryRun,
+        onlySlugs: options.onlySlugs,
+        closePoolWhenDone: false,
+      });
       await upgradeAutoSkillBeforeAfter({
         limit,
         dryRun,
@@ -1214,6 +1225,301 @@ export async function upgradeAutoSkillBeforeAfter(
   }
 }
 
+const repoSkillRemarksOutputSchema = z.object({
+  items: z.array(
+    z.object({
+      skillId: z.string().min(1),
+      zh: z.string().min(4).max(110),
+      en: z.string().min(8).max(160),
+    })
+  ),
+});
+
+const REPO_SKILL_REMARKS_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          skillId: { type: "string" },
+          zh: { type: "string" },
+          en: { type: "string" },
+        },
+        required: ["skillId", "zh", "en"],
+      },
+    },
+  },
+  required: ["items"],
+};
+
+async function translateRepoSkillBatch(
+  ai: GoogleGenAI,
+  workflow: { name: string; repoKey: string },
+  batch: Array<{ skillId: string; rawDescription?: string }>
+): Promise<{
+  map?: Map<string, { zh: string; en: string }>;
+  rateLimited?: boolean;
+  error?: string;
+}> {
+  const inputList = batch
+    .map(
+      (item, idx) =>
+        `${idx + 1}. skillId="${item.skillId}" | rawDescription=${JSON.stringify(
+          item.rawDescription ?? ""
+        )}`
+    )
+    .join("\n");
+
+  const prompt = `You are a senior developer editor writing concise bilingual remarks for Agent Skills inside the "${workflow.name}" (${workflow.repoKey}) workflow repository on SpecRank.
+
+For EVERY skillId listed below, produce:
+- \`skillId\`: exact matching skillId from the input.
+- \`zh\`: one crisp Simplified Chinese sentence (14-48 chars) explaining what this skill does and when a developer triggers it. Ground strictly in rawDescription when provided; keep technical terms (PR, TDD, QA, API, SQL, MCP, CSS, Git) in English.
+- \`en\`: one crisp pure-English sentence (30-110 chars) summarizing what it does, stripped of boilerplate like "(gstack)" or "Use for: ...". MUST contain ZERO Chinese (CJK) characters.
+
+Return ALL ${batch.length} items in the exact same order.
+
+Skills:
+${inputList}`;
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await ai.interactions.create({
+        model: ENRICH_MODEL,
+        input: prompt,
+        store: false,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: REPO_SKILL_REMARKS_JSON_SCHEMA,
+        },
+      });
+      const rawText = response.output_text?.trim();
+      if (!rawText) throw new Error("empty_model_output");
+
+      const parsed = repoSkillRemarksOutputSchema.parse(JSON.parse(rawText));
+      const map = new Map<string, { zh: string; en: string }>();
+      for (const row of parsed.items) {
+        const key = row.skillId.trim().toLowerCase();
+        const zh = row.zh.trim();
+        const en = row.en.trim();
+        if (!key || !zh || !en) continue;
+        if (findCjkPaths(en).length > 0) continue;
+        map.set(key, { zh, en });
+      }
+      if (map.size === 0) throw new Error("no_valid_translated_items");
+      return { map };
+    } catch (err) {
+      if (isRateLimitError(err)) {
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, (attempt + 1) * 12_000));
+          continue;
+        }
+        return { rateLimited: true, error: String(err).slice(0, 220) };
+      }
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  return { error: "retries_exhausted" };
+}
+
+/**
+ * 批量为工作流仓库完整 Skill 清单补齐中英双语一句作用备注（幂等增量：已具备双语备注的 Skill 自动跳过）
+ */
+export async function enrichWorkflowRepoSkillDescriptions(
+  options: {
+    dryRun?: boolean;
+    onlySlugs?: string[];
+    closePoolWhenDone?: boolean;
+  } = {}
+): Promise<EnrichRunSummary> {
+  const dryRun = Boolean(options.dryRun);
+  const closePoolWhenDone = options.closePoolWhenDone ?? true;
+  const startedAt = new Date();
+  const errors: Array<{ target: string; message: string }> = [];
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      status: "success",
+      queuedCount: 0,
+      enrichedCount: 0,
+      skippedCount: 0,
+      errors: [],
+    };
+  }
+
+  const db = getDb();
+  if (!db) {
+    throw new Error("未配置 DATABASE_URL，无法执行工作流子 Skill 双语备注补齐");
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+  let updatedWorkflows = 0;
+  let updatedSkillsTotal = 0;
+  let rateLimitedAbort = false;
+
+  try {
+    const conditions = [
+      eq(entries.kind, "workflow"),
+      eq(entries.status, "active"),
+    ];
+    if (options.onlySlugs && options.onlySlugs.length > 0) {
+      conditions.push(inArray(entries.slug, options.onlySlugs));
+    }
+
+    const workflows = await db
+      .select({
+        id: entries.id,
+        slug: entries.slug,
+        name: entries.name,
+        repoKey: entries.repoKey,
+        repoSkills: entries.repoSkills,
+      })
+      .from(entries)
+      .where(and(...conditions))
+      .orderBy(desc(entries.overallScore));
+
+    const targets = workflows.filter((wf) =>
+      (wf.repoSkills ?? []).some(
+        (s) =>
+          !s.descriptionZh?.trim() ||
+          !s.descriptionEn?.trim() ||
+          findCjkPaths(s.descriptionEn).length > 0
+      )
+    );
+
+    process.stdout.write(
+      `[workflow:repo-skills-i18n] 待补齐子 Skill 备注的工作流：${targets.length} 个（dryRun=${dryRun}）\n`
+    );
+
+    if (targets.length === 0) {
+      return {
+        status: "success",
+        queuedCount: 0,
+        enrichedCount: 0,
+        skippedCount: 0,
+        errors: [],
+      };
+    }
+
+    for (const wf of targets) {
+      if (rateLimitedAbort) break;
+      const list: RepoSkillItem[] = (wf.repoSkills ?? []).map((item) => ({
+        ...item,
+      }));
+      const pending = list.filter(
+        (s) =>
+          !s.descriptionZh?.trim() ||
+          !s.descriptionEn?.trim() ||
+          findCjkPaths(s.descriptionEn).length > 0
+      );
+
+      let wfUpdatedSkills = 0;
+      const chunkSize = 30;
+
+      for (let i = 0; i < pending.length; i += chunkSize) {
+        if (rateLimitedAbort) break;
+        const batch = pending.slice(i, i + chunkSize).map((s) => ({
+          skillId: s.skillId,
+          rawDescription: s.descriptionEn,
+        }));
+
+        const res = await translateRepoSkillBatch(
+          ai,
+          { name: wf.name, repoKey: wf.repoKey },
+          batch
+        );
+
+        if (res.rateLimited) {
+          rateLimitedAbort = true;
+          errors.push({
+            target: wf.slug,
+            message: `rate_limited: ${res.error ?? "429"}`,
+          });
+          break;
+        }
+        if (!res.map) {
+          errors.push({
+            target: wf.slug,
+            message: res.error ?? "batch_translate_failed",
+          });
+          continue;
+        }
+
+        for (const item of list) {
+          const hit = res.map.get(item.skillId.toLowerCase());
+          if (!hit) continue;
+          item.descriptionZh = hit.zh;
+          item.descriptionEn = hit.en;
+          wfUpdatedSkills += 1;
+        }
+      }
+
+      if (wfUpdatedSkills > 0) {
+        if (dryRun) {
+          const sample = list[0];
+          process.stdout.write(
+            `[dry-run] ${wf.slug}: 翻译 ${wfUpdatedSkills}/${list.length} 个 Skill（示例 ${sample?.skillId}: ${sample?.descriptionZh}）\n`
+          );
+        } else {
+          await db
+            .update(entries)
+            .set({
+              repoSkills: list,
+              updatedAt: new Date(),
+            })
+            .where(eq(entries.id, wf.id));
+        }
+        updatedWorkflows += 1;
+        updatedSkillsTotal += wfUpdatedSkills;
+      }
+    }
+
+    const status: "success" | "partial" | "failed" =
+      errors.length === 0
+        ? "success"
+        : updatedWorkflows > 0
+          ? "partial"
+          : "failed";
+
+    if (!dryRun && updatedWorkflows > 0) {
+      await db.insert(syncRuns).values({
+        source: "workflow_repo_skills_i18n",
+        status,
+        updatedCount: updatedSkillsTotal,
+        errorSummary: errors.slice(0, 50),
+        startedAt,
+        finishedAt: new Date(),
+      });
+      await triggerRevalidate();
+    }
+
+    process.stdout.write(
+      `[workflow:repo-skills-i18n] 完成：状态=${status}, 工作流=${updatedWorkflows}/${targets.length}, 补齐子 Skill 备注=${updatedSkillsTotal} 条, 异常=${errors.length}\n`
+    );
+
+    return {
+      status,
+      queuedCount: targets.length,
+      enrichedCount: updatedWorkflows,
+      skippedCount: 0,
+      errors,
+    };
+  } finally {
+    if (closePoolWhenDone) {
+      await closeDbPool();
+    }
+  }
+}
+
 const isDirectEntry =
   typeof process !== "undefined" &&
   process.argv[1]?.endsWith("enrich-entries.ts");
@@ -1221,6 +1527,7 @@ const isDirectEntry =
 if (isDirectEntry) {
   const dryRun = process.argv.includes("--dry-run");
   const upgradeSkillDemosOnly = process.argv.includes("--upgrade-skill-demos");
+  const enrichRepoSkillsOnly = process.argv.includes("--enrich-repo-skills");
   const limitIdx = process.argv.indexOf("--limit");
   const limitArg =
     limitIdx !== -1 ? Number.parseInt(process.argv[limitIdx + 1] ?? "", 10) : NaN;
@@ -1230,9 +1537,11 @@ if (isDirectEntry) {
       ? process.argv[slugIdx + 1].split(",").map((s) => s.trim()).filter(Boolean)
       : undefined;
 
-  const runner = upgradeSkillDemosOnly
-    ? upgradeAutoSkillBeforeAfter
-    : runAutoEnrichment;
+  const runner = enrichRepoSkillsOnly
+    ? enrichWorkflowRepoSkillDescriptions
+    : upgradeSkillDemosOnly
+      ? upgradeAutoSkillBeforeAfter
+      : runAutoEnrichment;
 
   runner({
     limit: Number.isFinite(limitArg) && limitArg > 0 ? limitArg : 200,

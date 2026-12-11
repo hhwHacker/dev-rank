@@ -4,9 +4,11 @@ import { formatPopularityCount, isBreakoutProject } from "@/lib/scoring";
 import {
   computeNpmWeeklyMetrics,
   computeSkillsShMetrics,
+  extractHtmlMetaDescription,
   extractNpmPackageName,
   extractRequestedSkillId,
   extractSkillsShRepoFromCommands,
+  parseSkillFrontmatter,
 } from "@/lib/telemetry";
 
 describe("telemetry 多源真实下载量与黑马识别模块", () => {
@@ -161,5 +163,47 @@ describe("telemetry 多源真实下载量与黑马识别模块", () => {
     expect(formatDelta7dLabel(12_400, "installs", "zh")).toBe("+12.4k 安装/7日");
     expect(formatDelta7dLabel(1_800, "stars", "en")).toBe("+1.8k ★/7d");
     expect(formatDelta7dLabel(-500, "npm_weekly", "zh")).toBeNull();
+  });
+
+  it("准确解析 SKILL.md YAML frontmatter（单行引号、多行块标量与正文兜底）及 skills.sh meta 描述", () => {
+    const quoted = parseSkillFrontmatter(`---
+name: gstack
+description: "Picks the right gstack skill: planning, review, QA, shipping. (gstack)"
+---
+# gstack`);
+    expect(quoted.name).toBe("gstack");
+    expect(quoted.description).toBe(
+      "Picks the right gstack skill: planning, review, QA, shipping."
+    );
+
+    const multiline = parseSkillFrontmatter(`---
+name: Design-Review
+description: >-
+  Audit live pages for visual hierarchy,
+  spacing rhythm, and responsive polish.
+---
+Body`);
+    expect(multiline.name).toBe("design-review");
+    expect(multiline.description).toBe(
+      "Audit live pages for visual hierarchy, spacing rhythm, and responsive polish."
+    );
+
+    const bodyFallback = parseSkillFrontmatter(`# Custom Skill
+
+Automates database migration rollback verification before production deploy.`);
+    expect(bodyFallback.description).toBe(
+      "Automates database migration rollback verification before production deploy."
+    );
+
+    expect(
+      extractHtmlMetaDescription(
+        '<head><meta name="description" content="Resolve git merge &amp; rebase conflicts safely."></head>'
+      )
+    ).toBe("Resolve git merge & rebase conflicts safely.");
+    expect(
+      extractHtmlMetaDescription(
+        '<meta name="description" content="Discover and install agent skills for coding agents.">'
+      )
+    ).toBeUndefined();
   });
 });
