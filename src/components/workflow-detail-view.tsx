@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CommandSwitcher } from "@/components/command-switcher";
 import { CopyButton } from "@/components/copy-button";
 import { DetailBreadcrumb } from "@/components/detail-breadcrumb";
+import { Sparkline } from "@/components/sparkline";
 import {
   buildEntryDetailPath,
   formatMessage,
@@ -119,33 +120,33 @@ export function WorkflowDetailView({
                 )}
               </div>
               <div>
-                <div className="text-xs text-[var(--muted-foreground)]">
-                  {messages.detail.trend7dGrowth}
+                <div className="text-xs text-[var(--muted-foreground)] whitespace-nowrap">
+                  {entry.popularityUnit === "installs"
+                    ? messages.detail.installs
+                    : entry.popularityUnit === "npm_weekly"
+                      ? messages.detail.weeklyDownloads
+                      : messages.detail.githubStars}
                 </div>
-                <div
-                  className={`mt-0.5 text-base font-semibold tabular-nums ${
-                    entry.trend7d !== null && entry.trend7d < 0
-                      ? "text-[var(--muted-foreground)]"
-                      : "text-[var(--success)]"
-                  }`}
-                >
-                  {entry.trend7d !== null
-                    ? `${entry.trend7d >= 0 ? "+" : ""}${entry.trend7d.toFixed(1)}%`
-                    : messages.table.newListing}
+                <div className="mt-0.5 text-base font-semibold tabular-nums text-[var(--foreground)]">
+                  {entry.popularityLabel}
                 </div>
               </div>
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-[var(--muted-foreground)]">
-                {entry.popularityUnit === "installs"
-                  ? messages.detail.installs
-                  : messages.detail.githubStars}
+                {messages.detail.trend7d}
               </span>
-              <span className="font-medium tabular-nums text-[var(--foreground)]">
-                {entry.popularityDisplay}
-                {entry.popularityUnit !== "stars" && entry.githubStarsLabel
-                  ? ` · ${entry.githubStarsLabel}`
-                  : ""}
+              <span
+                className={`inline-flex items-center gap-1.5 font-medium tabular-nums ${
+                  entry.trend7d !== null && entry.trend7d < 0
+                    ? "text-[var(--muted-foreground)]"
+                    : "text-[var(--success)]"
+                }`}
+              >
+                {entry.trend7d !== null
+                  ? `${entry.trend7d >= 0 ? "+" : ""}${entry.trend7d.toFixed(1)}%`
+                  : messages.table.newListing}
+                <Sparkline points={entry.sparkline7d} />
               </span>
             </div>
             {entry.delta7dLabel && (
@@ -155,6 +156,16 @@ export function WorkflowDetailView({
                 </span>
                 <span className="font-medium tabular-nums text-[var(--success)]">
                   {entry.delta7dLabel}
+                </span>
+              </div>
+            )}
+            {entry.popularityUnit !== "stars" && entry.githubStarsLabel && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--muted-foreground)]">
+                  {messages.detail.githubStars}
+                </span>
+                <span className="font-medium tabular-nums text-[var(--foreground)]">
+                  {entry.githubStarsLabel}
                 </span>
               </div>
             )}

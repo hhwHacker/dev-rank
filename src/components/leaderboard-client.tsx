@@ -15,9 +15,8 @@ import { CopyButton } from "@/components/copy-button";
 import { PaginationBar } from "@/components/pagination-bar";
 import { Sparkline } from "@/components/sparkline";
 
-type BoardView = "all" | "rising" | "skill" | "mcp" | "workflow";
-type RisingSubView = "rising" | "top" | "breakout";
-type RisingKindFilter = "all" | "skill" | "mcp" | "workflow";
+type BoardView = "all" | "skill" | "mcp" | "workflow";
+type SortView = "recommended" | "rising" | "downloads" | "breakout";
 type SortField = "overallScore" | "reviewScore" | "popularityCount" | "trend7d";
 type SortDir = "ascending" | "descending";
 
@@ -29,36 +28,50 @@ interface LeaderboardClientProps {
 
 const VALID_VIEWS: ReadonlySet<string> = new Set([
   "all",
-  "rising",
   "skill",
   "mcp",
   "workflow",
 ]);
-const VALID_RISING_SUBS: ReadonlySet<string> = new Set([
+const VALID_SORT_VIEWS: ReadonlySet<string> = new Set([
+  "recommended",
   "rising",
-  "top",
+  "downloads",
   "breakout",
-]);
-const VALID_RISING_KINDS: ReadonlySet<string> = new Set([
-  "all",
-  "skill",
-  "mcp",
-  "workflow",
 ]);
 
 const PAGE_SIZE = 20;
-const RISING_LIMIT = 40;
+// 7 日飙升优先展示具备真实体量（>= 1000 安装/周下载/Star）的高增长项目，避免极低基数噪声霸榜
+const RISING_MAINSTREAM_MIN_POP = 1000;
 
-function parseView(raw: string | null): BoardView {
-  return raw && VALID_VIEWS.has(raw) ? (raw as BoardView) : "all";
-}
+function parseBoardStateFromParams(searchParams: URLSearchParams): {
+  view: BoardView;
+  sortView: SortView;
+} {
+  const rawTab = searchParams.get("tab");
+  const rawSort = searchParams.get("sort");
+  const rawSub = searchParams.get("sub");
 
-function parseRisingSub(raw: string | null): RisingSubView {
-  return raw && VALID_RISING_SUBS.has(raw) ? (raw as RisingSubView) : "rising";
-}
+  // 向下兼容旧版 ?tab=rising 书签链接，自动映射到「综合榜 + 7 日飙升 / 下载量 Top / 新晋黑马」
+  if (rawTab === "rising") {
+    const rawKind = searchParams.get("kind");
+    const mappedView: BoardView =
+      rawKind && VALID_VIEWS.has(rawKind) ? (rawKind as BoardView) : "all";
+    const mappedSort: SortView =
+      rawSub === "top"
+        ? "downloads"
+        : rawSub === "breakout"
+          ? "breakout"
+          : "rising";
+    return { view: mappedView, sortView: mappedSort };
+  }
 
-function parseRisingKind(raw: string | null): RisingKindFilter {
-  return raw && VALID_RISING_KINDS.has(raw) ? (raw as RisingKindFilter) : "all";
+  const view: BoardView =
+    rawTab && VALID_VIEWS.has(rawTab) ? (rawTab as BoardView) : "all";
+  const sortView: SortView =
+    rawSort && VALID_SORT_VIEWS.has(rawSort)
+      ? (rawSort as SortView)
+      : "recommended";
+  return { view, sortView };
 }
 
 function parsePage(raw: string | null): number {
@@ -67,9 +80,65 @@ function parsePage(raw: string | null): number {
 }
 
 /**
- * 榜单主交互组件（极简第一版风格）：
- * - 一级五大分类：综合热榜 / 本周飙升 / Skill / MCP / 工作流
- * - 纯前端本地状态 + window.history 零网络请求同步 URL，实现毫秒级切 Tab、筛选、搜索与分页
+ * 统一的榜单视角排序器：供表格页（综合榜 / Skill / MCP）与工作流卡片页共用
+ */
+function compareBySortField(
+  a: LeaderboardEntryItem,
+  b: LeaderboardEntryItem,
+  field: SortField,
+  sortDir: SortDir
+): number {
+  const factor = sortDir === "ascending" ? 1 : -1;
+
+  if (field === "trend7d") {
+    const aHasPosTrend = a.trend7d !== null && a.trend7d > 0;
+    const bHasPosTrend = b.trend7d !== null && b.trend7d > 0;
+    const aMainstream =
+      aHasPosTrend && a.popularityCount >= RISING_MAINSTREAM_MIN_POP;
+    const bMainstream =
+      bHasPosTrend && b.popularityCount >= RISING_MAINSTREAM_MIN_POP;
+
+    // 降序浏览「7 日飙升」时，具备真实体量（>= 1k）的高增长项目排在低基数样本之前
+    if (sortDir === "descending" && aMainstream !== bMainstream) {
+      return aMainstream ? -1 : 1;
+    }
+
+    const aTrend = a.trend7d ?? -999;
+    const bTrend = b.trend7d ?? -999;
+    if (aTrend !== bTrend) return factor * (aTrend - bTrend);
+
+    const aDelta = a.delta7d ?? -1;
+    const bDelta = b.delta7d ?? -1;
+    if (aDelta !== bDelta) return bDelta - aDelta;
+    return b.popularityCount - a.popularityCount;
+  }
+
+  if (field === "overallScore") {
+    if (a.overallScore !== b.overallScore) {
+      return factor * (a.overallScore - b.overallScore);
+    }
+    return b.popularityCount - a.popularityCount;
+  }
+
+  if (field === "reviewScore") {
+    if ((a.reviewScore ?? -1) !== (b.reviewScore ?? -1)) {
+      return factor * ((a.reviewScore ?? -1) - (b.reviewScore ?? -1));
+    }
+    return b.popularityCount - a.popularityCount;
+  }
+
+  // popularityCount（下载 / 安装量）
+  if (a.popularityCount !== b.popularityCount) {
+    return factor * (a.popularityCount - b.popularityCount);
+  }
+  return (b.delta7d ?? -1) - (a.delta7d ?? -1);
+}
+
+/**
+ * 榜单主交互组件（极简第一版风格 · 分类与排序正交解耦）：
+ * - 一级四大纯内容分类：综合榜 / Skill / MCP / 工作流
+ * - 全站通用排序视角条：综合推荐 / 7 日飙升 / 下载量 Top / 新晋黑马（所有 Tab 一键切换）
+ * - 纯前端本地状态 + window.history 零网络请求同步 URL，实现毫秒级切 Tab、切视角、筛选、搜索与分页
  */
 export function LeaderboardClient({
   locale,
@@ -81,15 +150,9 @@ export function LeaderboardClient({
   const searchParams = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [view, setView] = useState<BoardView>(() =>
-    parseView(searchParams.get("tab"))
-  );
-  const [risingSub, setRisingSub] = useState<RisingSubView>(() =>
-    parseRisingSub(searchParams.get("sub"))
-  );
-  const [risingKind, setRisingKind] = useState<RisingKindFilter>(() =>
-    parseRisingKind(searchParams.get("kind"))
-  );
+  const initial = parseBoardStateFromParams(searchParams);
+  const [view, setView] = useState<BoardView>(initial.view);
+  const [sortView, setSortView] = useState<SortView>(initial.sortView);
   const [scenario, setScenario] = useState<string>(
     () => searchParams.get("scenario") ?? "all"
   );
@@ -97,7 +160,7 @@ export function LeaderboardClient({
     parsePage(searchParams.get("page"))
   );
   const [query, setQuery] = useState<string>(() => searchParams.get("q") ?? "");
-  const [sortField, setSortField] = useState<SortField>("overallScore");
+  const [manualSortField, setManualSortField] = useState<SortField | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("descending");
   const [sortAnnouncement, setSortAnnouncement] = useState("");
 
@@ -114,9 +177,11 @@ export function LeaderboardClient({
       return;
     }
     lastWrittenQsRef.current = currentQs;
-    setView(parseView(searchParams.get("tab")));
-    setRisingSub(parseRisingSub(searchParams.get("sub")));
-    setRisingKind(parseRisingKind(searchParams.get("kind")));
+    const parsed = parseBoardStateFromParams(searchParams);
+    setView(parsed.view);
+    setSortView(parsed.sortView);
+    setManualSortField(null);
+    setSortDir("descending");
     setScenario(searchParams.get("scenario") ?? "all");
     setRequestedPage(parsePage(searchParams.get("page")));
     setQuery(searchParams.get("q") ?? "");
@@ -125,8 +190,7 @@ export function LeaderboardClient({
   function updateParams(
     patch: {
       tab?: BoardView | null;
-      sub?: RisingSubView | null;
-      kind?: RisingKindFilter | null;
+      sort?: SortView | null;
       scenario?: string | null;
       q?: string | null;
       page?: number | null;
@@ -135,10 +199,8 @@ export function LeaderboardClient({
   ) {
     const nextView: BoardView =
       patch.tab !== undefined ? (patch.tab ?? "all") : view;
-    const nextRisingSub: RisingSubView =
-      patch.sub !== undefined ? (patch.sub ?? "rising") : risingSub;
-    const nextRisingKind: RisingKindFilter =
-      patch.kind !== undefined ? (patch.kind ?? "all") : risingKind;
+    const nextSortView: SortView =
+      patch.sort !== undefined ? (patch.sort ?? "recommended") : sortView;
     const nextScenario: string =
       patch.scenario !== undefined ? (patch.scenario ?? "all") : scenario;
     const nextQueryTrimmed: string =
@@ -153,19 +215,13 @@ export function LeaderboardClient({
 
     // 同步更新本地 React 状态，点击即刻渲染（0ms），不等待任何网络或路由过渡
     setView(nextView);
-    setRisingSub(nextRisingSub);
-    setRisingKind(nextRisingKind);
+    setSortView(nextSortView);
     setScenario(nextScenario);
     setRequestedPage(nextPage);
 
     const next = new URLSearchParams();
     if (nextView !== "all") next.set("tab", nextView);
-    if (nextView === "rising" && nextRisingSub !== "rising") {
-      next.set("sub", nextRisingSub);
-    }
-    if (nextView === "rising" && nextRisingKind !== "all") {
-      next.set("kind", nextRisingKind);
-    }
+    if (nextSortView !== "recommended") next.set("sort", nextSortView);
     if (nextScenario !== "all") next.set("scenario", nextScenario);
     if (nextQueryTrimmed) next.set("q", nextQueryTrimmed);
     if (nextPage > 1) next.set("page", String(nextPage));
@@ -217,38 +273,37 @@ export function LeaderboardClient({
     });
   }
 
-  const risingPoolCount = useMemo(
-    () => Math.min(RISING_LIMIT, entries.length),
-    [entries.length]
-  );
+  function handleSelectSortView(nextSort: SortView) {
+    setManualSortField(null);
+    setSortDir("descending");
+    updateParams({ sort: nextSort }, { historyMode: "push" });
+  }
 
   const counts = useMemo(
     () => ({
       all: entries.length,
-      rising: risingPoolCount,
       skill: entries.filter((e) => e.kind === "skill").length,
       mcp: entries.filter((e) => e.kind === "mcp").length,
       workflow: entries.filter((e) => e.kind === "workflow").length,
     }),
-    [entries, risingPoolCount]
+    [entries]
   );
 
+  const defaultFieldForSortView: SortField =
+    sortView === "rising"
+      ? "trend7d"
+      : sortView === "downloads" || sortView === "breakout"
+        ? "popularityCount"
+        : "overallScore";
   const effectiveSortField: SortField =
-    view === "rising" && sortField === "overallScore"
-      ? risingSub === "rising"
-        ? "trend7d"
-        : "popularityCount"
-      : sortField;
+    manualSortField ?? defaultFieldForSortView;
 
   const filteredTableRows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const list = entries.filter((item) => {
       if (view === "skill" && item.kind !== "skill") return false;
       if (view === "mcp" && item.kind !== "mcp") return false;
-      if (view === "rising") {
-        if (risingKind !== "all" && item.kind !== risingKind) return false;
-        if (risingSub === "breakout" && !item.isBreakout) return false;
-      }
+      if (sortView === "breakout" && !item.isBreakout) return false;
       if (scenario !== "all" && item.scenario !== scenario) return false;
       if (needle) {
         const hay = `${item.name} ${item.repoKey} ${item.scenario} ${item.scenarioLabel} ${item.summary} ${item.sourceType}`.toLowerCase();
@@ -257,44 +312,10 @@ export function LeaderboardClient({
       return true;
     });
 
-    const factor = sortDir === "ascending" ? 1 : -1;
-    const sorted = [...list].sort((a, b) => {
-      if (effectiveSortField === "trend7d") {
-        // 本周飙升优先按真实 7 日增速（skills.sh 周安装 / npm 周下载 / GitHub 7日增量）降序，无增速时按 7 日绝对增量与总热度排序
-        const aTrend = a.trend7d ?? -999;
-        const bTrend = b.trend7d ?? -999;
-        if (aTrend !== bTrend) return factor * (aTrend - bTrend);
-        const aDelta = a.delta7d ?? -1;
-        const bDelta = b.delta7d ?? -1;
-        if (aDelta !== bDelta) return bDelta - aDelta;
-        return b.popularityCount - a.popularityCount;
-      }
-      if (effectiveSortField === "overallScore") {
-        if (a.overallScore !== b.overallScore) {
-          return factor * (a.overallScore - b.overallScore);
-        }
-        return b.popularityCount - a.popularityCount;
-      }
-      if (effectiveSortField === "reviewScore") {
-        return factor * ((a.reviewScore ?? -1) - (b.reviewScore ?? -1));
-      }
-      return factor * (a.popularityCount - b.popularityCount);
-    });
-
-    if (view === "rising" && risingSub !== "breakout") {
-      return sorted.slice(0, RISING_LIMIT);
-    }
-    return sorted;
-  }, [
-    entries,
-    view,
-    risingSub,
-    risingKind,
-    scenario,
-    query,
-    effectiveSortField,
-    sortDir,
-  ]);
+    return [...list].sort((a, b) =>
+      compareBySortField(a, b, effectiveSortField, sortDir)
+    );
+  }, [entries, view, sortView, scenario, query, effectiveSortField, sortDir]);
 
   const tableTotalPages = Math.max(
     1,
@@ -309,15 +330,15 @@ export function LeaderboardClient({
   );
 
   const workflowItems = useMemo(() => {
-    return entries
-      .filter((item) => item.kind === "workflow")
-      .sort((a, b) => {
-        if (a.overallScore !== b.overallScore) {
-          return b.overallScore - a.overallScore;
-        }
-        return b.popularityCount - a.popularityCount;
-      });
-  }, [entries]);
+    const list = entries.filter((item) => {
+      if (item.kind !== "workflow") return false;
+      if (sortView === "breakout" && !item.isBreakout) return false;
+      return true;
+    });
+    return [...list].sort((a, b) =>
+      compareBySortField(a, b, defaultFieldForSortView, "descending")
+    );
+  }, [entries, sortView, defaultFieldForSortView]);
 
   const workflowTotalPages = Math.max(
     1,
@@ -335,7 +356,7 @@ export function LeaderboardClient({
       effectiveSortField === field && sortDir === "descending"
         ? "ascending"
         : "descending";
-    setSortField(field);
+    setManualSortField(field);
     setSortDir(nextDir);
     if (requestedPage > 1) {
       updateParams({ page: 1 }, { resetPage: false });
@@ -349,7 +370,7 @@ export function LeaderboardClient({
   }
 
   function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const order: BoardView[] = ["all", "rising", "skill", "mcp", "workflow"];
+    const order: BoardView[] = ["all", "skill", "mcp", "workflow"];
     const currentIdx = order.indexOf(view);
     let nextIdx = -1;
     if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % order.length;
@@ -365,36 +386,30 @@ export function LeaderboardClient({
 
   const scenarioLabels = messages.scenarios as Record<string, string>;
   const hasFilters = Boolean(
-    query.trim() ||
-      scenario !== "all" ||
-      (view === "rising" && (risingSub !== "rising" || risingKind !== "all"))
+    query.trim() || scenario !== "all" || sortView !== "recommended"
   );
 
   const tabsMeta: Array<{
     id: BoardView;
     label: string;
     count: number;
-    highlight?: boolean;
   }> = [
     { id: "all", label: messages.tabs.all, count: counts.all },
-    {
-      id: "rising",
-      label: messages.tabs.rising,
-      count: counts.rising,
-      highlight: true,
-    },
     { id: "skill", label: messages.tabs.skill, count: counts.skill },
     { id: "mcp", label: messages.tabs.mcp, count: counts.mcp },
-    {
-      id: "workflow",
-      label: messages.tabs.workflow,
-      count: counts.workflow,
-    },
+    { id: "workflow", label: messages.tabs.workflow, count: counts.workflow },
+  ];
+
+  const sortViewOptions: ReadonlyArray<{ id: SortView; label: string }> = [
+    { id: "recommended", label: messages.sortBar.recommended },
+    { id: "rising", label: messages.sortBar.rising },
+    { id: "downloads", label: messages.sortBar.downloads },
+    { id: "breakout", label: messages.sortBar.breakout },
   ];
 
   return (
     <section id="board" aria-label={messages.tabs.ariaLabel} className="scroll-mt-16">
-      {/* 一级五大分类 */}
+      {/* 一级四大纯内容分类（类型与排序维度彻底解耦） */}
       <div
         className="tab-strip"
         role="tablist"
@@ -410,28 +425,20 @@ export function LeaderboardClient({
             className="tab-btn"
             aria-selected={view === tab.id}
             onClick={() => {
-              if (tab.id !== "rising" && sortField === "trend7d") {
-                setSortField("overallScore");
-                setSortDir("descending");
-              }
+              setManualSortField(null);
+              setSortDir("descending");
               updateParams({ tab: tab.id }, { historyMode: "push" });
             }}
           >
             {tab.label}{" "}
-            <span
-              className={`ml-1 text-xs font-medium tabular-nums ${
-                tab.highlight
-                  ? "text-[var(--primary)]"
-                  : "text-[var(--muted-foreground)]"
-              }`}
-            >
+            <span className="ml-1 text-xs font-medium tabular-nums text-[var(--muted-foreground)]">
               {tab.count}
             </span>
           </button>
         ))}
       </div>
 
-      {/* Panel 1: 综合热榜 / 本周飙升 / Skill / MCP 统一排行表 */}
+      {/* Panel 1: 综合榜 / Skill / MCP 统一排行表 */}
       <div
         role="tabpanel"
         aria-labelledby={`tab-${view === "workflow" ? "all" : view}`}
@@ -439,110 +446,70 @@ export function LeaderboardClient({
       >
         {view !== "workflow" && (
         <div className="pt-4">
-          {view === "rising" && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3.5">
-              <div
-                className="seg-group self-start"
-                role="group"
-                aria-label={messages.rising.viewAria}
-              >
-                {(
-                  [
-                    { id: "rising", label: messages.rising.viewRising },
-                    { id: "top", label: messages.rising.viewTop },
-                    { id: "breakout", label: messages.rising.viewBreakout },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={risingSub === opt.id}
-                    onClick={() => {
-                      setSortField("overallScore");
-                      setSortDir("descending");
-                      updateParams({ sub: opt.id }, { historyMode: "push" });
-                    }}
-                    className="seg-btn"
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              <div
-                className="seg-group self-start"
-                role="group"
-                aria-label={messages.rising.kindAria}
-              >
-                {(
-                  [
-                    { id: "all", label: messages.rising.kindAll },
-                    { id: "skill", label: messages.kinds.skill },
-                    { id: "mcp", label: messages.kinds.mcp },
-                    { id: "workflow", label: messages.kinds.workflow },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={risingKind === opt.id}
-                    onClick={() =>
-                      updateParams({ kind: opt.id }, { historyMode: "push" })
-                    }
-                    className="seg-btn"
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pb-4">
-            <div className="relative flex-1 min-w-0">
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--subtle-foreground)] pointer-events-none"
-              >
-                <circle
-                  cx="7.25"
-                  cy="7.25"
-                  r="4.75"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M10.75 10.75L14 14"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <input
-                ref={searchInputRef}
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setQuery(val);
-                  updateParams({ q: val.trim() || null });
-                }}
-                placeholder={messages.filters.searchPlaceholder}
-                aria-label={messages.filters.searchAria}
-                className="control-input w-full pl-9 pr-3 py-1.5"
-              />
+          {/* 通用排序视角 + 搜索 + 场景筛选单行工具条 */}
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 pb-4">
+            <div
+              className="seg-group self-start shrink-0"
+              role="group"
+              aria-label={messages.sortBar.ariaLabel}
+            >
+              {sortViewOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={sortView === opt.id}
+                  onClick={() => handleSelectSortView(opt.id)}
+                  className="seg-btn"
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-0">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--subtle-foreground)] pointer-events-none"
+                >
+                  <circle
+                    cx="7.25"
+                    cy="7.25"
+                    r="4.75"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M10.75 10.75L14 14"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={query}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setQuery(val);
+                    updateParams({ q: val.trim() || null });
+                  }}
+                  placeholder={messages.filters.searchPlaceholder}
+                  aria-label={messages.filters.searchAria}
+                  className="control-input w-full pl-9 pr-3 py-1.5"
+                />
+              </div>
+
               <select
                 value={scenario}
                 onChange={(e) => updateParams({ scenario: e.target.value })}
                 aria-label={messages.filters.scenarioAria}
-                className="control-input px-2.5 py-1.5"
+                className="control-input px-2.5 py-1.5 shrink-0"
               >
                 <option value="all">{messages.filters.allScenarios}</option>
                 {SCENARIO_KEYS.map((key) => (
@@ -556,10 +523,10 @@ export function LeaderboardClient({
 
           <div className="flex items-center justify-between gap-2 pb-2.5 text-[13px] text-[var(--muted-foreground)]">
             <div className="tabular-nums">
-              {view === "rising" && risingSub === "breakout"
+              {sortView === "breakout"
                 ? `${formatMessage(messages.filters.resultSummary, {
                     count: filteredTableRows.length,
-                  })} · ${messages.rising.breakoutHint}`
+                  })} · ${messages.sortBar.breakoutHint}`
                 : formatMessage(messages.filters.resultSummary, {
                     count: filteredTableRows.length,
                   })}
@@ -569,11 +536,12 @@ export function LeaderboardClient({
                 type="button"
                 onClick={() => {
                   setQuery("");
+                  setManualSortField(null);
+                  setSortDir("descending");
                   updateParams({
                     q: null,
                     scenario: null,
-                    sub: "rising",
-                    kind: "all",
+                    sort: "recommended",
                   });
                 }}
                 className="text-[var(--link)] font-medium hover:underline bg-transparent border-0 cursor-pointer text-[13px] p-0 shrink-0"
@@ -671,7 +639,7 @@ export function LeaderboardClient({
                             ? sortDir
                             : undefined
                         }
-                        className="w-[206px]"
+                        className="w-[210px]"
                       >
                         <button
                           type="button"
@@ -679,7 +647,7 @@ export function LeaderboardClient({
                           aria-description={messages.table.sortable}
                           onClick={() =>
                             toggleSort(
-                              view === "rising" && risingSub === "rising"
+                              sortView === "rising" && manualSortField !== "popularityCount"
                                 ? "trend7d"
                                 : "popularityCount",
                               messages.table.trend
@@ -782,6 +750,10 @@ export function LeaderboardClient({
                               </div>
                               <div className="mt-0.5 font-mono text-xs text-[var(--subtle-foreground)] truncate">
                                 {item.repoKey} · {item.sourceType}
+                                {item.popularityUnit !== "stars" &&
+                                item.githubStarsLabel
+                                  ? ` · ${item.githubStarsLabel}`
+                                  : ""}
                               </div>
                               <p className="mt-1 text-[13px] text-[var(--muted-foreground)] line-clamp-1">
                                 {item.summary}
@@ -818,7 +790,7 @@ export function LeaderboardClient({
                           <td data-label={messages.table.trend}>
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
-                                <div className="text-[13px] font-medium tabular-nums text-[var(--foreground)] whitespace-nowrap">
+                                <div className="text-[13px] font-semibold tabular-nums text-[var(--foreground)] whitespace-nowrap">
                                   {item.popularityDisplay}
                                 </div>
                                 {item.trend7d !== null ? (
@@ -894,7 +866,7 @@ export function LeaderboardClient({
         )}
       </div>
 
-      {/* Panel 2: 独立「工作流」分类页 */}
+      {/* Panel 2: 独立「工作流」分类页（同步支持通用排序视角与下载/安装量展示） */}
       <div
         role="tabpanel"
         aria-labelledby="tab-workflow"
@@ -902,15 +874,36 @@ export function LeaderboardClient({
       >
         {view === "workflow" && (
         <div className="pt-5">
-          <div className="pb-4">
-            <h2 className="text-base font-semibold text-[var(--foreground)]">
-              {messages.workflowTab.heading}
-            </h2>
-            <p className="mt-1 text-[13px] text-[var(--muted-foreground)] max-w-3xl">
-              {messages.workflowTab.subtitle}
-            </p>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-4">
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-[var(--foreground)]">
+                {messages.workflowTab.heading}
+              </h2>
+              <p className="mt-1 text-[13px] text-[var(--muted-foreground)] max-w-2xl">
+                {messages.workflowTab.subtitle}
+              </p>
+            </div>
+            <div
+              className="seg-group self-start md:self-auto shrink-0"
+              role="group"
+              aria-label={messages.sortBar.ariaLabel}
+            >
+              {sortViewOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={sortView === opt.id}
+                  onClick={() => handleSelectSortView(opt.id)}
+                  className="seg-btn"
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
+          {visibleWorkflowItems.length > 0 ? (
+          <>
           <div className="space-y-4">
             {visibleWorkflowItems.map((wf, index) => {
               const rank = workflowOffset + index + 1;
@@ -946,13 +939,23 @@ export function LeaderboardClient({
                             {messages.table.officialTag}
                           </span>
                         )}
+                        {wf.isBreakout && (
+                          <span className="badge-breakout">
+                            {messages.table.breakoutTag}
+                          </span>
+                        )}
                         <span className="text-xs font-medium text-[var(--muted-foreground)]">
                           {card?.includedCount ?? ""} · {wf.sourceType}
                         </span>
                       </div>
                       <div className="mt-1 font-mono text-xs text-[var(--subtle-foreground)]">
-                        {wf.repoKey} · {messages.workflowTab.audiencePrefix}
-                        {card?.audience ?? ""}
+                        {wf.repoKey}
+                        {wf.popularityUnit !== "stars" && wf.githubStarsLabel
+                          ? ` · ${wf.githubStarsLabel}`
+                          : ""}
+                        {card?.audience
+                          ? ` · ${messages.workflowTab.audiencePrefix}${card.audience}`
+                          : ""}
                       </div>
                       <p className="mt-2.5 text-sm text-[var(--foreground)] leading-relaxed">
                         {wf.summary}
@@ -982,7 +985,7 @@ export function LeaderboardClient({
                       )}
                     </div>
 
-                    <div className="md:w-52 shrink-0 flex flex-row md:flex-col justify-between md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--border)]">
+                    <div className="md:w-56 shrink-0 flex flex-row md:flex-col justify-between md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--border)]">
                       <div className="flex md:flex-col md:items-end gap-4 md:gap-1">
                         <div className="text-right">
                           <span className="text-2xl font-semibold tabular-nums text-[var(--primary)]">
@@ -993,14 +996,32 @@ export function LeaderboardClient({
                             {messages.workflowTab.scoreLabel}
                           </span>
                         </div>
-                        <div className="text-xs text-[var(--muted-foreground)] tabular-nums">
-                          {wf.reviewScore !== null
-                            ? `${messages.workflowTab.reviewLabel} ${wf.reviewScore.toFixed(1)} · `
-                            : ""}
-                          {wf.popularityLabel}{" "}
-                          {wf.trend7d !== null && (
+                        <div className="text-[13px] font-semibold tabular-nums text-[var(--foreground)]">
+                          {wf.popularityDisplay}
+                        </div>
+                        <div className="text-xs tabular-nums">
+                          {wf.trend7d !== null ? (
+                            <span
+                              className={`font-medium ${
+                                wf.trend7d >= 0
+                                  ? "text-[var(--success)]"
+                                  : "text-[var(--muted-foreground)]"
+                              }`}
+                            >
+                              {wf.trend7d >= 0 ? "+" : ""}
+                              {wf.trend7d.toFixed(1)}%{" "}
+                              {messages.table.trend7dSuffix}
+                              {wf.delta7d !== null && wf.delta7d > 0
+                                ? ` · +${formatPopularityCount(wf.delta7d)}`
+                                : ""}
+                            </span>
+                          ) : wf.delta7dLabel ? (
                             <span className="text-[var(--success)] font-medium">
-                              +{wf.trend7d.toFixed(1)}%
+                              {wf.delta7dLabel}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--muted-foreground)]">
+                              {messages.table.newListing}
                             </span>
                           )}
                         </div>
@@ -1041,6 +1062,17 @@ export function LeaderboardClient({
             nextLabel={messages.table.nextPage}
             onPageChange={handlePageChange}
           />
+          </>
+          ) : (
+            <div className="mt-4 py-12 text-center surface-panel">
+              <p className="text-sm font-medium text-[var(--foreground)]">
+                {messages.filters.emptyTitle}
+              </p>
+              <p className="mt-1 text-[13px] text-[var(--muted-foreground)]">
+                {messages.filters.emptyHint}
+              </p>
+            </div>
+          )}
         </div>
         )}
       </div>

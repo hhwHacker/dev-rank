@@ -49,7 +49,6 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
 
   const navItems = [
     { href: homePath, label: messages.nav.all },
-    { href: `${homePath}?tab=rising`, label: messages.nav.rising },
     { href: `${homePath}?tab=skill`, label: messages.nav.skill },
     { href: `${homePath}?tab=mcp`, label: messages.nav.mcp },
     { href: `${homePath}?tab=workflow`, label: messages.nav.workflow },

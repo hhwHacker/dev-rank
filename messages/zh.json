@@ -11,7 +11,6 @@
   },
   "nav": {
     "all": "综合榜",
-    "rising": "本周飙升",
     "skill": "Skill",
     "mcp": "MCP",
     "workflow": "工作流",
@@ -23,12 +22,19 @@
     "switchToLight": "切换浅色模式"
   },
   "tabs": {
-    "all": "综合热榜",
-    "rising": "本周飙升",
+    "all": "综合榜",
     "skill": "Skill",
     "mcp": "MCP",
     "workflow": "工作流",
-    "ariaLabel": "榜单一级分类"
+    "ariaLabel": "榜单分类"
+  },
+  "sortBar": {
+    "ariaLabel": "榜单排序视角",
+    "recommended": "综合推荐",
+    "rising": "7 日飙升",
+    "downloads": "下载量 Top",
+    "breakout": "新晋黑马",
+    "breakoutHint": "近 90 天内新建且快速起量的新锐开源工具"
   },
   "filters": {
     "searchPlaceholder": "搜索 Skill、MCP、工作流名称、仓库或研发场景（按 / 聚焦）",
@@ -48,7 +54,7 @@
     "item": "条目名称与实测摘要",
     "overallScore": "综合评分",
     "reviewScore": "实测分",
-    "trend": "热度与 7 天趋势",
+    "trend": "下载 / 安装量",
     "clients": "兼容客户端",
     "action": "操作",
     "viewDetail": "查看详情",
@@ -68,15 +74,6 @@
     "sortedAnnouncement": "已按{col}{dir}排列",
     "asc": "升序",
     "desc": "降序"
-  },
-  "rising": {
-    "viewAria": "最近最火榜单视角",
-    "viewRising": "7 日飙升",
-    "viewTop": "总热度 Top",
-    "viewBreakout": "新晋黑马 (90天)",
-    "kindAria": "按类型筛选飙升榜",
-    "kindAll": "全部类型",
-    "breakoutHint": "近 90 天内新建且快速起量的新锐开源工具"
   },
   "workflowTab": {
     "heading": "开发者成套工作流榜",

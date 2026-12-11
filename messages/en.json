@@ -11,7 +11,6 @@
   },
   "nav": {
     "all": "All Picks",
-    "rising": "Rising",
     "skill": "Skills",
     "mcp": "MCPs",
     "workflow": "Workflows",
@@ -23,12 +22,19 @@
     "switchToLight": "Switch to light theme"
   },
   "tabs": {
-    "all": "All Ranked",
-    "rising": "Rising",
+    "all": "All Picks",
     "skill": "Skills",
     "mcp": "MCPs",
     "workflow": "Workflows",
     "ariaLabel": "Leaderboard categories"
+  },
+  "sortBar": {
+    "ariaLabel": "Leaderboard sort view",
+    "recommended": "Top Ranked",
+    "rising": "7d Rising",
+    "downloads": "Most Downloaded",
+    "breakout": "Breakout (90d)",
+    "breakoutHint": "High-traction developer tools created within the last 90 days"
   },
   "filters": {
     "searchPlaceholder": "Search workflows, Skills, MCPs, repos, or scenarios (press /)",
@@ -48,7 +54,7 @@
     "item": "Tool & Verdict",
     "overallScore": "Score",
     "reviewScore": "Tested",
-    "trend": "7d Traction",
+    "trend": "Downloads / Installs",
     "clients": "Clients",
     "action": "Action",
     "viewDetail": "Details",
@@ -68,15 +74,6 @@
     "sortedAnnouncement": "Sorted by {col}, {dir}",
     "asc": "ascending",
     "desc": "descending"
-  },
-  "rising": {
-    "viewAria": "Trending leaderboard view",
-    "viewRising": "7d Rising",
-    "viewTop": "Top Traction",
-    "viewBreakout": "Breakout (90d)",
-    "kindAria": "Filter rising by category",
-    "kindAll": "All Types",
-    "breakoutHint": "High-traction developer tools created within the last 90 days"
   },
   "workflowTab": {
     "heading": "End-to-End Developer Workflows",
