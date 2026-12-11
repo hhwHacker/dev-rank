@@ -111,6 +111,7 @@ async function fetchCatalogFromDatabase(): Promise<CatalogEntry[] | null> {
       repoCreatedAt: entry.repoCreatedAt ? entry.repoCreatedAt.toISOString() : null,
       repoPushedAt: entry.repoPushedAt ? entry.repoPushedAt.toISOString() : null,
       createdAt: entry.createdAt ? entry.createdAt.toISOString() : null,
+      updatedAt: entry.updatedAt ? entry.updatedAt.toISOString() : null,
       detail: {
         verdictZh: detail.verdictZh,
         prosZh: detail.prosZh,

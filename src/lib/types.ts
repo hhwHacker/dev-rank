@@ -168,6 +168,7 @@ export interface CatalogEntry {
   repoCreatedAt: string | null;
   repoPushedAt: string | null;
   createdAt: string | null;
+  updatedAt?: string | null;
   detail: {
     verdictZh: string;
     prosZh: string[];

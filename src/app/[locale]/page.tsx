@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { HomePageView } from "@/components/home-page-view";
+import { JsonLdScript } from "@/components/json-ld-script";
 import { formatMessage, getMessages, resolveLocale } from "@/lib/i18n";
 import { localizeEntry } from "@/lib/localize";
 import { listCatalogEntries } from "@/lib/repository";
+import { buildHomeJsonLd, buildPageMetadata } from "@/lib/seo";
 import type { CatalogEntry, LeaderboardEntryItem, Locale } from "@/lib/types";
 
 // NOTE: 首页实时读取带 1 小时内存标签缓存（leaderboard）的生产库，避免 Railway 构建期无法连内网 PG 导致烤死旧静态 HTML
@@ -72,44 +74,15 @@ export async function generateMetadata(props: {
   const locale = resolveLocale(rawLocale);
   setRequestLocale(locale);
   const messages = getMessages(locale);
-  const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
-  ).replace(/\/$/, "");
-  const canonicalUrl = locale === "en" ? `${siteUrl}/en` : `${siteUrl}/`;
-  const ogImageUrl = `${siteUrl}/opengraph-image`;
 
-  return {
+  return buildPageMetadata({
+    locale,
     title: messages.site.title,
     description: messages.site.description,
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        "zh-CN": `${siteUrl}/`,
-        en: `${siteUrl}/en`,
-      },
-    },
-    openGraph: {
-      type: "website",
-      siteName: "SpecRank",
-      url: canonicalUrl,
-      title: messages.site.title,
-      description: messages.site.description,
-      images: [
-        {
-          url: ogImageUrl,
-          width: 1200,
-          height: 630,
-          alt: "SpecRank · Developer AI Coding Leaderboard",
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: messages.site.title,
-      description: messages.site.description,
-      images: [ogImageUrl],
-    },
-  };
+    zhPath: "/",
+    enPath: "/en",
+    ogType: "website",
+  });
 }
 
 export default async function HomePage(props: {
@@ -128,6 +101,16 @@ export default async function HomePage(props: {
     zh: buildLeaderboardItems(activeEntries, "zh"),
     en: buildLeaderboardItems(activeEntries, "en"),
   };
+  const jsonLd = buildHomeJsonLd(
+    locale,
+    getMessages(locale),
+    entriesByLocale[locale]
+  );
 
-  return <HomePageView entriesByLocale={entriesByLocale} />;
+  return (
+    <>
+      <JsonLdScript data={jsonLd} />
+      <HomePageView entriesByLocale={entriesByLocale} />
+    </>
+  );
 }
