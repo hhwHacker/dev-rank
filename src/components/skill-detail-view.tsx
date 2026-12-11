@@ -217,6 +217,31 @@ export function SkillDetailView({
               </div>
             </div>
           </section>
+
+          <section className="surface-panel p-5 sm:p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--success)]">
+                  {messages.detail.prosSkill}
+                </h2>
+                <ul className="mt-2.5 space-y-1.5 pl-4 text-[13px] text-[var(--foreground)] leading-relaxed">
+                  {entry.pros.map((p, idx) => (
+                    <li key={idx}>{p}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-[var(--border)] md:pl-5">
+                <h2 className="text-sm font-semibold text-[var(--warning)]">
+                  {messages.detail.pitfalls}
+                </h2>
+                <ul className="mt-2.5 space-y-1.5 pl-4 text-[13px] text-[var(--foreground)] leading-relaxed">
+                  {entry.pitfalls.map((p, idx) => (
+                    <li key={idx}>{p}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
         </div>
 
         <aside className="lg:col-span-4 space-y-5">
@@ -240,38 +265,6 @@ export function SkillDetailView({
               },
             ]}
           />
-
-          <section className="surface-panel p-5 space-y-4">
-            <div>
-              <h2 className="text-sm font-semibold text-[var(--success)]">
-                {messages.detail.prosSkill}
-              </h2>
-              <ul className="mt-2 space-y-1.5 pl-4 text-[13px] text-[var(--foreground)]">
-                {entry.pros.map((p, idx) => (
-                  <li key={idx}>{p}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="pt-3 border-t border-[var(--border)]">
-              <h2 className="text-sm font-semibold text-[var(--warning)]">
-                {messages.detail.pitfalls}
-              </h2>
-              <ul className="mt-2 space-y-1.5 pl-4 text-[13px] text-[var(--foreground)]">
-                {entry.pitfalls.map((p, idx) => (
-                  <li key={idx}>{p}</li>
-                ))}
-              </ul>
-            </div>
-          </section>
-
-          <section className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] p-4">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
-              {messages.detail.security}
-            </h2>
-            <p className="mt-1 text-[13px] text-[var(--muted-foreground)] leading-relaxed m-0">
-              {entry.securityNote}
-            </p>
-          </section>
 
           {relatedWorkflows.length > 0 && (
             <section className="surface-panel p-5">
@@ -315,6 +308,15 @@ export function SkillDetailView({
               </div>
             </section>
           )}
+
+          <section className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] p-4">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              {messages.detail.security}
+            </h2>
+            <p className="mt-1 text-[13px] text-[var(--muted-foreground)] leading-relaxed m-0">
+              {entry.securityNote}
+            </p>
+          </section>
         </aside>
       </div>
 
