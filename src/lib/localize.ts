@@ -256,6 +256,7 @@ export function localizeEntry(
       specPayload: entry.detail.specPayloadZh,
       pairedSlugs: entry.pairedSlugs,
       relatedWorkflowSlugs: entry.relatedWorkflowSlugs,
+      repoSkills: entry.repoSkills,
       isDetailFallbackToZh: false,
     };
   }
@@ -343,6 +344,7 @@ export function localizeEntry(
         : entry.detail.specPayloadZh),
     pairedSlugs: entry.pairedSlugs,
     relatedWorkflowSlugs: entry.relatedWorkflowSlugs,
+    repoSkills: entry.repoSkills,
     isDetailFallbackToZh: !hasFullEnDetail && !isUnenrichedAuto,
   };
 }

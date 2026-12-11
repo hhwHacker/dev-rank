@@ -143,7 +143,17 @@
       "tabCli": "Standard CLI",
       "tabCursor": "Cursor",
       "tabSubset": "Starter Subset",
-      "glossaryHeading": "Key Concepts"
+      "glossaryHeading": "Key Concepts",
+      "liveScaleSummary": "{phases} core phases · {count} skills in repo",
+      "repoSkillsHeading": "All Skills in This Repo ({count})",
+      "repoSkillsSubtitle": "Auto-synced from skills.sh · Ranked by installs · Copy single-skill install commands on demand",
+      "repoSkillsFilterPlaceholder": "Filter skills in this repo...",
+      "repoSkillsFilterAria": "Filter workflow repository skills",
+      "repoSkillsEmpty": "No matching skills in this repository",
+      "copySingleSkill": "Copy",
+      "installsSuffix": "installs",
+      "expandAllSkills": "Show all {count} skills",
+      "collapseSkills": "Show top {count}"
     },
     "mcp": {
       "badge": "MCP Server Detail",

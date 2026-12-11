@@ -19,6 +19,7 @@ import type {
   EntryDetailI18nFields,
   EntryI18nFields,
   EntrySpecPayload,
+  RepoSkillItem,
 } from "@/lib/types";
 
 // NOTE: 枚举类型集中在数据库层，确保 workflow / mcp / skill 一级分类与状态值严格受约束
@@ -87,6 +88,11 @@ export const entries = pgTable(
       .$type<{ en?: EntryI18nFields }>()
       .notNull()
       .default({}),
+    // 工作流仓库包含的完整 Skill 清单（由 metrics:sync 自动从 skills.sh 同步，零手工维护）
+    repoSkills: jsonb("repo_skills")
+      .$type<RepoSkillItem[]>()
+      .notNull()
+      .default([]),
     repoCreatedAt: timestamp("repo_created_at", { withTimezone: true }),
     repoPushedAt: timestamp("repo_pushed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })

@@ -3,6 +3,7 @@ import { CommandSwitcher } from "@/components/command-switcher";
 import { CopyButton } from "@/components/copy-button";
 import { DetailBreadcrumb } from "@/components/detail-breadcrumb";
 import { Sparkline } from "@/components/sparkline";
+import { WorkflowRepoSkillsCard } from "@/components/workflow-repo-skills-card";
 import {
   buildEntryDetailPath,
   formatMessage,
@@ -32,6 +33,23 @@ export function WorkflowDetailView({
 }: WorkflowDetailViewProps) {
   const spec = entry.specPayload as WorkflowSpecPayload;
   const wfMsg = messages.detail.workflow;
+
+  // 将本仓库 Skill 清单中已独立收录的 Skill 关联到站内详情页，方便直达深读
+  const detailPathBySkillId: Record<string, string> = {};
+  for (const rs of entry.repoSkills) {
+    const key = rs.skillId.toLowerCase();
+    const matched = lookupBySlug.get(key);
+    if (matched && matched.kind === "skill") {
+      detailPathBySkillId[key] = buildEntryDetailPath(locale, "skill", matched.slug);
+    }
+  }
+  const scaleBadgeText =
+    entry.repoSkills.length > 0
+      ? formatMessage(wfMsg.liveScaleSummary, {
+          phases: spec.phases.length,
+          count: entry.repoSkills.length,
+        })
+      : spec.includedCount;
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-16">
@@ -69,7 +87,7 @@ export function WorkflowDetailView({
                 </span>
               )}
               <span className="text-xs text-[var(--muted-foreground)]">
-                {spec.includedCount} · {entry.sourceType} · {entry.updatedLabel}
+                {scaleBadgeText} · {entry.sourceType} · {entry.updatedLabel}
               </span>
             </div>
             <h1 className="mt-2.5 text-2xl sm:text-[28px] font-semibold tracking-tight text-[var(--foreground)]">
@@ -324,6 +342,14 @@ export function WorkflowDetailView({
               })}
             </div>
           </section>
+
+          {entry.repoSkills.length > 0 && (
+            <WorkflowRepoSkillsCard
+              skills={entry.repoSkills}
+              detailPathBySkillId={detailPathBySkillId}
+              messages={messages}
+            />
+          )}
         </div>
 
         <aside className="lg:col-span-4 space-y-5">

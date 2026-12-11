@@ -30,6 +30,13 @@ export interface EntryCommands {
   json?: string;
 }
 
+export interface RepoSkillItem {
+  skillId: string;
+  name: string;
+  installs: number;
+  installCmd: string;
+}
+
 export interface WorkflowPhase {
   step: string;
   name: string;
@@ -162,6 +169,7 @@ export interface CatalogEntry {
   };
   pairedSlugs: string[];
   relatedWorkflowSlugs: string[];
+  repoSkills: RepoSkillItem[];
 }
 
 export interface LocalizedCatalogEntry {
@@ -204,6 +212,7 @@ export interface LocalizedCatalogEntry {
   specPayload: EntrySpecPayload;
   pairedSlugs: string[];
   relatedWorkflowSlugs: string[];
+  repoSkills: RepoSkillItem[];
   isDetailFallbackToZh: boolean;
 }
 

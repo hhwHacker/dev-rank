@@ -143,7 +143,17 @@
       "tabCli": "通用 CLI",
       "tabCursor": "Cursor",
       "tabSubset": "精选子集",
-      "glossaryHeading": "关键概念速览"
+      "glossaryHeading": "关键概念速览",
+      "liveScaleSummary": "主链路 {phases} 步 · 共 {count} 个 Skill",
+      "repoSkillsHeading": "本仓库完整 Skill 清单（共 {count} 个）",
+      "repoSkillsSubtitle": "自动同步自 skills.sh · 按安装量降序排列 · 支持按需单装任意 Skill",
+      "repoSkillsFilterPlaceholder": "搜索本仓库 Skill 名称...",
+      "repoSkillsFilterAria": "搜索工作流仓库中的 Skill",
+      "repoSkillsEmpty": "未找到匹配的 Skill",
+      "copySingleSkill": "复制单装",
+      "installsSuffix": "安装",
+      "expandAllSkills": "展开全部 {count} 个 Skill",
+      "collapseSkills": "收起为前 {count} 个"
     },
     "mcp": {
       "badge": "MCP Server 详情",

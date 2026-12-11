@@ -12,11 +12,12 @@ import {
   extractNpmPackageName,
   fetchNpmDownloadStats,
   fetchSkillsShIndex,
+  fetchWorkflowRepoSkills,
   lookupSkillsShMetric,
   type NpmDownloadMetrics,
   type SkillsShItem,
 } from "../src/lib/telemetry";
-import type { PopularityUnit } from "../src/lib/types";
+import type { PopularityUnit, RepoSkillItem } from "../src/lib/types";
 import { runCatalogDiscovery } from "./discover-catalog";
 import { runAutoEnrichment } from "./enrich-entries";
 
@@ -40,6 +41,7 @@ interface PendingEntryUpdate {
   trend7d: number | null;
   sparkline7d: number[];
   commits30d: number;
+  repoSkills?: RepoSkillItem[];
   createdAt: Date | null;
   pushedAt: Date | null;
   isArchived: boolean;
@@ -274,11 +276,15 @@ async function main(): Promise<void> {
           }
         }
 
-        // 2. 按条目类型分轨采集真实下载/安装量
+        // 2. 按条目类型分轨采集真实下载/安装量，并为工作流同步仓库完整 Skill 清单
         const skillsMetric =
           entry.kind !== "mcp"
             ? await lookupSkillsShMetric(entry, skillsShIndex, skillsSearchCache)
             : null;
+        const repoSkills =
+          entry.kind === "workflow"
+            ? await fetchWorkflowRepoSkills(entry, skillsSearchCache)
+            : undefined;
 
         let npmMetric: NpmDownloadMetrics | null = null;
         if (entry.kind === "mcp") {
@@ -422,6 +428,7 @@ async function main(): Promise<void> {
           trend7d: effectiveTrend7d,
           sparkline7d: effectiveSparkline7d,
           commits30d: gh.commits30d,
+          repoSkills,
           createdAt,
           pushedAt,
           isArchived,
@@ -468,6 +475,9 @@ async function main(): Promise<void> {
           sparkline7d: item.sparkline7d,
           overallScore: overallScore.toFixed(2),
           status: item.isArchived ? "archived" : item.entry.status,
+          ...(item.repoSkills && item.repoSkills.length > 0
+            ? { repoSkills: item.repoSkills }
+            : {}),
           repoCreatedAt: item.createdAt,
           repoPushedAt: item.pushedAt,
           updatedAt: new Date(),

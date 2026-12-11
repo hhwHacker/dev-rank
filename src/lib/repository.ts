@@ -120,6 +120,7 @@ async function fetchCatalogFromDatabase(): Promise<CatalogEntry[] | null> {
       },
       pairedSlugs: pairedMap.get(entry.id) ?? [],
       relatedWorkflowSlugs: relatedWorkflowMap.get(entry.id) ?? [],
+      repoSkills: Array.isArray(entry.repoSkills) ? entry.repoSkills : [],
     }));
   } catch (error) {
     // NOTE: 数据库临时不可用或表尚未初始化时降级回退至 YAML，保证站点可读不白屏

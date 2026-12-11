@@ -6,6 +6,7 @@ import {
   computeSkillsShMetrics,
   extractNpmPackageName,
   extractRequestedSkillId,
+  extractSkillsShRepoFromCommands,
 } from "@/lib/telemetry";
 
 describe("telemetry 多源真实下载量与黑马识别模块", () => {
@@ -55,6 +56,17 @@ describe("telemetry 多源真实下载量与黑马识别模块", () => {
         "ponytail"
       )
     ).toBe("ponytail");
+    expect(
+      extractSkillsShRepoFromCommands({
+        cli: "npx skills add mattpocock/skills",
+      })
+    ).toBe("mattpocock/skills");
+    expect(
+      extractSkillsShRepoFromCommands({
+        cli: "/add-plugin pstack",
+        claude: "npx skills add backnotprop/pstack",
+      })
+    ).toBe("backnotprop/pstack");
   });
 
   it("根据 npm 30 天日下载序列计算近 7 天周下载量、周环比增速与折线", () => {

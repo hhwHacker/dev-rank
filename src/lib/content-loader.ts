@@ -172,6 +172,7 @@ export function loadYamlCatalog(): LoadedYamlBundle {
       },
       pairedSlugs: item.pairedSlugs,
       relatedWorkflowSlugs: item.relatedWorkflowSlugs,
+      repoSkills: [],
     };
   });
 

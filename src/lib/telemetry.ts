@@ -1,5 +1,5 @@
 import { normalizeRepoKey } from "@/lib/scoring";
-import type { EntryCommands, EntryKind } from "@/lib/types";
+import type { EntryCommands, EntryKind, RepoSkillItem } from "@/lib/types";
 
 export interface SkillsShItem {
   source: string;
@@ -593,4 +593,66 @@ export async function lookupSkillsShMetric(
     index.hotBySource.get(baseRepo)?.[0];
 
   return computeSkillsShMetrics(enrichedItem, hotMatch);
+}
+
+/**
+ * 从命令中优先提取 npx skills add <owner/repo> 目标仓库，用于为工作流精准拉取归属 Skill 清单
+ */
+export function extractSkillsShRepoFromCommands(
+  commands: EntryCommands
+): string | null {
+  const sources = [commands.cli, commands.cursor, commands.claude];
+  for (const src of sources) {
+    if (!src) continue;
+    const match = src.match(
+      /\bnpx\s+skills(?:\S*)\s+add\s+([a-z0-9._-]+\/[a-z0-9._-]+)/i
+    );
+    if (match?.[1]) {
+      return normalizeRepoKey(match[1]);
+    }
+  }
+  return null;
+}
+
+/**
+ * 自动从 skills.sh 拉取工作流仓库下的完整 Skill 清单（按安装量降序，附单步安装命令）
+ */
+export async function fetchWorkflowRepoSkills(
+  entry: {
+    kind: EntryKind;
+    repoUrl: string;
+    repoKey: string;
+    sourceType: string;
+    commands: EntryCommands;
+  },
+  searchCache: Map<string, SkillsShItem[]>
+): Promise<RepoSkillItem[]> {
+  if (entry.kind !== "workflow") return [];
+  // 编辑部跨仓库实测组合不绑定单一上游仓库清单，避免误列出无关技能
+  if (entry.sourceType === "编辑部实测组合") return [];
+
+  const cmdRepo = extractSkillsShRepoFromCommands(entry.commands);
+  const urlRepo = entry.repoUrl.startsWith("https://github.com/")
+    ? normalizeRepoKey(entry.repoUrl)
+    : normalizeRepoKey(entry.repoKey.split("#")[0]);
+  const targetRepo = cmdRepo || urlRepo;
+  if (!targetRepo.includes("/")) return [];
+
+  const matched = await searchSkillsShBySource(targetRepo, searchCache);
+  if (matched.length === 0) return [];
+
+  const dedup = new Map<string, RepoSkillItem>();
+  for (const item of matched) {
+    if (!item.skillId || dedup.has(item.skillId)) continue;
+    dedup.set(item.skillId, {
+      skillId: item.skillId,
+      name: item.name || item.skillId,
+      installs: Math.max(0, Math.round(item.installs || 0)),
+      installCmd: `npx skills add ${targetRepo} --skill ${item.skillId}`,
+    });
+  }
+
+  return Array.from(dedup.values())
+    .sort((a, b) => b.installs - a.installs)
+    .slice(0, 100);
 }

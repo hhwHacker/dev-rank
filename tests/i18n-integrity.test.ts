@@ -96,6 +96,7 @@ describe("多语言完整性与防退化门禁", () => {
       },
       pairedSlugs: [],
       relatedWorkflowSlugs: [],
+      repoSkills: [],
     };
 
     const enView = localizeEntry(autoSample, "en");

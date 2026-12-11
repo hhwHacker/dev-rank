@@ -54,6 +54,7 @@ const SAMPLE_ENTRY: CatalogEntry = {
   },
   pairedSlugs: [],
   relatedWorkflowSlugs: [],
+  repoSkills: [],
 };
 
 describe("localize 与 i18n 双语回退逻辑", () => {
