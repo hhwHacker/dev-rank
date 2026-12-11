@@ -8,11 +8,31 @@ import { SiteHeader } from "@/components/site-header";
 import { routing } from "@/i18n/routing";
 import { getMessages } from "@/lib/i18n";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
+export function generateMetadata(): Metadata {
+  const siteUrl = (
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
-  ),
-};
+  ).replace(/\/$/, "");
+  const ogImageUrl = `${siteUrl}/opengraph-image`;
+
+  return {
+    metadataBase: new URL(siteUrl),
+    openGraph: {
+      siteName: "SpecRank",
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: "SpecRank · Developer AI Coding Leaderboard",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      images: [ogImageUrl],
+    },
+  };
+}
 
 // NOTE: 仅用于首屏渲染前同步已保存的主题偏好，避免明暗切换闪烁（FOUC）
 const THEME_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}}catch(e){}`;

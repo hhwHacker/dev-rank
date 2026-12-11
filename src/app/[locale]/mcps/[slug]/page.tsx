@@ -6,7 +6,6 @@ import {
   buildEntryDetailPath,
   getMessages,
   resolveLocale,
-  SUPPORTED_LOCALES,
 } from "@/lib/i18n";
 import { localizeEntry } from "@/lib/localize";
 import {
@@ -14,16 +13,8 @@ import {
   listCatalogEntries,
 } from "@/lib/repository";
 
-// 每小时增量重验证，避免部署后构建期静态 HTML 长期滞后于数据库实时双语与关联数据
-export const revalidate = 3600;
-
-export async function generateStaticParams() {
-  const entries = await listCatalogEntries();
-  const mcps = entries.filter((e) => e.kind === "mcp");
-  return SUPPORTED_LOCALES.flatMap((locale) =>
-    mcps.map((mcp) => ({ locale, slug: mcp.slug }))
-  );
-}
+// NOTE: 详情页与首页一致使用 force-dynamic + 底层 1 小时 leaderboard 内存缓存，避免 Railway 构建期连不上内网 PG 而烤死旧 YAML 静态 HTML
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(props: {
   params: Promise<{ locale: string; slug: string }>;
@@ -35,17 +26,43 @@ export async function generateMetadata(props: {
 
   const localized = localizeEntry(entry, locale);
   const messages = getMessages(locale);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  ).replace(/\/$/, "");
+  const canonicalUrl = `${siteUrl}${buildEntryDetailPath(locale, "mcp", slug)}`;
+  const ogImageUrl = `${siteUrl}/opengraph-image`;
+  const title = `${localized.name} · ${messages.site.title}`;
 
   return {
-    title: `${localized.name} · ${messages.site.title}`,
+    title,
     description: localized.summary,
     alternates: {
-      canonical: `${siteUrl}${buildEntryDetailPath(locale, "mcp", slug)}`,
+      canonical: canonicalUrl,
       languages: {
         "zh-CN": `${siteUrl}${buildEntryDetailPath("zh", "mcp", slug)}`,
         en: `${siteUrl}${buildEntryDetailPath("en", "mcp", slug)}`,
       },
+    },
+    openGraph: {
+      type: "article",
+      siteName: "SpecRank",
+      url: canonicalUrl,
+      title,
+      description: localized.summary,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: "SpecRank · Developer AI Coding Leaderboard",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: localized.summary,
+      images: [ogImageUrl],
     },
   };
 }

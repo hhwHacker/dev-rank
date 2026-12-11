@@ -21,17 +21,42 @@ export async function generateMetadata(props: {
   const locale = resolveLocale(rawLocale);
   setRequestLocale(locale);
   const messages = getMessages(locale);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  ).replace(/\/$/, "");
+  const canonicalUrl = locale === "en" ? `${siteUrl}/en` : `${siteUrl}/`;
+  const ogImageUrl = `${siteUrl}/opengraph-image`;
 
   return {
     title: messages.site.title,
     description: messages.site.description,
     alternates: {
-      canonical: locale === "en" ? `${siteUrl}/en` : `${siteUrl}/`,
+      canonical: canonicalUrl,
       languages: {
         "zh-CN": `${siteUrl}/`,
         en: `${siteUrl}/en`,
       },
+    },
+    openGraph: {
+      type: "website",
+      siteName: "SpecRank",
+      url: canonicalUrl,
+      title: messages.site.title,
+      description: messages.site.description,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: "SpecRank · Developer AI Coding Leaderboard",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: messages.site.title,
+      description: messages.site.description,
+      images: [ogImageUrl],
     },
   };
 }

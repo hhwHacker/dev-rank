@@ -1,16 +1,14 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "SpecRank · Developer AI Coding Leaderboard";
-export const size = {
+const OG_SIZE = {
   width: 1200,
   height: 630,
 };
-export const contentType = "image/png";
 
 /**
- * 全站社交分享 OpenGraph 卡片（1200×630 PNG，与第一版极简开发者视觉统一）
+ * 全站社交分享 OpenGraph 卡片（1200×630 PNG，以普通 Route Handler 暴露避免无 root layout 时自动注入 localhost:8080 元数据）
  */
-export default function OpenGraphImage() {
+export function GET() {
   return new ImageResponse(
     (
       <div
@@ -126,6 +124,11 @@ export default function OpenGraphImage() {
         </div>
       </div>
     ),
-    { ...size }
+    {
+      ...OG_SIZE,
+      headers: {
+        "Cache-Control": "public, max-age=86400, s-maxage=86400",
+      },
+    }
   );
 }
