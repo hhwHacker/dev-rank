@@ -1,10 +1,17 @@
+"use client";
+
 import Link from "next/link";
+import {
+  useAppLocale,
+  useSyncDocumentTitle,
+} from "@/components/app-locale-provider";
 import { CommandSwitcher } from "@/components/command-switcher";
 import { CopyButton } from "@/components/copy-button";
 import { DetailBreadcrumb } from "@/components/detail-breadcrumb";
 import { SkillBeforeAfterCard } from "@/components/skill-before-after-card";
 import { Sparkline } from "@/components/sparkline";
-import { buildEntryDetailPath, type Messages } from "@/lib/i18n";
+import type { LinkedEntryRef } from "@/lib/detail-bilingual";
+import { buildEntryDetailPath } from "@/lib/i18n";
 import type {
   Locale,
   LocalizedCatalogEntry,
@@ -12,30 +19,31 @@ import type {
 } from "@/lib/types";
 
 interface SkillDetailViewProps {
-  locale: Locale;
-  messages: Messages;
-  entry: LocalizedCatalogEntry;
-  lookupBySlug: Map<string, LocalizedCatalogEntry>;
+  entryByLocale: Record<Locale, LocalizedCatalogEntry>;
+  linkedByLocale: Record<Locale, Record<string, LinkedEntryRef>>;
 }
 
 /**
- * Agent Skill 专属独立详情页：上下文体量/触发时机、多端 CLI 安装、装前 vs 装后实测对比与核心规则拆解
+ * Agent Skill 专属独立详情页：支持顶部零延迟中英瞬切，展示上下文体量/触发时机、多端 CLI 安装、装前 vs 装后实测对比与核心规则拆解
  */
 export function SkillDetailView({
-  locale,
-  messages,
-  entry,
-  lookupBySlug,
+  entryByLocale,
+  linkedByLocale,
 }: SkillDetailViewProps) {
+  const { locale, messages } = useAppLocale();
+  const entry = entryByLocale[locale];
+  const linkedMap = linkedByLocale[locale];
   const spec = entry.specPayload as SkillSpecPayload;
   const skillMsg = messages.detail.skill;
 
+  useSyncDocumentTitle(`${entry.name} · ${messages.site.title}`);
+
   const relatedWorkflows = entry.relatedWorkflowSlugs
-    .map((s) => lookupBySlug.get(s))
-    .filter((v): v is LocalizedCatalogEntry => Boolean(v));
+    .map((s) => linkedMap[s])
+    .filter((v): v is LinkedEntryRef => Boolean(v));
   const pairedItems = entry.pairedSlugs
-    .map((s) => lookupBySlug.get(s))
-    .filter((v): v is LocalizedCatalogEntry => Boolean(v));
+    .map((s) => linkedMap[s])
+    .filter((v): v is LinkedEntryRef => Boolean(v));
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-16">

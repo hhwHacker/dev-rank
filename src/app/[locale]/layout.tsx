@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import "../globals.css";
+import { AppLocaleProvider } from "@/components/app-locale-provider";
 import { SiteHeader } from "@/components/site-header";
 import { routing } from "@/i18n/routing";
 import { getMessages } from "@/lib/i18n";
@@ -65,10 +66,12 @@ export default async function LocaleLayout({
       </head>
       <body className="antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-            <SiteHeader locale={locale} messages={messages} />
-            {children}
-          </div>
+          <AppLocaleProvider initialLocale={locale}>
+            <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+              <SiteHeader />
+              {children}
+            </div>
+          </AppLocaleProvider>
         </NextIntlClientProvider>
       </body>
     </html>

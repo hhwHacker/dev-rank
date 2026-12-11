@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   buildEntryDetailPath,
+  buildLocalePath,
   formatMessage,
   SCENARIO_KEYS,
   type Messages,
@@ -146,7 +147,7 @@ export function LeaderboardClient({
   entries,
 }: LeaderboardClientProps) {
   const router = useRouter();
-  const pathname = usePathname() || "/";
+  const boardBasePath = buildLocalePath(locale, "/");
   const searchParams = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -230,11 +231,11 @@ export function LeaderboardClient({
     if (qs === lastWrittenQsRef.current) return;
     lastWrittenQsRef.current = qs;
 
-    const targetUrl = qs ? `${pathname}?${qs}` : pathname;
+    const targetUrl = qs ? `${boardBasePath}?${qs}` : boardBasePath;
     if (options.historyMode === "push") {
-      window.history.pushState(null, "", targetUrl);
+      window.history.pushState(window.history.state, "", targetUrl);
     } else {
-      window.history.replaceState(null, "", targetUrl);
+      window.history.replaceState(window.history.state, "", targetUrl);
     }
   }
 

@@ -1,13 +1,19 @@
+"use client";
+
 import Link from "next/link";
+import {
+  useAppLocale,
+  useSyncDocumentTitle,
+} from "@/components/app-locale-provider";
 import { CommandSwitcher } from "@/components/command-switcher";
 import { CopyButton } from "@/components/copy-button";
 import { DetailBreadcrumb } from "@/components/detail-breadcrumb";
 import { Sparkline } from "@/components/sparkline";
+import type { LinkedEntryRef } from "@/lib/detail-bilingual";
 import {
   buildEntryDetailPath,
   buildWorkflowSkillsPath,
   formatMessage,
-  type Messages,
 } from "@/lib/i18n";
 import type {
   Locale,
@@ -16,34 +22,36 @@ import type {
 } from "@/lib/types";
 
 interface WorkflowDetailViewProps {
-  locale: Locale;
-  messages: Messages;
-  entry: LocalizedCatalogEntry;
-  lookupBySlug: Map<string, LocalizedCatalogEntry>;
+  entryByLocale: Record<Locale, LocalizedCatalogEntry>;
+  linkedByLocale: Record<Locale, Record<string, LinkedEntryRef>>;
+  repoSkillCount: number;
+  topRepoSkillIds: string[];
 }
 
 /**
- * 工作流专属详尽详情页：核心思路、适用边界、分阶段实战手册（含提示词示例、分支流转、单步命令与避坑）、词典与多端整套安装
+ * 工作流专属详尽详情页：支持顶部零延迟中英瞬切，包含核心思路、适用边界、分阶段实战手册、词典与多端整套安装
  */
 export function WorkflowDetailView({
-  locale,
-  messages,
-  entry,
-  lookupBySlug,
+  entryByLocale,
+  linkedByLocale,
+  repoSkillCount,
+  topRepoSkillIds,
 }: WorkflowDetailViewProps) {
+  const { locale, messages } = useAppLocale();
+  const entry = entryByLocale[locale];
+  const linkedMap = linkedByLocale[locale];
   const spec = entry.specPayload as WorkflowSpecPayload;
   const wfMsg = messages.detail.workflow;
-  const hasRepoSkills = entry.repoSkills.length > 0;
+  const hasRepoSkills = repoSkillCount > 0;
   const skillsPageHref = buildWorkflowSkillsPath(locale, entry.slug);
-  const topSkillPreview = entry.repoSkills
-    .slice(0, 3)
-    .map((item) => item.skillId)
-    .join(" · ");
+  const topSkillPreview = topRepoSkillIds.join(" · ");
+
+  useSyncDocumentTitle(`${entry.name} · ${messages.site.title}`);
 
   const scaleBadgeText = hasRepoSkills
     ? formatMessage(wfMsg.liveScaleSummary, {
         phases: spec.phases.length,
-        count: entry.repoSkills.length,
+        count: repoSkillCount,
       })
     : spec.includedCount;
 
@@ -115,7 +123,7 @@ export function WorkflowDetailView({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--primary-border)] bg-[var(--primary-soft)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors no-underline"
                 >
                   {formatMessage(wfMsg.viewAllRepoSkillsCta, {
-                    count: entry.repoSkills.length,
+                    count: repoSkillCount,
                   })}{" "}
                   →
                 </Link>
@@ -271,8 +279,8 @@ export function WorkflowDetailView({
             <div className="step-timeline">
               {spec.phases.map((phase) => {
                 const linkedItems = phase.linkedSlugs
-                  .map((s) => lookupBySlug.get(s))
-                  .filter((v): v is LocalizedCatalogEntry => Boolean(v));
+                  .map((s) => linkedMap[s])
+                  .filter((v): v is LinkedEntryRef => Boolean(v));
 
                 return (
                   <article
@@ -362,7 +370,7 @@ export function WorkflowDetailView({
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-[var(--foreground)]">
                     {formatMessage(wfMsg.repoSkillsCalloutTitle, {
-                      count: entry.repoSkills.length,
+                      count: repoSkillCount,
                     })}
                   </div>
                   <p className="mt-0.5 text-xs text-[var(--muted-foreground)] m-0">
@@ -371,7 +379,7 @@ export function WorkflowDetailView({
                 </div>
                 <Link href={skillsPageHref} className="primary-btn shrink-0">
                   {formatMessage(wfMsg.viewAllRepoSkillsCta, {
-                    count: entry.repoSkills.length,
+                    count: repoSkillCount,
                   })}{" "}
                   →
                 </Link>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import zhMessages from "../messages/zh.json";
 import enMessages from "../messages/en.json";
 import { loadYamlCatalog } from "@/lib/content-loader";
+import { buildSwitchedPathname, stripLocalePrefix } from "@/lib/i18n";
 import {
   auditEntryEnglishCompleteness,
   auditMessagesParity,
@@ -112,5 +113,24 @@ describe("多语言完整性与防退化门禁", () => {
         specPayload: enView.specPayload,
       })
     ).toEqual([]);
+  });
+
+  it("零请求语言瞬切路径函数能准确去除 /en /zh 前缀并生成规范化目标路径", () => {
+    expect(stripLocalePrefix("/")).toBe("/");
+    expect(stripLocalePrefix("/en")).toBe("/");
+    expect(stripLocalePrefix("/zh")).toBe("/");
+    expect(stripLocalePrefix("/en/workflows/gstack/skills")).toBe(
+      "/workflows/gstack/skills"
+    );
+    expect(stripLocalePrefix("/zh/skills/ponytail")).toBe("/skills/ponytail");
+
+    expect(buildSwitchedPathname("/", "en")).toBe("/en");
+    expect(buildSwitchedPathname("/en", "zh")).toBe("/");
+    expect(buildSwitchedPathname("/workflows/gstack/skills", "en")).toBe(
+      "/en/workflows/gstack/skills"
+    );
+    expect(buildSwitchedPathname("/en/workflows/gstack/skills", "zh")).toBe(
+      "/workflows/gstack/skills"
+    );
   });
 });

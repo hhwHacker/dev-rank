@@ -1,28 +1,24 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { buildLocalePath, type Messages } from "@/lib/i18n";
-import type { Locale } from "@/lib/types";
+import { useAppLocale } from "@/components/app-locale-provider";
 import { BrandMark } from "@/components/brand-mark";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SubmitDialog } from "@/components/submit-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
-
-interface SiteHeaderProps {
-  locale: Locale;
-  messages: Messages;
-}
+import { buildLocalePath, stripLocalePrefix } from "@/lib/i18n";
 
 /**
- * 极简单行毛玻璃顶栏：品牌徽标 + 主题切换 + 双语切换 + 推荐收录（分类切换统一收口至页面主体 Tab，避免重复导航）
+ * 极简单行毛玻璃顶栏：品牌徽标 + 主题切换 + 零延迟双语切换 + 推荐收录
  */
-export function SiteHeader({ locale, messages }: SiteHeaderProps) {
+export function SiteHeader() {
+  const { locale, messages } = useAppLocale();
   const [openSignal, setOpenSignal] = useState(0);
   const pathname = usePathname() || "/";
   const homePath = buildLocalePath(locale, "/");
-  const isOnHome = pathname === homePath || (locale === "zh" && pathname === "/zh");
+  const isOnHome = stripLocalePrefix(pathname) === "/";
 
   // 已在首页时点击品牌标用 history.pushState 零网络请求回到综合榜顶部，避免触发 force-dynamic 服务端往返
   function handleLogoClick(event: React.MouseEvent<HTMLAnchorElement>) {
@@ -37,7 +33,7 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
       return;
     }
     event.preventDefault();
-    window.history.pushState(null, "", homePath);
+    window.history.pushState(window.history.state, "", homePath);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -63,15 +59,7 @@ export function SiteHeader({ locale, messages }: SiteHeaderProps) {
               switchToLightLabel={messages.nav.switchToLight}
             />
 
-            <Suspense
-              fallback={
-                <span className="seg-group items-center text-xs px-2 py-1 text-[var(--muted-foreground)]">
-                  {locale === "zh" ? "中文 / EN" : "EN / 中文"}
-                </span>
-              }
-            >
-              <LocaleSwitcher />
-            </Suspense>
+            <LocaleSwitcher />
 
             <button
               type="button"

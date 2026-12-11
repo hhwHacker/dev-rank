@@ -1,4 +1,11 @@
+"use client";
+
+import { useMemo } from "react";
 import Link from "next/link";
+import {
+  useAppLocale,
+  useSyncDocumentTitle,
+} from "@/components/app-locale-provider";
 import { CopyButton } from "@/components/copy-button";
 import { WorkflowRepoSkillsCard } from "@/components/workflow-repo-skills-card";
 import {
@@ -6,41 +13,60 @@ import {
   buildLocalePath,
   buildWorkflowSkillsPath,
   formatMessage,
-  type Messages,
 } from "@/lib/i18n";
-import type { Locale, LocalizedCatalogEntry } from "@/lib/types";
+import type { Locale, RepoSkillItem } from "@/lib/types";
+
+export interface WorkflowSkillsHeaderInfo {
+  name: string;
+  summary: string;
+}
 
 interface WorkflowSkillsPageViewProps {
-  locale: Locale;
-  messages: Messages;
-  entry: LocalizedCatalogEntry;
-  lookupBySlug: Map<string, LocalizedCatalogEntry>;
+  slug: string;
+  repoKey: string;
+  repoUrl: string;
+  cliCommand: string;
+  headerByLocale: Record<Locale, WorkflowSkillsHeaderInfo>;
+  repoSkills: RepoSkillItem[];
+  detailSlugsBySkillId: Record<string, string>;
 }
 
 /**
  * 工作流完整 Skill 清单独立目录页：
  * - 首屏直接呈现全宽 5 列分页表格（作用备注、安装量、源码直链、单装命令复制）
- * - 顶部提供清晰面包屑与一键返回工作流主链路实战手册入口
+ * - 支持顶部 0ms 中英瞬切（共用同一份 repoSkills 数组，零重复传输、零网络往返）
  */
 export function WorkflowSkillsPageView({
-  locale,
-  messages,
-  entry,
-  lookupBySlug,
+  slug,
+  repoKey,
+  repoUrl,
+  cliCommand,
+  headerByLocale,
+  repoSkills,
+  detailSlugsBySkillId,
 }: WorkflowSkillsPageViewProps) {
+  const { locale, messages } = useAppLocale();
   const wfMsg = messages.detail.workflow;
+  const header = headerByLocale[locale];
   const homeHref = buildLocalePath(locale);
   const workflowTabHref = `${homeHref}?tab=workflow`;
-  const workflowDetailHref = buildEntryDetailPath(locale, "workflow", entry.slug);
+  const workflowDetailHref = buildEntryDetailPath(locale, "workflow", slug);
 
-  const detailPathBySkillId: Record<string, string> = {};
-  for (const rs of entry.repoSkills) {
-    const key = rs.skillId.toLowerCase();
-    const matched = lookupBySlug.get(key);
-    if (matched && matched.kind === "skill") {
-      detailPathBySkillId[key] = buildEntryDetailPath(locale, "skill", matched.slug);
+  useSyncDocumentTitle(
+    formatMessage(wfMsg.skillsPageMetaTitle, {
+      name: header.name,
+      count: repoSkills.length,
+      siteTitle: messages.site.title,
+    })
+  );
+
+  const detailPathBySkillId = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const [skillKey, targetSlug] of Object.entries(detailSlugsBySkillId)) {
+      map[skillKey] = buildEntryDetailPath(locale, "skill", targetSlug);
     }
-  }
+    return map;
+  }, [detailSlugsBySkillId, locale]);
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-16">
@@ -69,7 +95,7 @@ export function WorkflowSkillsPageView({
             href={workflowDetailHref}
             className="hover:text-[var(--foreground)]"
           >
-            {entry.name}
+            {header.name}
           </Link>
           <span aria-hidden="true">/</span>
           <span
@@ -91,36 +117,36 @@ export function WorkflowSkillsPageView({
               </span>
               <span className="text-xs text-[var(--muted-foreground)] tabular-nums">
                 {formatMessage(wfMsg.skillsPageCountTag, {
-                  count: entry.repoSkills.length,
+                  count: repoSkills.length,
                 })}
               </span>
               <span className="text-xs text-[var(--muted-foreground)]">·</span>
               <a
-                href={entry.repoUrl}
+                href={repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono text-xs text-[var(--link)] hover:underline"
               >
-                {entry.repoKey} ↗
+                {repoKey} ↗
               </a>
             </div>
             <h1 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-              {formatMessage(wfMsg.skillsPageHeading, { name: entry.name })}
+              {formatMessage(wfMsg.skillsPageHeading, { name: header.name })}
             </h1>
             <p className="mt-1.5 text-sm text-[var(--muted-foreground)] max-w-3xl m-0">
-              {entry.summary}
+              {header.summary}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <CopyButton
-              text={entry.commands.cli}
+              text={cliCommand}
               label={messages.detail.copyFullWorkflow}
               copiedLabel={messages.submit.copiedToast}
               variant="primary"
             />
             <a
-              href={entry.repoUrl}
+              href={repoUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="secondary-btn"
@@ -132,11 +158,14 @@ export function WorkflowSkillsPageView({
       </section>
 
       {/* 首屏直出整宽分页目录表 */}
-      <div className="mt-5" data-workflow-skills-url={buildWorkflowSkillsPath(locale, entry.slug)}>
+      <div
+        className="mt-5"
+        data-workflow-skills-url={buildWorkflowSkillsPath(locale, slug)}
+      >
         <WorkflowRepoSkillsCard
           locale={locale}
-          repoUrl={entry.repoUrl}
-          skills={entry.repoSkills}
+          repoUrl={repoUrl}
+          skills={repoSkills}
           detailPathBySkillId={detailPathBySkillId}
           messages={messages}
           pageSize={20}

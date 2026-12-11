@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { WorkflowDetailView } from "@/components/workflow-detail-view";
+import { buildBilingualDetailBundle } from "@/lib/detail-bilingual";
 import {
   buildEntryDetailPath,
   getMessages,
@@ -74,20 +75,21 @@ export default async function WorkflowDetailPage(props: {
   const locale = resolveLocale(rawLocale);
   setRequestLocale(locale);
   const allEntries = await listCatalogEntries();
-  const localizedAll = allEntries.map((item) => localizeEntry(item, locale));
-  const lookupBySlug = new Map(localizedAll.map((item) => [item.slug, item]));
-
-  const current = lookupBySlug.get(slug);
-  if (!current || current.kind !== "workflow") {
+  const current = allEntries.find(
+    (item) => item.kind === "workflow" && item.slug === slug
+  );
+  if (!current) {
     notFound();
   }
 
+  const bundle = buildBilingualDetailBundle(allEntries, current);
+
   return (
     <WorkflowDetailView
-      locale={locale}
-      messages={getMessages(locale)}
-      entry={current}
-      lookupBySlug={lookupBySlug}
+      entryByLocale={bundle.entryByLocale}
+      linkedByLocale={bundle.linkedByLocale}
+      repoSkillCount={bundle.repoSkillCount}
+      topRepoSkillIds={bundle.topRepoSkillIds}
     />
   );
 }

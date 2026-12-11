@@ -1,9 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import {
+  useAppLocale,
+  useSyncDocumentTitle,
+} from "@/components/app-locale-provider";
 import { CommandSwitcher } from "@/components/command-switcher";
 import { CopyButton } from "@/components/copy-button";
 import { DetailBreadcrumb } from "@/components/detail-breadcrumb";
 import { Sparkline } from "@/components/sparkline";
-import { buildEntryDetailPath, type Messages } from "@/lib/i18n";
+import type { LinkedEntryRef } from "@/lib/detail-bilingual";
+import { buildEntryDetailPath } from "@/lib/i18n";
 import type {
   Locale,
   LocalizedCatalogEntry,
@@ -11,30 +18,31 @@ import type {
 } from "@/lib/types";
 
 interface McpDetailViewProps {
-  locale: Locale;
-  messages: Messages;
-  entry: LocalizedCatalogEntry;
-  lookupBySlug: Map<string, LocalizedCatalogEntry>;
+  entryByLocale: Record<Locale, LocalizedCatalogEntry>;
+  linkedByLocale: Record<Locale, Record<string, LinkedEntryRef>>;
 }
 
 /**
- * MCP Server 专属独立详情页：传输/鉴权/权限边界、多端配置、核心 Tools 能力与真实开发者提问示例
+ * MCP Server 专属独立详情页：支持顶部零延迟中英瞬切，展示传输/鉴权/权限边界、多端配置、核心 Tools 能力与真实开发者提问示例
  */
 export function McpDetailView({
-  locale,
-  messages,
-  entry,
-  lookupBySlug,
+  entryByLocale,
+  linkedByLocale,
 }: McpDetailViewProps) {
+  const { locale, messages } = useAppLocale();
+  const entry = entryByLocale[locale];
+  const linkedMap = linkedByLocale[locale];
   const spec = entry.specPayload as McpSpecPayload;
   const mcpMsg = messages.detail.mcp;
 
+  useSyncDocumentTitle(`${entry.name} · ${messages.site.title}`);
+
   const relatedWorkflows = entry.relatedWorkflowSlugs
-    .map((s) => lookupBySlug.get(s))
-    .filter((v): v is LocalizedCatalogEntry => Boolean(v));
+    .map((s) => linkedMap[s])
+    .filter((v): v is LinkedEntryRef => Boolean(v));
   const pairedItems = entry.pairedSlugs
-    .map((s) => lookupBySlug.get(s))
-    .filter((v): v is LocalizedCatalogEntry => Boolean(v));
+    .map((s) => linkedMap[s])
+    .filter((v): v is LinkedEntryRef => Boolean(v));
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-16">

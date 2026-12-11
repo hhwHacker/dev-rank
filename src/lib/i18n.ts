@@ -70,6 +70,34 @@ export function buildEntryDetailPath(
 }
 
 /**
+ * 去除路径前缀 /en 或 /zh，还原规范化无语言前缀的基础路径（如 /en/workflows/gstack -> /workflows/gstack）
+ */
+export function stripLocalePrefix(pathname: string): string {
+  const clean = pathname.trim() || "/";
+  if (clean === "/en" || clean === "/zh") {
+    return "/";
+  }
+  if (clean.startsWith("/en/")) {
+    return clean.slice(3) || "/";
+  }
+  if (clean.startsWith("/zh/")) {
+    return clean.slice(3) || "/";
+  }
+  return clean.startsWith("/") ? clean : `/${clean}`;
+}
+
+/**
+ * 构造语言切换后的目标路径（保留原始业务路径，中文走无前缀，英文走 /en 前缀）
+ */
+export function buildSwitchedPathname(
+  currentPathname: string,
+  nextLocale: Locale
+): string {
+  const basePath = stripLocalePrefix(currentPathname);
+  return buildLocalePath(nextLocale, basePath);
+}
+
+/**
  * 构造工作流完整 Skill 清单独立子页面路径（如 /workflows/gstack/skills）
  */
 export function buildWorkflowSkillsPath(locale: Locale, slug: string): string {

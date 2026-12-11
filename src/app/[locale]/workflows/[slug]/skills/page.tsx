@@ -86,20 +86,45 @@ export default async function WorkflowSkillsPage(props: {
   setRequestLocale(locale);
 
   const allEntries = await listCatalogEntries();
-  const localizedAll = allEntries.map((item) => localizeEntry(item, locale));
-  const lookupBySlug = new Map(localizedAll.map((item) => [item.slug, item]));
-
-  const current = lookupBySlug.get(slug);
-  if (!current || current.kind !== "workflow" || current.repoSkills.length === 0) {
+  const current = allEntries.find(
+    (item) => item.kind === "workflow" && item.slug === slug
+  );
+  if (!current || current.repoSkills.length === 0) {
     notFound();
+  }
+
+  const zhEntry = localizeEntry(current, "zh");
+  const enEntry = localizeEntry(current, "en");
+  const skillSlugSet = new Set(
+    allEntries
+      .filter((item) => item.kind === "skill")
+      .map((item) => item.slug.toLowerCase())
+  );
+  const detailSlugsBySkillId: Record<string, string> = {};
+  for (const rs of current.repoSkills) {
+    const key = rs.skillId.toLowerCase();
+    if (skillSlugSet.has(key)) {
+      const matched = allEntries.find(
+        (item) => item.kind === "skill" && item.slug.toLowerCase() === key
+      );
+      if (matched) {
+        detailSlugsBySkillId[key] = matched.slug;
+      }
+    }
   }
 
   return (
     <WorkflowSkillsPageView
-      locale={locale}
-      messages={getMessages(locale)}
-      entry={current}
-      lookupBySlug={lookupBySlug}
+      slug={current.slug}
+      repoKey={current.repoKey}
+      repoUrl={current.repoUrl}
+      cliCommand={current.commands.cli}
+      headerByLocale={{
+        zh: { name: zhEntry.name, summary: zhEntry.summary },
+        en: { name: enEntry.name, summary: enEntry.summary },
+      }}
+      repoSkills={current.repoSkills}
+      detailSlugsBySkillId={detailSlugsBySkillId}
     />
   );
 }
