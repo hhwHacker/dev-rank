@@ -53,7 +53,16 @@ detail:
       - 用留白与细线分组信息，避免无意义的卡片多层嵌套。
     beforeAfter:
       before: 深灰背景配亮紫色渐变按钮、首屏放巨大标语和 4 个假 KPI 数字卡片，真正的榜单内容要往下滚两屏才看到。
-      after: 确立鲜明暖纸黑线+活力橙编辑风格，顶部单行导航下直接呈现可筛选、可排序的实时榜单。
+      after: 建立克制清晰的内容优先排版，单行顶栏与分类 Tab 下方直接呈现可筛选、可排序的实时榜单。
+      prompt: 帮我设计一个开发者 AI 工具榜单首页，要求清爽好扫读、打开就能按分类筛选排序
+      impactSummary: 去除紫蓝模板味 · 首屏直出核心榜单
+      visualKind: ui-layout
+      beforePoints:
+        - 套用暗色紫蓝渐变 Hero 与 4 个假统计卡片，核心数据被挤出首屏
+        - 多层卡片嵌套加装饰徽章，信息噪音大、扫读效率低
+      afterPoints:
+        - 单行导航 + 4 分类 Tab 下方直接呈现实时排行表，打开即用
+        - 严格控制在 3 档字号与 1px 细线分组，留白克制、高对比易读
   i18n:
     en:
       verdict: Fastest way for solo engineers to lift landing pages, directories, and prototypes out of generic AI templates.
@@ -65,15 +74,24 @@ detail:
       specPayload:
         kind: skill
         tokenFootprint: Lightweight, approx. 1.8k tokens
-        triggerMode: Triggers when creating new pages, high-fidelity prototypes, or performing UI visual redesigns.
+        triggerMode: Triggered when creating new pages, high-fidelity prototypes, or redesigning interface visuals.
         rules:
-          - Tool sites and directory leaderboards must surface core content immediately upon load, prohibiting marketing banners that fill the above-the-fold view.
-          - Strictly limit body font hierarchy (no more than 3 tiers) and use high-contrast semantic colors.
-          - Use whitespace and fine lines to group information, avoiding meaningless multi-layered card nesting.
+          - Utility sites and directory leaderboards must direct users to core content immediately upon opening, prohibiting marketing banners that fill the above-the-fold area.
+          - Strictly control body font size hierarchy (no more than 3 levels) and high-contrast semantic color schemes.
+          - Use whitespace and hairline borders to group information, avoiding meaningless multi-layered card nesting.
         beforeAfter:
-          before: Dark gray background with bright purple gradient buttons, a massive tagline above the fold, and 4 fake KPI stat cards, forcing users to scroll twice to see actual leaderboard content.
-          after: Clean warm paper background with crisp black lines and vibrant orange accent, placing filterable and sortable real-time leaderboards directly beneath a single-row top navigation.
-      sourceHash: 479dca6570b7bc1d
+          before: Dark gray background with bright purple-blue gradient buttons, giant slogans above the fold, and 4 fake KPI number cards, requiring users to scroll down two full screens to see the actual leaderboard content.
+          after: Establish restrained and clear content-first layouts, presenting filterable and sortable real-time leaderboards directly beneath a single-line top bar and category tabs.
+          prompt: Help me design a developer AI tool leaderboard homepage that is clean, easy to scan, and allows filtering and sorting by category upon opening.
+          impactSummary: Remove purple-blue template look and feel, rendering the core leaderboard directly above the fold
+          visualKind: ui-layout
+          beforePoints:
+            - Applied a dark purple-blue gradient hero section with 4 fake stats cards, pushing core data below the fold
+            - Multi-layer card nesting with decorative badges results in high information noise and low scan efficiency
+          afterPoints:
+            - Single-line navigation + 4 category tabs directly presenting real-time ranking tables for immediate usability
+            - Strictly controlled to 3 font size levels and 1px hairline borders for grouping, with restrained whitespace and high-contrast readability
+      sourceHash: 84a67e32928016a4
 i18n:
   en:
     name: frontend-design

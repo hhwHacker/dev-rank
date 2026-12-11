@@ -151,6 +151,13 @@ function buildTranslationJsonSchema(kind: EntryKind): Record<string, unknown> {
           properties: {
             before: { type: "string" },
             after: { type: "string" },
+            prompt: { type: "string" },
+            impactSummary: { type: "string" },
+            visualKind: { type: "string", enum: ["code", "terminal", "ui-layout"] },
+            beforeSnippet: { type: "string" },
+            afterSnippet: { type: "string" },
+            beforePoints: { type: "array", items: { type: "string" } },
+            afterPoints: { type: "array", items: { type: "string" } },
           },
           required: ["before", "after"],
         },
@@ -237,7 +244,17 @@ function preserveTechnicalInvariants(
         `Skill rule count mismatch: expected ${zhSpec.rules.length}, got ${enSpec.rules.length}`
       );
     }
-    return { ...enSpec, kind: "skill" };
+    return {
+      ...enSpec,
+      kind: "skill",
+      beforeAfter: {
+        ...enSpec.beforeAfter,
+        // 锁定视觉展示类型与中文源一致，防止大模型意外改写枚举
+        ...(zhSpec.beforeAfter.visualKind
+          ? { visualKind: zhSpec.beforeAfter.visualKind }
+          : {}),
+      },
+    };
   }
 
   throw new Error(`Kind mismatch between source (${zhSpec.kind}) and translated (${enSpec.kind})`);
@@ -273,7 +290,7 @@ Strict rules:
 3. Keep array lengths identical to the Chinese source:
    - Workflow: exact same number of \`phases\`, \`glossary\`, \`stepChain\`, \`whenToUse\`, \`whenNotToUse\`.
    - MCP: exact same number of \`capabilities\` and \`usageExamples\`.
-   - Skill: exact same number of \`rules\`.
+   - Skill: exact same number of \`rules\`, and if \`beforeAfter\` includes \`prompt\`, \`impactSummary\`, \`visualKind\`, \`beforeSnippet\`, \`afterSnippet\`, \`beforePoints\`, \`afterPoints\`, translate ALL of them accurately into English while keeping code syntax, CLI commands, and identifiers intact (translate only code comments/messages inside snippets so ZERO Chinese characters remain).
 4. Tone: concise, sharp, engineering-first (like Stripe / Vercel / Linear docs). No marketing fluff.
 5. For \`name\`: if the Chinese title appends a Chinese subtitle (e.g., "gstack 研发团队工作流"), use a natural concise English title (e.g., "gstack Engineering Team Workflow"). If it's already an English identifier (e.g., "Context7 MCP", "systematic-debugging"), keep it verbatim.
 

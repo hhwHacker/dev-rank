@@ -258,6 +258,13 @@ function buildJsonSchemaForKind(kind: EntryKind): Record<string, unknown> {
           properties: {
             before: { type: "string" },
             after: { type: "string" },
+            prompt: { type: "string" },
+            impactSummary: { type: "string" },
+            visualKind: { type: "string", enum: ["code", "terminal", "ui-layout"] },
+            beforeSnippet: { type: "string" },
+            afterSnippet: { type: "string" },
+            beforePoints: { type: "array", items: { type: "string" } },
+            afterPoints: { type: "array", items: { type: "string" } },
           },
           required: ["before", "after"],
         },
@@ -394,7 +401,7 @@ function buildEnrichmentPrompt(
 - tokenFootprint: concise size/structure note (e.g. "轻量单文件 SKILL.md（含 lite/full/ultra 三档）" / "Lightweight single SKILL.md (lite/full/ultra levels)").
 - triggerMode: actual trigger conditions, slash commands, or scenarios from SKILL.md/README.
 - rules: 3-5 concrete engineering rules or behaviors enforced by this skill (specific, NOT generic boilerplate).
-- beforeAfter: realistic concrete contrast of coding agent behavior without vs with this skill.`
+- beforeAfter: realistic concrete contrast of coding agent behavior without vs with this skill, including a shared test \`prompt\`, concise \`impactSummary\` badge, \`visualKind\` ("code" | "terminal" | "ui-layout"), concise 3-5 line \`beforeSnippet\` / \`afterSnippet\`, and 2 concise \`beforePoints\` / \`afterPoints\`.`
       : entry.kind === "mcp"
         ? `For mcp specPayloadZh / specPayloadEn:
 - transport: exact transport(s) mentioned (e.g. stdio / Streamable HTTP / SSE).

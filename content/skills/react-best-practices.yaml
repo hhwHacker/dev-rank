@@ -55,6 +55,28 @@ detail:
     beforeAfter:
       before: 在页面顶部直接写 use client，挂载后用三个串行 useEffect 依次拉列表、分类和统计，首屏白屏闪动且无 SEO。
       after: 服务端并发查库直出首屏 HTML，仅把搜索与筛选控件下沉为轻量客户端组件，首屏立现且搜索引擎可直接收录。
+      prompt: 用 Next.js App Router 写一个榜单首页，展示条目列表、分类计数和搜索筛选
+      impactSummary: 消除客户端请求瀑布 · 首屏直出可 SEO
+      visualKind: code
+      beforeSnippet: |-
+        "use client";
+        useEffect(() => { fetch("/api/entries").then(...); }, []);
+        useEffect(() => { fetch("/api/counts").then(...); }, [entries]);
+        // 3 次串行客户端请求瀑布 + 首屏 Loading 白屏 + 无 SSR
+      afterSnippet: |-
+        // Server Component 并发直出 HTML，零客户端请求瀑布
+        export default async function BoardPage() {
+          const [entries, counts] = await Promise.all([
+            listEntries(), getCategoryCounts(),
+          ]);
+          return <BoardClient entries={entries} counts={counts} />;
+        }
+      beforePoints:
+        - 整页标成 use client，挂载后触发多轮串行 useEffect 请求瀑布
+        - 首屏出现 Loading 白屏闪烁，搜索引擎抓取不到真实榜单内容
+      afterPoints:
+        - 在 Server Component 中用 Promise.all 并发取数，首屏 HTML 一步直出
+        - 仅将搜索与筛选下沉为轻量客户端岛屿，兼顾 0ms 交互与完整 SEO
   i18n:
     en:
       verdict: Immediate impact on React 19 and Next.js App Router projects, catching client waterfalls and RSC boundary mistakes early.
@@ -65,16 +87,38 @@ detail:
         - Opinionated toward React 19 and Next.js; disable globally in non-React repositories.
       specPayload:
         kind: skill
-        tokenFootprint: Moderate - approx. 2.8k tokens (sub-rules retrieved on demand)
-        triggerMode: Triggered when writing or reviewing React and Next.js components and data-fetching logic
+        tokenFootprint: Medium - Approx. 2.8k tokens (sub-rules retrieved on demand)
+        triggerMode: Triggered when authoring or reviewing React / Next.js components and data-fetching code.
         rules:
-          - Fetch read-only initial page data in Server Components in parallel; never mark an entire page with use client.
+          - Fetch initial read-only data in Server Components concurrently; never mark the entire page with use client.
           - Execute independent async requests with Promise.all to eliminate sequential request waterfalls.
           - Avoid maintaining values in useEffect that can be directly derived from props or state.
         beforeAfter:
-          before: Placing use client at the top of the page, followed by three sequential useEffect hooks on mount to fetch lists, categories, and statistics, resulting in white-screen flashes and broken SEO.
-          after: Fetching data concurrently on the server to render the initial HTML directly, down-shifting only the search and filter controls to lightweight client components for instant rendering and SEO indexing.
-      sourceHash: 3e1c295739ddf546
+          before: Writing use client at the top of the page, then using three sequential useEffect hooks on mount to fetch lists, categories, and stats one by one, causing blank initial screen flashes and zero SEO.
+          after: Fetching data concurrently on the server to render initial HTML directly, isolating search and filter controls into lightweight client components, yielding instant initial load and full search engine indexing.
+          prompt: Build a leaderboard homepage using Next.js App Router featuring item lists, category counts, and search filters.
+          impactSummary: Eliminates client request waterfalls - Server-rendered for instant load and SEO.
+          visualKind: code
+          beforeSnippet: |-
+            "use client";
+            useEffect(() => { fetch("/api/entries").then(...); }, []);
+            useEffect(() => { fetch("/api/counts").then(...); }, [entries]);
+            // 3 sequential client request waterfalls + initial loading blank screen + no SSR
+          afterSnippet: |-
+            // Server Component renders HTML concurrently, zero client request waterfalls
+            export default async function BoardPage() {
+              const [entries, counts] = await Promise.all([
+                listEntries(), getCategoryCounts(),
+              ]);
+              return <BoardClient entries={entries} counts={counts} />;
+            }
+          beforePoints:
+            - Marked entire page as use client, triggering multiple rounds of sequential useEffect request waterfalls on mount.
+            - Initial screen exhibits loading flicker; search engines cannot crawl actual leaderboard content.
+          afterPoints:
+            - Fetched data concurrently via Promise.all inside a Server Component, delivering initial HTML in one pass.
+            - Delegated only search and filtering to lightweight client islands, balancing instant interaction with complete SEO.
+      sourceHash: 3e862df47002c667
 i18n:
   en:
     name: react-best-practices

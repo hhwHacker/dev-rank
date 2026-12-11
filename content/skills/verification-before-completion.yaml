@@ -56,6 +56,26 @@ detail:
     beforeAfter:
       before: 改完 TypeScript 接口字段后自信宣布“全部修复完成”，你自己一跑 next build 立刻报 4 个类型错误。
       after: 自动执行 tsc --noEmit 与对应单测，当场发现并修掉 2 处遗漏调用，确认全绿后再汇报。
+      prompt: 给 CatalogEntry 新增必填字段 popularityUnit，并同步修改全部页面与测试用例
+      impactSummary: 真跑退出码 0 再报喜 · 杜绝漏改翻车
+      visualKind: terminal
+      beforeSnippet: |-
+        AI: "已完成字段新增，所有页面与测试均已同步更新！"
+        $ pnpm build
+        ERR TS2741: Property 'popularityUnit' is missing
+        FAIL 4 type errors in tests/localize.test.ts
+      afterSnippet: |-
+        $ pnpm typecheck
+        ERR TS2741: 发现 2 处测试夹具漏传字段 -> 立即补齐
+        $ pnpm typecheck && pnpm test
+        ✓ 8 test files, 30 passed (exit 0)
+        AI: "已改完并通过类型检查与全部 30 项单测。"
+      beforePoints:
+        - 凭记忆口头宣称“全部改完”，未运行任何构建或类型检查命令
+        - 把 4 处漏改的类型错误直接留给开发者踩坑
+      afterPoints:
+        - 修改收尾强制实跑 tsc --noEmit 与 vitest，当场拦住 2 处漏改
+        - 拿到真实 exit 0 证据后才汇报完成，零幻觉报喜
   i18n:
     en:
       verdict: Tiny, ultra-high-ROI engineering guardrail that eliminates false completion claims before commits and PRs.
@@ -66,16 +86,36 @@ detail:
         - Scope test commands to affected packages in huge monorepos to keep feedback fast.
       specPayload:
         kind: skill
-        tokenFootprint: Very light · Approx 0.8k tokens
-        triggerMode: Triggered at the end of every task, before declaring fixes complete, or prior to code submission
+        tokenFootprint: Very light · approx 0.8k tokens
+        triggerMode: Triggered before concluding any task, announcing completion, or submitting code.
         rules:
-          - Must truly execute verification commands in the final step after any modification; do not reuse old passing results from before the change.
-          - Read and verify actual exit codes and error output before replying with conclusions.
-          - Projects without run verification can only be stated as 'modified, pending verification' and must not be declared as passed.
+          - Any modification must be followed by executing real verification commands in the final step, prohibiting the reuse of old passing results from before the edits.
+          - Read and verify actual exit codes and error outputs before replying with conclusions.
+          - Projects without run verification can only be stated as 'modified, pending verification', and must never be claimed as passed.
         beforeAfter:
-          before: Confidently announce 'all fixes completed' after modifying TypeScript interface fields, only for next build to immediately throw 4 type errors.
-          after: Automatically execute tsc --noEmit and corresponding unit tests, spot and fix 2 missed calls on the spot, and report only after confirming all green.
-      sourceHash: 0fb09d6d3713781b
+          before: After modifying a TypeScript interface field, confidently announces 'all fixes complete', but running next build immediately throws 4 type errors.
+          after: Automatically executes tsc --noEmit and corresponding unit tests, immediately discovering and fixing 2 missed calls, and reports only after confirming all green.
+          prompt: Add the required field popularityUnit to CatalogEntry and synchronize all pages and test cases
+          impactSummary: Verify real exit code 0 before reporting success · Eliminate regression bugs from missed changes
+          visualKind: terminal
+          beforeSnippet: |-
+            AI: "Field addition complete, all pages and test cases are synchronized!"
+            $ pnpm build
+            ERR TS2741: Property 'popularityUnit' is missing
+            FAIL 4 type errors in tests/localize.test.ts
+          afterSnippet: |-
+            $ pnpm typecheck
+            ERR TS2741: Found 2 test fixtures missing the field -> Fixing immediately
+            $ pnpm typecheck && pnpm test
+            ✓ 8 test files, 30 passed (exit 0)
+            AI: "Modifications completed and passed type checking along with all 30 unit tests."
+          beforePoints:
+            - Verbally claims 'everything is updated' from memory without running any build or type check commands
+            - Leaves 4 missed type errors directly for the developer to stumble upon
+          afterPoints:
+            - Enforces running tsc --noEmit and vitest at completion, intercepting 2 missed edits on the spot
+            - Reports completion only after obtaining real exit 0 evidence, with zero hallucinated success reports
+      sourceHash: eee62f7bc967670c
 i18n:
   en:
     name: verification-before-completion

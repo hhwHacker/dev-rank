@@ -170,6 +170,15 @@
       "beforeAfterHeading": "Before vs After (Tested Impact)",
       "beforeLabel": "Without This Skill",
       "afterLabel": "With This Skill",
+      "promptLabel": "Shared Test Prompt",
+      "copyPrompt": "Copy Prompt",
+      "impactPrefix": "Core Impact: ",
+      "snippetCodeLabel": "Actual Code Output",
+      "snippetTerminalLabel": "Actual Execution Output",
+      "uiBadBanner": "Purple Gradient Hero Banner",
+      "uiBadPushed": "↓ Real leaderboard pushed below fold",
+      "uiGoodNav": "Single-row Nav · 4 Category Tabs",
+      "uiGoodBoard": "Filterable live table above the fold",
       "rulesHeading": "Core Enforced Rules"
     }
   },

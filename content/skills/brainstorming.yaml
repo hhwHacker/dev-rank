@@ -56,6 +56,26 @@ detail:
     beforeAfter:
       before: 说一句“我想做个开发者榜单”，AI 立刻自作主张写出一堆带复杂账号登录和微服务架构的模板代码。
       after: 4 轮选择题迅速定清定位、无登录只读 MVP 边界与 Railway + PG 方案，每步设计都严丝合缝。
+      prompt: 我想做一个面向开发者的 AI 工具实用榜单，准备用 Next.js，先帮我规划一下
+      impactSummary: 4 轮聚焦选择题 · 拒绝过度设计直奔 MVP
+      visualKind: terminal
+      beforeSnippet: |-
+        AI: "正在为您生成完整企业级项目..."
+        - src/auth/oauth-rbac.ts (用户未要求)
+        - services/ranking-microservice/ (过度拆分)
+        - docker-compose.k8s.yml (第一期用不上)
+        ✗ 还没对齐需求就吐出 30 个无关样板文件
+      afterSnippet: |-
+        > Q1: 第一期聚焦中英双语还是多语种？ -> A: 专注中英双语
+        > Q2: 投稿需要账号体系吗？ -> A: 免登录轻投稿 + 限流
+        ✓ 锁定方案: Next.js 单体 + Railway PG + 每日 Cron
+        ✓ 记录决策日志，确认后再写第一行代码
+      beforePoints:
+        - 未确认边界直接偷跑编码，塞进大量用不上的鉴权与微服务样板
+        - 方向跑偏导致整批代码推倒重来，浪费大量上下文
+      afterPoints:
+        - 每轮只提 1 个高区分度选择题，4 轮快速锁定 MVP 与非目标
+        - 先输出方案权衡与决策日志，对齐后再动手写代码，一次成型
   i18n:
     en:
       verdict: Ideal standalone design facilitator when you want structured trade-off alignment before writing code.
@@ -66,16 +86,36 @@ detail:
         - Skip on straightforward bugfixes or single-line refactors.
       specPayload:
         kind: skill
-        tokenFootprint: Lightweight / ~1.5k tokens
-        triggerMode: Triggered during new feature ideation, architectural selection, or when requirements remain ambiguous.
+        tokenFootprint: Lightweight - Approx. 1.5k tokens
+        triggerMode: Triggered during new feature ideation, architecture selection, or when requirements remain vague
         rules:
-          - Strictly prohibit writing code during the clarification phase, and ask only one high-discrimination question per round.
-          - Summarize understanding and lock in assumptions before outputting specific architectures.
-          - Provide 2 to 3 viable options and explicitly compare complexity, risk, and maintenance overhead.
+          - Strictly prohibit jumping into writing code during the clarification phase, and ask only one high-discrimination question per round.
+          - Summarize understanding and lock down assumptions before outputting specific architectures.
+          - Provide 2 to 3 viable options and explicitly compare complexity, risks, and maintenance costs.
         beforeAfter:
-          before: Saying 'I want to build a developer leaderboard,' and the AI immediately acts on its own to generate a massive template codebase with complex user authentication and microservice architectures.
-          after: Four rounds of multiple-choice questions quickly nail down the positioning, zero-auth read-only MVP boundaries, and a Railway + PG stack, making every design step watertight.
-      sourceHash: f8793496333dd45f
+          before: Saying 'I want to build a developer leaderboard' causes the AI to autonomously generate a bunch of template code with complex account logins and microservice architecture.
+          after: 4 rounds of multiple-choice questions quickly clarify positioning, login-free read-only MVP boundaries, and the Railway + PG architecture, with every design step tightly aligned.
+          prompt: I want to build a practical AI tool leaderboard for developers using Next.js. Help me plan it out first.
+          impactSummary: 4 focused multiple-choice rounds · Rejecting over-engineering to head straight for MVP
+          visualKind: terminal
+          beforeSnippet: |-
+            AI: "Generating complete enterprise-grade project..."
+            - src/auth/oauth-rbac.ts (Not requested by user)
+            - services/ranking-microservice/ (Over-split)
+            - docker-compose.k8s.yml (Unnecessary for phase one)
+            ✗ Spat out 30 irrelevant boilerplate files without aligning on requirements
+          afterSnippet: |-
+            > Q1: Focus on bilingual (EN/ZH) or multi-language for phase one? -> A: Focus on bilingual
+            > Q2: Does submission require an account system? -> A: Login-free light submission + rate limiting
+            ✓ Locked architecture: Next.js monolith + Railway PG + daily Cron
+            ✓ Recorded decision log, writing first line of code only after confirmation
+          beforePoints:
+            - Started coding without confirming boundaries, packing in massive amounts of unnecessary authentication and microservice boilerplate
+            - Wrong direction led to scrapping entire batches of code, wasting significant context
+          afterPoints:
+            - Asked only 1 high-discrimination multiple-choice question per round, locking down MVP and non-goals quickly in 4 rounds
+            - Outputted architecture trade-offs and decision logs first, aligning before writing code to succeed on the first try
+      sourceHash: 1b982cefafd86c07
 i18n:
   en:
     name: brainstorming

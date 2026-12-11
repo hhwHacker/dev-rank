@@ -170,6 +170,15 @@
       "beforeAfterHeading": "装之前 vs 装之后（实测对比）",
       "beforeLabel": "未启用此 Skill 时",
       "afterLabel": "启用此 Skill 后",
+      "promptLabel": "测试输入（同一条 Prompt）",
+      "copyPrompt": "复制试跑",
+      "impactPrefix": "核心效果：",
+      "snippetCodeLabel": "实际代码对比",
+      "snippetTerminalLabel": "实际执行对比",
+      "uiBadBanner": "紫蓝渐变大标语 Hero",
+      "uiBadPushed": "↓ 真正榜单被挤出首屏",
+      "uiGoodNav": "单行顶栏 · 4 分类 Tab",
+      "uiGoodBoard": "首屏直出可筛选排序榜单",
       "rulesHeading": "核心生效规则拆解"
     }
   },

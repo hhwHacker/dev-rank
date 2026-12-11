@@ -54,6 +54,27 @@ detail:
     beforeAfter:
       before: 看到接口报 500，立刻在三处地方乱加可选链和兜底 return null，报错暂时消失但数据静默丢失。
       after: 先跑最小复现拿到完整堆栈，定位到定时任务并发写入触发唯一索引冲突，改用幂等 upsert 并补回归测试。
+      prompt: 每日指标同步接口在并发重试时偶发报 500，帮我排查根因并彻底修复
+      impactSummary: 先复现拿堆栈 · 一次修准不吞错
+      visualKind: code
+      beforeSnippet: |-
+        // 未复现直接拍脑袋套兜底，掩盖真实异常
+        - await db.insert(metricSnapshots).values(row);
+        + try {
+        +   await db.insert(metricSnapshots).values(row);
+        + } catch { return null; } // 报错消失但快照丢失
+      afterSnippet: |-
+        $ pnpm test sync-metrics.spec.ts
+        FAIL: duplicate key "metric_snapshots_entry_date_uidx"
+        + await db.insert(metricSnapshots).values(row)
+        +   .onConflictDoUpdate({ target: [entryId, date], set: row });
+        ✓ 1 passed (exit 0) · 并发幂等回归通过
+      beforePoints:
+        - 未复现就跨 3 个文件乱加 try/catch 与 return null，掩盖崩溃
+        - 表面不报 500，实际当天热度快照静默丢失
+      afterPoints:
+        - 先跑最小复现拿到 Postgres 唯一索引冲突堆栈，精准锁定根因
+        - 改用原子 onConflictDoUpdate 幂等写入，并补齐并发回归单测
   i18n:
     en:
       verdict: Top-ranked standalone debugging skill that consistently improves first-pass fix rates on tricky bugs and flaky failures.
@@ -64,17 +85,39 @@ detail:
         - Skip for obvious typos or one-line copy edits; save it for real defects and regressions.
       specPayload:
         kind: skill
-        tokenFootprint: Lightweight · ~1.4k tokens
-        triggerMode: Automatically or explicitly triggered on test failures, crashes, or unexpected behavior
+        tokenFootprint: Lightweight - approx. 1.4k tokens
+        triggerMode: Auto or explicit trigger upon encountering errors, test failures, or anomalous behavior
         rules:
-          - Reproduce reliably and collect concrete evidence before proposing any code change.
-          - Test one minimal hypothesis at a time instead of shotgun-editing multiple files.
-          - Stop and revisit architecture assumptions if two consecutive fix attempts fail.
+          - Prohibit proposing or writing any fix code before stable reproduction and root-cause evidence collection are complete.
+          - Verify only one minimal variable hypothesis at a time, prohibiting simultaneous edits across three files relying on luck.
+          - When two consecutive fix attempts fail, must halt and re-examine architecture or data flow assumptions.
         beforeAfter:
-          before: Sees a 500 error and sprinkles defensive null checks across three files, hiding the crash while silently dropping writes.
-          after: Reproduces the exact stack trace, isolates a concurrent unique-constraint conflict in the cron sync, switches to idempotent upsert, and adds a regression test.
-      sourceHash: 87b8f0a48db6fe32
+          before: Seeing a 500 error on the API, immediately scatters optional chaining and fallback return null statements across three places, making the error temporarily vanish while data is silently lost.
+          after: Runs minimal reproduction to obtain full stack trace, isolates race condition in cron job triggering unique index conflict, replaces with idempotent upsert and adds regression test.
+          prompt: The daily metrics sync endpoint intermittently returns a 500 error under concurrent retries. Help me investigate the root cause and fix it completely.
+          impactSummary: Reproduce and grab stack trace first - fix accurately the first time without swallowing errors.
+          visualKind: code
+          beforeSnippet: |-
+            // Guessing and applying fallback blindly without reproduction, masking the real exception
+            - await db.insert(metricSnapshots).values(row);
+            + try {
+            +   await db.insert(metricSnapshots).values(row);
+            + } catch { return null; } // Error disappears but snapshot is lost
+          afterSnippet: |-
+            $ pnpm test sync-metrics.spec.ts
+            FAIL: duplicate key "metric_snapshots_entry_date_uidx"
+            + await db.insert(metricSnapshots).values(row)
+            +   .onConflictDoUpdate({ target: [entryId, date], set: row });
+            ✓ 1 passed (exit 0) · concurrent idempotency regression passed
+          beforePoints:
+            - Added try/catch and return null haphazardly across 3 files without reproduction, masking the crash
+            - No 500 error on the surface, but today's popular snapshot was silently lost
+          afterPoints:
+            - Ran minimal reproduction to obtain Postgres unique index conflict stack trace, pinning down root cause precisely
+            - Switched to atomic onConflictDoUpdate idempotent write and added concurrent regression test
+      sourceHash: 9ef4132322e294ca
 i18n:
   en:
+    name: systematic-debugging
     summary: Enforces reproduce-investigate-hypothesize discipline before touching code, preventing blind trial-and-error patches.
     securityNote: Pure SKILL.md workflow instructions with zero external binaries or network calls.

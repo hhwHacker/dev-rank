@@ -73,6 +73,13 @@ export const skillSpecPayloadSchema = z.object({
   beforeAfter: z.object({
     before: z.string().min(1),
     after: z.string().min(1),
+    prompt: z.string().min(1).optional(),
+    impactSummary: z.string().min(1).optional(),
+    visualKind: z.enum(["code", "terminal", "ui-layout"]).optional(),
+    beforeSnippet: z.string().min(1).optional(),
+    afterSnippet: z.string().min(1).optional(),
+    beforePoints: z.array(z.string().min(1)).optional(),
+    afterPoints: z.array(z.string().min(1)).optional(),
   }),
 });
 

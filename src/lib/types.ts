@@ -74,15 +74,29 @@ export interface McpSpecPayload {
   usageExamples: string[];
 }
 
+export type SkillBeforeAfterVisualKind = "code" | "terminal" | "ui-layout";
+
+export interface SkillBeforeAfter {
+  before: string;
+  after: string;
+  // 同一对照实验使用的真实 Prompt（用户可一键复制试跑）
+  prompt?: string;
+  // 一句话核心收益标签（置顶高亮）
+  impactSummary?: string;
+  // 真实产出展示形式：精简代码 Diff / 终端验证日志 / 迷你界面骨架示意
+  visualKind?: SkillBeforeAfterVisualKind;
+  beforeSnippet?: string;
+  afterSnippet?: string;
+  beforePoints?: string[];
+  afterPoints?: string[];
+}
+
 export interface SkillSpecPayload {
   kind: "skill";
   tokenFootprint: string;
   triggerMode: string;
   rules: string[];
-  beforeAfter: {
-    before: string;
-    after: string;
-  };
+  beforeAfter: SkillBeforeAfter;
 }
 
 export type EntrySpecPayload =

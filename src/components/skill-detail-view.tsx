@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CommandSwitcher } from "@/components/command-switcher";
 import { CopyButton } from "@/components/copy-button";
 import { DetailBreadcrumb } from "@/components/detail-breadcrumb";
+import { SkillBeforeAfterCard } from "@/components/skill-before-after-card";
 import { Sparkline } from "@/components/sparkline";
 import { buildEntryDetailPath, type Messages } from "@/lib/i18n";
 import type {
@@ -229,29 +230,10 @@ export function SkillDetailView({
             </div>
           </section>
 
-          <section className="surface-panel p-5 sm:p-6">
-            <h2 className="text-base font-semibold text-[var(--foreground)]">
-              {skillMsg.beforeAfterHeading}
-            </h2>
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-4">
-                <div className="text-xs font-semibold text-[var(--danger)]">
-                  {skillMsg.beforeLabel}
-                </div>
-                <p className="mt-1.5 text-[13px] text-[var(--foreground)] leading-relaxed m-0">
-                  {spec.beforeAfter.before}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[var(--success-border)] bg-[var(--success-soft)] p-4">
-                <div className="text-xs font-semibold text-[var(--success)]">
-                  {skillMsg.afterLabel}
-                </div>
-                <p className="mt-1.5 text-[13px] text-[var(--foreground)] leading-relaxed m-0">
-                  {spec.beforeAfter.after}
-                </p>
-              </div>
-            </div>
-          </section>
+          <SkillBeforeAfterCard
+            beforeAfter={spec.beforeAfter}
+            messages={messages}
+          />
 
           <section className="surface-panel p-5 sm:p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
